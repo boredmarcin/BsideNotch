@@ -354,3 +354,8 @@ assert(drawerIndex(at: CGPoint(x: bigDrawer.minX + 6 + 28 + 4, y: bigDrawer.midY
 assert(drawerIndex(at: CGPoint(x: bigDrawer.minX + 6 + 38 + 60, y: bigDrawer.midY), drawer: bigDrawer, count: 3, item: 28, spacing: 10, pad: 6, big: (1, 64)) == 1)
 assert(drawerIndex(at: CGPoint(x: bigDrawer.maxX - 10, y: bigDrawer.midY), drawer: bigDrawer, count: 3, item: 28, spacing: 10, pad: 6, big: (1, 64)) == 2)
 print("Big drawer item OK")
+
+assert(drawerShift(-60, half: 50, straight: 136) == -18)   // pulled back onto the straight side
+assert(drawerShift(-10, half: 20, straight: 136) == -10)   // already fits
+assert(drawerShift(30, half: 80, straight: 136) == 0)      // taller than the straight side: centred
+print("Drawer shift OK")

@@ -268,7 +268,8 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         }
         guard !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) else { return nil }
         return sideDrawerFrame(strip: strip, edge: edge, row: row, rows: state.items.count, count: state.drawer.count,
-                               item: BumpView.itemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad, big: bigDrawerItem)
+                               item: BumpView.itemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad, big: bigDrawerItem,
+                               straight: strip.height - 2 * BumpView.taper, fillet: BumpView.fillet)
     }
 
     /// A hovered tray file is drawn as a large preview; the drawer and its hit areas grow with it.

@@ -239,6 +239,10 @@ struct BumpView: View {
                 .transition(.scale(scale: 0.2, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
         } else if state.expanded, !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) {
             let middle = CGFloat(state.items.count - 1) / 2
+            let tall = state.drawer.contains { $0.id == state.drawerHovered && $0.file != nil } ? Self.previewSize : Self.itemSize
+            let shift = -drawerShift(-(CGFloat(row) - middle) * (Self.itemSize + Self.spacing),
+                                     half: tall / 2 + Self.drawerPad + Self.fillet,
+                                     straight: Self.stripSize(count: state.items.count).height - 2 * Self.taper)
             HStack(spacing: Self.spacing) {
                 ForEach(state.drawer) { item in
                     let hovered = state.drawerHovered == item.id
@@ -270,7 +274,7 @@ struct BumpView: View {
             .background(alignment: edge == .left ? .leading : .trailing) {
                 Rectangle().fill(.black).frame(width: 8).padding(.vertical, Self.fillet).offset(x: edge == .left ? -4 : 4)
             }
-            .offset(y: (CGFloat(row) - middle) * (Self.itemSize + Self.spacing))
+            .offset(y: shift)
             .transition(.scale(scale: 0.2, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
         }
     }

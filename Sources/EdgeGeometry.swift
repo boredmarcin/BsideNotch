@@ -43,14 +43,25 @@ func itemIndex(at point: CGPoint, strip: CGRect, count: Int, item: CGFloat, spac
 }
 
 /// Side drawer attached to row `row` of the strip, growing from its inner edge into the screen (screen coordinates, y up).
+/// Offset of a drawer's centre from the strip's centre, kept where the strip's side is straight:
+/// a drawer reaching into the S-curves would leave a notch where its fillet meets the curving strip.
+/// `half` is the drawer's half height including its fillets, `straight` the length of the strip's straight side.
+func drawerShift(_ wanted: CGFloat, half: CGFloat, straight: CGFloat) -> CGFloat {
+    let room = max(0, straight / 2 - half)
+    return min(max(wanted, -room), room)
+}
+
 /// `big`: one icon drawn larger (a hovered tray preview); the drawer grows around it.
+/// `straight` / `fillet`: when given, the drawer stays on the straight part of the strip's side (`drawerShift`).
 func sideDrawerFrame(strip: CGRect, edge: Edge, row: Int, rows: Int, count: Int, item: CGFloat, spacing: CGFloat, pad: CGFloat,
-                     big: (index: Int, size: CGFloat)? = nil) -> CGRect {
+                     big: (index: Int, size: CGFloat)? = nil, straight: CGFloat? = nil, fillet: CGFloat = 0) -> CGRect {
     let pitch = item + spacing
-    let midY = strip.midY + CGFloat(rows - 1) * pitch / 2 - CGFloat(row) * pitch
     let grow = big.map { $0.index < count ? $0.size - item : 0 } ?? 0
     let width = CGFloat(count) * pitch - spacing + 2 * pad + grow
     let tall = item + grow
+    var shift = CGFloat(rows - 1) * pitch / 2 - CGFloat(row) * pitch
+    if let straight { shift = drawerShift(shift, half: tall / 2 + pad + fillet, straight: straight) }
+    let midY = strip.midY + shift
     let x = edge == .left ? strip.maxX : strip.minX - width
     return CGRect(x: x, y: midY - tall / 2 - pad, width: width, height: tall + 2 * pad)
 }
