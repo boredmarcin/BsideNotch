@@ -48,19 +48,36 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     private var calendar: CalendarSummary?   // nil = no calendar access yet
 
     /// Right strip cards: AI agents (with the tray and pomodoro), then the calendar one scroll down.
-    private func rightCards() -> [[BumpItem]] {
-        let hidden = Prefs.list(Prefs.hiddenAgents)
-        var items = Prefs.agentOrderList.filter { !hidden.contains($0) }.compactMap { id in BumpItem.agents.first { $0.id == id } }
-        if Prefs.bool(Prefs.fileTray), !trayFiles.isEmpty {
-            items.append(BumpItem(id: BumpItem.tray, symbol: "tray.full.fill", title: "Tray\n\(trayFiles.count) file\(trayFiles.count == 1 ? "" : "s")"))
-        }
-        if Prefs.string(Prefs.pomodoroEdge) == "right" { items.append(BumpItem(id: BumpItem.pomodoro, symbol: "timer", ring: true)) }
-        var cards = [Array(items.prefix(BumpView.maxItems))]
-        if Prefs.bool(Prefs.calendar) {
+    private func rightCards() -> [[BumpItem]] { cards(Prefs.rightLayout, defaults: Layouts.right) }
+
+    /// Pages from the layout set in Settings; modules that are off or have nothing to show leave no gap.
+    private func cards(_ key: String, defaults: [LayoutEntry]) -> [[BumpItem]] {
+        let cards = layoutPages(parseLayout(Prefs.string(key), defaults: defaults))
+            .map { Array($0.flatMap(moduleItems).prefix(BumpView.maxItems)) }
+            .filter { !$0.isEmpty }
+        return cards.isEmpty ? [[]] : cards
+    }
+
+    private func moduleItems(_ module: String) -> [BumpItem] {
+        switch module {
+        case "agents":
+            let hidden = Prefs.list(Prefs.hiddenAgents)
+            return Prefs.agentOrderList.filter { !hidden.contains($0) }.compactMap { id in BumpItem.agents.first { $0.id == id } }
+        case "tray" where Prefs.bool(Prefs.fileTray) && !trayFiles.isEmpty:
+            return [BumpItem(id: BumpItem.tray, symbol: "tray.full.fill", title: "Tray\n\(trayFiles.count) file\(trayFiles.count == 1 ? "" : "s")")]
+        case "pomodoro" where showsPomodoro:
+            return [BumpItem(id: BumpItem.pomodoro, symbol: "timer", ring: true)]
+        case "calendar" where Prefs.bool(Prefs.calendar):
             let lines = calendar?.lines ?? ["Click to allow calendar access"]
-            cards.append([BumpItem(id: BumpItem.calendar, symbol: "calendar", title: (["Today"] + lines).joined(separator: "\n"), dot: calendar?.dot ?? false)])
+            return [BumpItem(id: BumpItem.calendar, symbol: "calendar", title: (["Today"] + lines).joined(separator: "\n"), dot: calendar?.dot ?? false)]
+        case "output" where outputs.count > 1:
+            let device = outputs.first { $0.id == AudioOutputs.current }
+            return [BumpItem(id: BumpItem.output, symbol: device?.symbol ?? "speaker.wave.2", title: device.map { "Output\n\($0.name)" } ?? "Output")]
+        case "silent": return BumpItem.controls
+        case "music" where Prefs.bool(Prefs.musicCard): return BumpItem.music
+        case "batteries" where Prefs.bool(Prefs.batteryCard): return batteryItems
+        default: return []
         }
-        return cards
     }
 
     private func updateRightCards() {
@@ -263,20 +280,8 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     private var batteryItems: [BumpItem] = []
 
-    /// Left strip cards: audio output (2+ devices, opens the drawer) + silent, music, device batteries.
-    private func leftCards() -> [[BumpItem]] {
-        var controls = BumpItem.controls
-        if showsPomodoro { controls.append(BumpItem(id: BumpItem.pomodoro, symbol: "timer", ring: true)) }
-        if outputs.count > 1 {
-            let current = AudioOutputs.current
-            let device = outputs.first { $0.id == current }
-            controls.insert(BumpItem(id: BumpItem.output, symbol: device?.symbol ?? "speaker.wave.2", title: device.map { "Output\n\($0.name)" } ?? "Output"), at: 0)
-        }
-        var cards = [controls]
-        if Prefs.bool(Prefs.musicCard) { cards.append(BumpItem.music) }
-        if Prefs.bool(Prefs.batteryCard), !batteryItems.isEmpty { cards.append(batteryItems) }
-        return cards
-    }
+    /// Left strip cards from the layout set in Settings.
+    private func leftCards() -> [[BumpItem]] { cards(Prefs.leftLayout, defaults: Layouts.left) }
 
     private func updateLeftCards() {
         let cards = leftCards()
@@ -312,7 +317,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if let old = state.usage[agent], limitRenewed(old: old, new: windows) { mark(agent, .renewed) }
         state.usage[agent] = ringOrder(windows, mode: Prefs.string(Prefs.ringWindow))
         let near = nearLimit(windows, limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek))
-        if near && state.cards.first?.contains(where: { $0.id == agent }) == true { state.low.insert(agent) } else { state.low.remove(agent) }
+        if near && state.cards.joined().contains(where: { $0.id == agent }) { state.low.insert(agent) } else { state.low.remove(agent) }
         updateAlert()
     }
 

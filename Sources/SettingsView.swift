@@ -469,6 +469,7 @@ private struct LeftEdgePane: View {
     @AppStorage(Prefs.hiddenDevices) private var hiddenDevices = ""
     @AppStorage(Prefs.leftEnabled) private var leftEnabled = true
     @AppStorage(Prefs.airDrop) private var airDrop = true
+    @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
     @State private var trusted = AXIsProcessTrusted()
     @State private var bluetooth = CBManager.authorization
     private var model: AppModel { .shared }
@@ -477,6 +478,21 @@ private struct LeftEdgePane: View {
         Form {
             Section {
                 Toggle("Show the left strip", isOn: $leftEnabled)
+            }
+            Section {
+                LayoutEditor(key: Prefs.leftLayout, defaults: Layouts.left) { module in
+                    switch module {
+                    case "output": audioCard
+                    case "music": musicCard
+                    case "batteries": batteryCard
+                    case "pomodoro": pomodoroEdge == "left"
+                    default: true
+                    }
+                }
+            } header: {
+                Text("Pages")
+            } footer: {
+                Text(LayoutEditor.hint).foregroundStyle(.secondary)
             }
             Section {
                 Toggle("Replace the system volume and brightness indicator", isOn: $replaceHUD)
@@ -647,6 +663,7 @@ private struct RightEdgePane: View {
     @AppStorage(Prefs.rightEnabled) private var rightEnabled = true
     @AppStorage(Prefs.calendar) private var calendar = true
     @AppStorage(Prefs.fileTray) private var fileTray = true
+    @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
 
     var body: some View {
         Form {
@@ -654,6 +671,20 @@ private struct RightEdgePane: View {
                 Toggle("Show the right strip", isOn: $rightEnabled)
             } footer: {
                 Text("AI agents and their limits are set up in AI Agents.").foregroundStyle(.secondary)
+            }
+            Section {
+                LayoutEditor(key: Prefs.rightLayout, defaults: Layouts.right) { module in
+                    switch module {
+                    case "tray": fileTray
+                    case "calendar": calendar
+                    case "pomodoro": pomodoroEdge == "right"
+                    default: true
+                    }
+                }
+            } header: {
+                Text("Pages")
+            } footer: {
+                Text(LayoutEditor.hint).foregroundStyle(.secondary)
             }
             Section {
                 Toggle("Calendar card", isOn: $calendar)
@@ -696,4 +727,109 @@ private struct PomodoroSection: View {
                 .foregroundStyle(.secondary)
         }
     }
+}
+
+/// The strip's pages side by side, like the strip itself: drag a module up or down, onto another page,
+/// or onto "New page". Pages left empty disappear.
+private struct LayoutEditor: View {
+    static let hint = "Drag to change the order or move something to another page - on the strip you scroll between pages. Faded items are turned off below."
+    let defaults: [LayoutEntry]
+    let isOn: (String) -> Bool
+    @AppStorage private var text: String
+    @State private var target: Int?
+
+    init(key: String, defaults: [LayoutEntry], isOn: @escaping (String) -> Bool) {
+        self.defaults = defaults
+        self.isOn = isOn
+        _text = AppStorage(wrappedValue: "", key)
+    }
+
+    private var entries: [LayoutEntry] { parseLayout(text, defaults: defaults) }
+
+    var body: some View {
+        let pages = layoutPages(entries)
+        VStack(alignment: .leading, spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(Array(pages.enumerated()), id: \.offset) { index, modules in
+                        page(index + 1, modules)
+                    }
+                    newPage(pages.count + 1)
+                }
+                .padding(.vertical, 4)
+            }
+            if !text.isEmpty {
+                Button("Restore Default Layout") { withAnimation(.spring(duration: 0.35)) { text = "" } }
+                    .buttonStyle(.link)
+            }
+        }
+    }
+
+    private func page(_ number: Int, _ modules: [String]) -> some View {
+        VStack(spacing: 6) {
+            Text("Page \(number)").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            VStack(spacing: 6) {
+                ForEach(modules, id: \.self) { module in
+                    chip(module)
+                        .draggable(module)
+                        .dropDestination(for: String.self) { items, _ in move(items, page: number, before: module) } isTargeted: { _ in }
+                }
+            }
+            .padding(8)
+            .frame(width: 140, alignment: .top)
+            .frame(minHeight: 120, alignment: .top)
+            .background(.black, in: .rect(cornerRadius: 16))
+            .overlay { RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(target == number ? 0.7 : 0), lineWidth: 2) }
+            .dropDestination(for: String.self) { items, _ in move(items, page: number, before: nil) } isTargeted: { on in
+                target = on ? number : (target == number ? nil : target)
+            }
+        }
+    }
+
+    private func newPage(_ number: Int) -> some View {
+        VStack(spacing: 6) {
+            Text("New page").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            Image(systemName: "plus")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .frame(width: 140, height: 120)
+                .background {
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                        .foregroundStyle(target == number ? .primary : .tertiary)
+                }
+                .dropDestination(for: String.self) { items, _ in move(items, page: number, before: nil) } isTargeted: { on in
+                    target = on ? number : (target == number ? nil : target)
+                }
+        }
+    }
+
+    private func chip(_ module: String) -> some View {
+        let (name, symbol) = Self.info[module] ?? (module, "square")
+        return HStack(spacing: 8) {
+            Image(systemName: symbol).frame(width: 18)
+            Text(name).font(.callout).lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(.white.opacity(0.12), in: Capsule())
+        .opacity(isOn(module) ? 1 : 0.4)
+        .help(isOn(module) ? name : "\(name) - turned off")
+        .contentShape(Capsule())
+    }
+
+    private func move(_ items: [String], page: Int, before: String?) -> Bool {
+        guard let module = items.first, entries.contains(where: { $0.module == module }) else { return false }
+        withAnimation(.spring(duration: 0.35, bounce: 0.2)) { text = layoutText(moveModule(entries, module, toPage: page, before: before)) }
+        target = nil
+        return true
+    }
+
+    private static let info: [String: (String, String)] = [
+        "output": ("Audio output", "hifispeaker.2.fill"), "silent": ("Silent", "speaker.slash.fill"),
+        "pomodoro": ("Pomodoro", "timer"), "music": ("Music", "playpause.fill"), "batteries": ("Batteries", "battery.75percent"),
+        "agents": ("AI agents", "sparkles"), "tray": ("File tray", "tray.full.fill"), "calendar": ("Calendar", "calendar"),
+    ]
 }

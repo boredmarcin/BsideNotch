@@ -286,3 +286,15 @@ assert(cal.dot && cal.lines.count == 3)
 assert(cal.lines[0] == "All day  Holiday" && cal.lines[1] == "Now  Standup" && cal.lines[2].hasSuffix("Call"))
 assert(calendarSummary([evs[0]], now: noon) == CalendarSummary(dot: false, lines: ["Nothing more today"]))
 print("Calendar OK")
+
+// Strip layout: parse, defaults, moves between pages, empty pages vanish
+let lay = parseLayout("music:1\nbogus:2\nsilent:2", defaults: Layouts.left)
+assert(layoutPages(lay) == [["music", "output", "pomodoro"], ["silent"], ["batteries"]])   // missing modules join their default pages
+assert(layoutPages(parseLayout("", defaults: Layouts.left)) == [["output", "silent", "pomodoro"], ["music"], ["batteries"]])
+var def = parseLayout("", defaults: Layouts.left)
+def = moveModule(def, "music", toPage: 1, before: "silent")
+assert(layoutPages(def) == [["output", "music", "silent", "pomodoro"], ["batteries"]])   // page 2 emptied and gone
+def = moveModule(def, "pomodoro", toPage: 3)   // past the last page = new page
+assert(layoutPages(def) == [["output", "music", "silent"], ["batteries"], ["pomodoro"]])
+assert(parseLayout(layoutText(def), defaults: Layouts.left) == def)
+print("Layout OK")
