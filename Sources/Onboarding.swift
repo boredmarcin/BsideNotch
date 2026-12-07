@@ -310,7 +310,6 @@ private struct AgentsPage: View {
     }
 
     private func detail(_ id: String) -> String {
-        if id == "Gemini CLI" { return "Usage source coming soon" }
         guard let ok = found[id] else { return "Checking…" }
         if ok { return id == "Claude Code" ? "Claude Code CLI found" : "Codex sessions found" }
         return id == "Claude Code" ? "CLI not found - install Claude Code to see limits" : "No sessions yet - run Codex CLI once"
@@ -343,6 +342,7 @@ private struct ExtrasPage: View {
     @AppStorage(Prefs.airDrop) private var airDrop = true
     @AppStorage(Prefs.musicCard) private var music = true
     @AppStorage(Prefs.audioCard) private var output = true
+    @AppStorage(Prefs.privacyGlow) private var privacy = true
     @State private var calendarAccess = CalendarMonitor.authorized
     @State private var hooks = ClaudeHooks.isInstalled
     @State private var hooksError: String?
@@ -378,7 +378,7 @@ private struct ExtrasPage: View {
                              do { try ClaudeHooks.set(installed: on); hooksError = nil } catch { hooksError = "Could not connect" }
                              hooks = ClaudeHooks.isInstalled
                          })
-                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                    tile("video.fill", "Camera & mic", "Colour while in use", $privacy)
                 }
             }
             .frame(maxWidth: 480)

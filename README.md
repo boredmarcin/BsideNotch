@@ -3,7 +3,7 @@
 A notch that lives on the side of your screen. Push the cursor against the left or right edge and a bump slides out.
 
 - **Left edge** - Mac controls: volume, brightness, media, Focus, quick toggles (scroll to switch cards)
-- **Right edge** - AI agents (Claude Code, Codex, Gemini CLI) with their usage limits
+- **Right edge** - AI agents (Claude Code, Codex) with their usage limits
 
 Work in progress. Requires macOS 26.
 

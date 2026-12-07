@@ -44,7 +44,7 @@ struct MenuBarView: View {
 
     private var agents: [BumpItem] {
         let hidden = hiddenAgents.split(separator: "\n").map(String.init)
-        return Prefs.agentOrderList.filter { !hidden.contains($0) && $0 != "Gemini CLI" }
+        return Prefs.agentOrderList.filter { !hidden.contains($0) }
             .compactMap { id in BumpItem.agents.first { $0.id == id } }
     }
 }

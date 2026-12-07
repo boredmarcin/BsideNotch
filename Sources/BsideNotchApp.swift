@@ -33,6 +33,7 @@ struct BsideNotchApp: App {
     private var pomodoroEnds: Date?
     private var pomodoroTimer: Timer?
     private var dragTimer: Timer?
+    private var sensorTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
@@ -59,6 +60,12 @@ struct BsideNotchApp: App {
         // the drag session keeps the move events to itself.
         dragTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { if NSEvent.pressedMouseButtons & 1 != 0 { self?.trackMouse() } }
+        }
+        // Camera and microphone use, polled (cheap property reads) for the left strip's privacy colour.
+        sensorTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.edges.first { $0.edge == .left }?.setSensors(camera: Sensors.cameraInUse, mic: Sensors.micInUse)
+            }
         }
         startKeyTap()
         let agents = edges.first { $0.edge == .right }

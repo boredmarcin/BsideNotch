@@ -289,12 +289,12 @@ print("Calendar OK")
 
 // Strip layout: parse, defaults, moves between pages, empty pages vanish
 let lay = parseLayout("music:1\nbogus:2\nsilent:2", defaults: Layouts.left)
-assert(layoutPages(lay) == [["music", "output", "pomodoro"], ["silent"], ["batteries"]])   // missing modules join their default pages
-assert(layoutPages(parseLayout("", defaults: Layouts.left)) == [["output", "silent", "pomodoro"], ["music"], ["batteries"]])
+assert(layoutPages(lay) == [["music", "privacy", "output", "awake", "pomodoro"], ["silent"], ["batteries"]])   // missing modules join their default pages
+assert(layoutPages(parseLayout("", defaults: Layouts.left)) == [["privacy", "output", "silent", "awake", "pomodoro"], ["music"], ["batteries"]])
 var def = parseLayout("", defaults: Layouts.left)
 def = moveModule(def, "music", toPage: 1, before: "silent")
-assert(layoutPages(def) == [["output", "music", "silent", "pomodoro"], ["batteries"]])   // page 2 emptied and gone
+assert(layoutPages(def) == [["privacy", "output", "music", "silent", "awake", "pomodoro"], ["batteries"]])   // page 2 emptied and gone
 def = moveModule(def, "pomodoro", toPage: 3)   // past the last page = new page
-assert(layoutPages(def) == [["output", "music", "silent"], ["batteries"], ["pomodoro"]])
+assert(layoutPages(def) == [["privacy", "output", "music", "silent", "awake"], ["batteries"], ["pomodoro"]])
 assert(parseLayout(layoutText(def), defaults: Layouts.left) == def)
 print("Layout OK")

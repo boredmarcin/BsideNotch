@@ -29,10 +29,13 @@ struct HUD: Equatable {
     var drawerHovered: String?
 
     /// Red limit / battery alert first, then an agent waiting, then a finished signal.
+    var steady: Color?   // calm hairline colour while something lasts (camera green, microphone orange)
+
     var glow: StripGlowStyle? {
         if alert { return StripGlowStyle(color: .red) }
         if waiting { return StripGlowStyle(color: .blue) }
-        return flash
+        if let flash { return flash }
+        return steady.map { StripGlowStyle(color: $0, start: .distantPast, waves: 0, base: 0.9) }
     }
 
     var items: [BumpItem] { cards[min(card, cards.count - 1)] }
@@ -74,6 +77,7 @@ struct BumpItem: Identifiable {
 extension BumpItem {
     static let silent = "Silent"
     static let calendar = "Calendar"
+    static let awake = "Keep awake"
     static let pomodoro = "Pomodoro"
     static let tray = "Tray"
     static let output = "Output"
@@ -85,14 +89,9 @@ extension BumpItem {
         BumpItem(id: "Play / Pause", symbol: "playpause.fill"),
         BumpItem(id: "Next", symbol: "forward.fill"),
     ]
-    // shortcut: Gemini CLI has no usage source yet, it stays dimmed.
     static let agents = [
         BumpItem(id: "Claude Code", logo: "logo-claude", logoStyle: AnyShapeStyle(Color(red: 0.85, green: 0.47, blue: 0.34)), ring: true),
         BumpItem(id: "Codex", logo: "logo-openai", ring: true),
-        BumpItem(id: "Gemini CLI", logo: "logo-googlegemini",
-                 logoStyle: AnyShapeStyle(LinearGradient(colors: [Color(red: 0.26, green: 0.52, blue: 0.96), Color(red: 0.61, green: 0.45, blue: 0.80), Color(red: 0.85, green: 0.40, blue: 0.47)],
-                                                         startPoint: .bottomLeading, endPoint: .topTrailing)),
-                 ring: true),
     ]
 }
 
@@ -291,6 +290,7 @@ struct BumpView: View {
             } else if let symbol {
                 Image(systemName: symbol)
                     .font(.system(size: item.ring ? 11 : 13, weight: .medium))
+                    .foregroundStyle(item.logoStyle)
                     .contentTransition(.symbolEffect(.replace))
             }
         }

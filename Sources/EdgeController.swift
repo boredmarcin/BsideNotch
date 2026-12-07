@@ -74,6 +74,10 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             let device = outputs.first { $0.id == AudioOutputs.current }
             return [BumpItem(id: BumpItem.output, symbol: device?.symbol ?? "speaker.wave.2", title: device.map { "Output\n\($0.name)" } ?? "Output")]
         case "silent": return BumpItem.controls
+        case "awake": return [BumpItem(id: BumpItem.awake, symbol: "cup.and.saucer", activeSymbol: "cup.and.heat.waves.fill")]
+        case "privacy" where Prefs.bool(Prefs.privacyGlow):
+            return (camera ? [BumpItem(id: "Camera in use", symbol: "video.fill", logoStyle: AnyShapeStyle(Color.green))] : [])
+                + (mic ? [BumpItem(id: "Microphone in use", symbol: "mic.fill", logoStyle: AnyShapeStyle(Color.orange))] : [])
         case "music" where Prefs.bool(Prefs.musicCard): return BumpItem.music
         case "batteries" where Prefs.bool(Prefs.batteryCard): return batteryItems
         default: return []
@@ -255,6 +259,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             if !state.drawer.isEmpty { state.drawer = outputItems() }
         }
         var active: Set<String> = Volume.muted ? [BumpItem.silent] : []
+        if KeepAwake.on { active.insert(BumpItem.awake) }
         if let current = AudioOutputs.current { active.insert("output-\(current)") }
         state.active = active
     }
@@ -268,6 +273,9 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case "Play / Pause": Playback.press(.play)
         case "Next": Playback.press(.next)
         case BumpItem.calendar: onCalendarTap()
+        case BumpItem.awake:
+            KeepAwake.set(!KeepAwake.on)
+            refreshToggles()
         case BumpItem.pomodoro: onPomodoroTap()
         case let id where id.hasPrefix("file-"):
             if let file = trayFiles.first(where: { "file-\($0.path)" == id }) { NSWorkspace.shared.open(file) }
@@ -279,6 +287,19 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private var batteryItems: [BumpItem] = []
+    private var camera = false
+    private var mic = false
+
+    /// Left strip: the hairline turns green while a camera is on, orange while a microphone is (like the menu bar dots),
+    /// and the open strip shows which.
+    func setSensors(camera: Bool, mic: Bool) {
+        self.camera = camera
+        self.mic = mic
+        let on = Prefs.bool(Prefs.privacyGlow)   // read on every poll, so turning it off in Settings clears the colour
+        let colour: Color? = !on ? nil : camera ? .green : mic ? .orange : nil
+        if colour != state.steady { withAnimation(.easeInOut(duration: 0.6)) { state.steady = colour } }
+        updateLeftCards()
+    }
 
     /// Left strip cards from the layout set in Settings.
     private func leftCards() -> [[BumpItem]] { cards(Prefs.leftLayout, defaults: Layouts.left) }

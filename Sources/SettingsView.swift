@@ -272,7 +272,7 @@ private struct StatisticsPane: View {
             } footer: {
                 Text("History is kept on this Mac only, starting from when BsideNotch first ran.").foregroundStyle(.secondary)
             }
-            ForEach(Prefs.agentOrderList.filter { $0 != "Gemini CLI" }, id: \.self) { agent in
+            ForEach(Prefs.agentOrderList, id: \.self) { agent in
                 Section(agent) { AgentChart(agent: agent, days: range) }
             }
             Section {
@@ -470,6 +470,7 @@ private struct LeftEdgePane: View {
     @AppStorage(Prefs.leftEnabled) private var leftEnabled = true
     @AppStorage(Prefs.airDrop) private var airDrop = true
     @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
+    @AppStorage(Prefs.privacyGlow) private var privacyGlow = true
     @State private var trusted = AXIsProcessTrusted()
     @State private var bluetooth = CBManager.authorization
     private var model: AppModel { .shared }
@@ -486,6 +487,7 @@ private struct LeftEdgePane: View {
                     case "music": musicCard
                     case "batteries": batteryCard
                     case "pomodoro": pomodoroEdge == "left"
+                    case "privacy": privacyGlow
                     default: true
                     }
                 }
@@ -517,6 +519,13 @@ private struct LeftEdgePane: View {
                 Text("Sound")
             } footer: {
                 Text("Audio output: hover the output icon above Silent and pick a device from the drawer (shown with two or more outputs). Music: previous, play / pause and next - work with any player, like the keyboard's media keys.").foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Show when the camera or a microphone is on", isOn: $privacyGlow)
+            } header: {
+                Text("Privacy")
+            } footer: {
+                Text("The left strip turns green while a camera is in use and orange for a microphone, like the dots in the menu bar.").foregroundStyle(.secondary)
             }
             Section {
                 Toggle("AirDrop", isOn: $airDrop)
@@ -828,6 +837,7 @@ private struct LayoutEditor: View {
     }
 
     private static let info: [String: (String, String)] = [
+        "privacy": ("Camera & mic", "video.fill"), "awake": ("Keep awake", "cup.and.heat.waves.fill"),
         "output": ("Audio output", "hifispeaker.2.fill"), "silent": ("Silent", "speaker.slash.fill"),
         "pomodoro": ("Pomodoro", "timer"), "music": ("Music", "playpause.fill"), "batteries": ("Batteries", "battery.75percent"),
         "agents": ("AI agents", "sparkles"), "tray": ("File tray", "tray.full.fill"), "calendar": ("Calendar", "calendar"),

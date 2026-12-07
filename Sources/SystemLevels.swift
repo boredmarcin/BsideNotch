@@ -1,5 +1,7 @@
 import AppKit
 import AudioToolbox
+import CoreMediaIO
+import IOKit.pwr_mgt
 import CoreGraphics
 import Foundation
 
@@ -116,5 +118,62 @@ enum AudioOutputs {
             }
             return Device(id: id, name: cf as String, symbol: outputSymbol(name: cf as String, kind: kind))
         }
+    }
+}
+
+/// Keeps the Mac from idle sleep (the display may still sleep) while on - e.g. during long agent runs.
+enum KeepAwake {
+    nonisolated(unsafe) private static var assertion: IOPMAssertionID = 0
+
+    static var on: Bool { assertion != 0 }
+
+    static func set(_ on: Bool) {
+        if on, assertion == 0 {
+            var id: IOPMAssertionID = 0
+            if IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleSystemSleep as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
+                                           "BsideNotch Keep Awake" as CFString, &id) == kIOReturnSuccess { assertion = id }
+        } else if !on, assertion != 0 {
+            IOPMAssertionRelease(assertion)
+            assertion = 0
+        }
+    }
+}
+
+/// Whether any app is using a microphone or a camera right now (the same signal as the menu bar's privacy dots).
+enum Sensors {
+    static var micInUse: Bool {
+        audioDevices().contains { id in
+            var streams = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyStreams, mScope: kAudioDevicePropertyScopeInput, mElement: kAudioObjectPropertyElementMain)
+            var size: UInt32 = 0
+            guard AudioObjectGetPropertyDataSize(id, &streams, 0, nil, &size) == noErr, size > 0 else { return false }
+            var running = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDeviceIsRunningSomewhere, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+            var value: UInt32 = 0, valueSize = UInt32(MemoryLayout<UInt32>.size)
+            return AudioObjectGetPropertyData(id, &running, 0, nil, &valueSize, &value) == noErr && value != 0
+        }
+    }
+
+    static var cameraInUse: Bool {
+        var devices = CMIOObjectPropertyAddress(mSelector: CMIOObjectPropertySelector(kCMIOHardwarePropertyDevices),
+                                                mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeGlobal), mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementMain))
+        let system = CMIOObjectID(kCMIOObjectSystemObject)
+        var size: UInt32 = 0
+        guard CMIOObjectGetPropertyDataSize(system, &devices, 0, nil, &size) == 0, size > 0 else { return false }
+        var ids = [CMIOObjectID](repeating: 0, count: Int(size) / MemoryLayout<CMIOObjectID>.size), used: UInt32 = 0
+        guard CMIOObjectGetPropertyData(system, &devices, 0, nil, size, &used, &ids) == 0 else { return false }
+        return ids.contains { id in
+            var running = CMIOObjectPropertyAddress(mSelector: CMIOObjectPropertySelector(kCMIODevicePropertyDeviceIsRunningSomewhere),
+                                                    mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeGlobal), mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementMain))
+            var value: UInt32 = 0, got: UInt32 = 0
+            return CMIOObjectGetPropertyData(id, &running, 0, nil, UInt32(MemoryLayout<UInt32>.size), &got, &value) == 0 && value != 0
+        }
+    }
+
+    private static func audioDevices() -> [AudioObjectID] {
+        var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(system, &addr, 0, nil, &size) == noErr else { return [] }
+        var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        return AudioObjectGetPropertyData(system, &addr, 0, nil, &size, &ids) == noErr ? ids : []
     }
 }
