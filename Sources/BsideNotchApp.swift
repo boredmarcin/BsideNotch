@@ -9,8 +9,6 @@ struct BsideNotchApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     init() { Prefs.register() }
     var body: some Scene {
-        MenuBarExtra { MenuBarView() } label: { Image(nsImage: AppModel.shared.update == nil ? menuBarIcon : menuBarIconUpdate) }
-            .menuBarExtraStyle(.window)
         Settings { SettingsView() }
     }
 }
@@ -36,6 +34,7 @@ struct BsideNotchApp: App {
     private var sensorTimer: Timer?
 
     private var updateTimer: Timer?
+    private var menuBar: MenuBarPanel?
 
     /// Asks GitHub for the latest release at launch and once a day; only the menu bar shows the result.
     private func scheduleUpdateCheck() {
@@ -56,6 +55,7 @@ struct BsideNotchApp: App {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        menuBar = MenuBarPanel()
         scheduleUpdateCheck()
         ScreenshotTool.shared.onShot = { [weak self] url in self?.edges.first { $0.edge == .right }?.addToTray(url) }
         ScreenshotTool.shared.apply()

@@ -1,0 +1,69 @@
+import AppKit
+import SwiftUI
+
+/// Menu bar icon and its window: a glass panel that hangs straight off the menu bar, under the icon.
+@MainActor final class MenuBarPanel: NSObject {
+    private final class Panel: NSPanel {
+        override var canBecomeKey: Bool { true }
+    }
+
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private var panel: Panel?
+    private var clickMonitor: Any?
+    private var closedAt = Date.distantPast
+
+    override init() {
+        super.init()
+        item.button?.target = self
+        item.button?.action = #selector(toggle)
+        item.button?.setAccessibilityLabel("BsideNotch")
+        trackIcon()
+    }
+
+    /// The icon gets a dot while an update is available.
+    private func trackIcon() {
+        withObservationTracking {
+            item.button?.image = AppModel.shared.update == nil ? menuBarIcon : menuBarIconUpdate
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.trackIcon() }
+        }
+    }
+
+    @objc private func toggle() {
+        if panel != nil { close(); return }
+        // A click on the icon first takes key from the open panel (closing it); that same click must not reopen it.
+        guard Date().timeIntervalSince(closedAt) > 0.25, let anchor = item.button?.window?.frame else { return }
+        let host = NSHostingView(rootView: MenuBarView(close: { [weak self] in self?.close() }))
+        let size = host.fittingSize
+        let screen = item.button?.window?.screen?.frame ?? NSScreen.main?.frame ?? .zero
+        let x = min(max(anchor.midX - size.width / 2, screen.minX + 8), screen.maxX - size.width - 8)
+        let panel = Panel(contentRect: NSRect(x: x, y: anchor.minY - size.height, width: size.width, height: size.height),
+                          styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .popUpMenu
+        panel.contentView = host
+        panel.makeKeyAndOrderFront(nil)
+        self.panel = panel
+        item.button?.highlight(true)
+        NotificationCenter.default.addObserver(self, selector: #selector(resigned), name: NSWindow.didResignKeyNotification, object: panel)
+        clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated { self?.close() }
+        }
+        Task { await AppModel.shared.refreshTokens() }
+    }
+
+    @objc private func resigned() { close() }
+
+    func close() {
+        guard let panel else { return }
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: panel)
+        if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
+        clickMonitor = nil
+        panel.orderOut(nil)
+        self.panel = nil
+        closedAt = Date()
+        item.button?.highlight(false)
+    }
+}

@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// Window shown from the menu bar icon: agent limits as progress bars, device batteries as rings, Settings and Quit.
+/// Window shown from the menu bar icon: agent limits as progress bars with status, sessions and today's tokens,
+/// device batteries as rings, Settings and Quit.
 struct MenuBarView: View {
+    var close: () -> Void = {}
     @Environment(\.openSettings) private var openSettings
     @AppStorage(Prefs.hiddenAgents) private var hiddenAgents = ""
     @AppStorage(Prefs.limit5h) private var limit5h = 90.0
@@ -14,7 +16,12 @@ struct MenuBarView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     ForEach(agents) { item in
                         AgentLimits(item: item, windows: model.usage[item.id] ?? [], now: context.date,
-                                    limit5h: limit5h, limitWeek: limitWeek)
+                                    limit5h: limit5h, limitWeek: limitWeek,
+                                    status: model.agentStatus[item.id], sessions: model.agentSessions[item.id],
+                                    today: model.tokens.map { all in
+                                        let key = dayKey(context.date)
+                                        return all.filter { $0.agent == item.id && $0.day == key }
+                                    })
                     }
                 }
             }
@@ -32,7 +39,7 @@ struct MenuBarView: View {
                         .foregroundStyle(.tint)
                     Spacer()
                     Button("Download") {
-                        NSApp.keyWindow?.orderOut(nil)
+                        close()
                         NSWorkspace.shared.open(update.page)
                     }
                     .buttonStyle(MenuRowButtonStyle())
@@ -41,7 +48,7 @@ struct MenuBarView: View {
             Divider()
             HStack {
                 Button("Settings…", systemImage: "gearshape") {
-                    NSApp.keyWindow?.orderOut(nil)   // the menu bar window, so it does not stay over Settings
+                    close()
                     NSApp.activate()
                     openSettings()
                 }
@@ -53,6 +60,7 @@ struct MenuBarView: View {
         }
         .padding(16)
         .frame(width: 320)
+        .glassEffect(.regular, in: UnevenRoundedRectangle(bottomLeadingRadius: 16, bottomTrailingRadius: 16))
     }
 
     private var agents: [BumpItem] {
@@ -69,6 +77,9 @@ private struct AgentLimits: View {
     let now: Date
     let limit5h: Double
     let limitWeek: Double
+    var status: AgentStatus? = nil
+    var sessions: String? = nil
+    var today: [TokenEntry]? = nil   // nil while the logs are still being counted
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -78,6 +89,16 @@ private struct AgentLimits: View {
                         .foregroundStyle(tint).frame(width: 16, height: 16)
                 }
                 Text(item.id).font(.headline)
+                if let status {
+                    Spacer()
+                    HStack(spacing: 5) {
+                        Circle().fill(status.color).frame(width: 7, height: 7)
+                        Text(status.text).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if let sessions {
+                Text(sessions).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail).padding(.leading, 24)
             }
             if windows.isEmpty {
                 Text("No data yet").font(.caption).foregroundStyle(.secondary).padding(.leading, 24)
@@ -100,6 +121,13 @@ private struct AgentLimits: View {
                         .frame(width: 78, alignment: .leading)
                 }
                 .padding(.leading, 24)
+            }
+            if let today, !today.isEmpty {
+                let total = today.reduce(into: TokenCount()) { $0.add($1.count) }
+                let count = Set(today.map(\.session)).count
+                Text("Today  \(total.cost.formatted(.currency(code: "USD").precision(.fractionLength(total.cost < 10 ? 2 : 0)))) · \(total.total.formatted(.number.notation(.compactName))) tokens · \(count) \(count == 1 ? "session" : "sessions")")
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    .padding(.leading, 24)
             }
         }
         .animation(.spring(duration: 0.5), value: windows)

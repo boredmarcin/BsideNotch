@@ -18,6 +18,8 @@ struct UsageSample: Codable, Equatable {
     var history: [UsageSample] = []
     var tokens: [TokenEntry]?                // nil until the first scan finishes
     var scanningTokens = false
+    var agentSessions: [String: String] = [:]      // agent -> "2 sessions: a, b"
+    var agentStatus: [String: AgentStatus] = [:]
     var update: (version: String, page: URL)?   // newer release on GitHub, nil when up to date
 
     private let historyURL: URL = {

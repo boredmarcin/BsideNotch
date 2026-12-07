@@ -403,6 +403,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     func setActivity(waiting: Set<String>, signal: AgentActivityMonitor.Signal?, sessions: [String: String]) {
         waitingAgents = waiting
         state.agentSessions = sessions
+        AppModel.shared.agentSessions = sessions
         if let signal { mark(signal.agent, signal.signal == .done ? .done : .failed) }
         publishStatus()
     }
@@ -428,6 +429,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             state.waiting = !waitingAgents.isEmpty
             state.agentStatus = status
         }
+        AppModel.shared.agentStatus = status
     }
 
     /// Right strip: an agent finished (green) or failed (red) - waves from the middle, then a coloured hairline for 15 s.
