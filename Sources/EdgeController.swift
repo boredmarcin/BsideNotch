@@ -89,6 +89,13 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         }
     }
 
+    /// Right strip: agent usage; an agent near a limit gets a red ring and the strip the red alert wave.
+    func setUsage(_ agent: String, _ windows: [UsageWindow]) {
+        state.usage[agent] = windows
+        if nearLimit(windows) { state.low.insert(agent) } else { state.low.remove(agent) }
+        state.alert = !state.low.isEmpty
+    }
+
     private var knownDevices: Set<String>?   // connection keys; nil until the first read, so startup announces nothing
 
     /// Second card of the left strip: one ring per device battery. Also raises the low-battery glow

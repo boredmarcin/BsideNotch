@@ -41,7 +41,7 @@ extension BumpItem {
     static let controls = [
         BumpItem(id: silent, symbol: "speaker.wave.2.fill", activeSymbol: "speaker.slash.fill"),
     ]
-    // shortcut: Gemini CLI and Cursor have no usage source yet (stage 6), they stay dimmed.
+    // shortcut: Gemini CLI has no usage source yet, it stays dimmed.
     static let agents = [
         BumpItem(id: "Claude Code", logo: "logo-claude", logoStyle: AnyShapeStyle(Color(red: 0.85, green: 0.47, blue: 0.34)), ring: true),
         BumpItem(id: "Codex", logo: "logo-openai", ring: true),
@@ -49,7 +49,6 @@ extension BumpItem {
                  logoStyle: AnyShapeStyle(LinearGradient(colors: [Color(red: 0.26, green: 0.52, blue: 0.96), Color(red: 0.61, green: 0.45, blue: 0.80), Color(red: 0.85, green: 0.40, blue: 0.47)],
                                                          startPoint: .bottomLeading, endPoint: .topTrailing)),
                  ring: true),
-        BumpItem(id: "Cursor", logo: "logo-cursor", ring: true),
     ]
 }
 

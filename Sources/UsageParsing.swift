@@ -6,6 +6,13 @@ struct UsageWindow: Equatable {
     var resetsAt: Date?
 }
 
+/// An agent is about to hit a limit when any of its windows is at or above this share.
+let agentLimitWarning: Double = 90
+
+func nearLimit(_ windows: [UsageWindow]) -> Bool {
+    windows.contains { $0.percent >= agentLimitWarning }
+}
+
 func windowLabel(minutes: Int) -> String {
     if minutes == 10080 { return "Week" }
     if minutes > 0, minutes % 1440 == 0 { return "\(minutes / 1440)d" }

@@ -114,3 +114,7 @@ let withIDs = accessoryBatteries([
 ])
 assert(withIDs.map(\.connection) == ["1368326144", "7"])
 print("Connection keys OK")
+
+assert(nearLimit([UsageWindow(label: "5h", percent: 40, resetsAt: nil), UsageWindow(label: "Week", percent: 90, resetsAt: nil)]))
+assert(!nearLimit([UsageWindow(label: "5h", percent: 89.9, resetsAt: nil)]))
+print("Agent limit OK")

@@ -41,7 +41,12 @@ struct BsideNotchApp: App {
         ]
         startKeyTap()
         let agents = edges.first { $0.edge == .right }
-        usage = UsageMonitor { agent, windows in agents?.state.usage[agent] = windows }
+        usage = UsageMonitor { agent, windows in
+            var windows = windows
+            // Debug: launch with `-debugAgentLimit YES` to see an agent near its limit.
+            if UserDefaults.standard.bool(forKey: "debugAgentLimit"), !windows.isEmpty { windows[0].percent = 95 }
+            agents?.setUsage(agent, windows)
+        }
         usage?.start()
         readBatteries()
         // Power source changes (accessory attached, level changed) trigger an immediate read; the timer is a fallback.
