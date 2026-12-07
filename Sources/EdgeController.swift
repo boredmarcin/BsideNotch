@@ -35,7 +35,7 @@ import SwiftUI
 
     /// Visible glass strip in screen coordinates; hover is measured against it, not the wider panel.
     private func stripFrame(_ screen: CGRect) -> CGRect {
-        panelFrame(edge: edge, size: BumpView.stripSize(count: state.items.count, paged: state.cards.count > 1), screen: screen)
+        panelFrame(edge: edge, size: BumpView.stripSize(count: state.items.count), screen: screen)
     }
 
     func mouseMoved(to point: CGPoint) {

@@ -72,16 +72,15 @@ struct BumpView: View {
     static let bubbleRoom: CGFloat = 220
     static let minContentHeight: CGFloat = 120
     static let maxItems = 6
-    static let dash = CGSize(width: 12, height: 3)
+    static let dash = CGSize(width: 14, height: 3)
 
-    static func stripSize(count: Int, paged: Bool) -> CGSize {
+    static func stripSize(count: Int) -> CGSize {
         let n = CGFloat(count)
-        var content = n * itemSize + (n - 1) * spacing
-        if paged { content += 2 * (spacing + dash.height) }
+        let content = n * itemSize + (n - 1) * spacing
         return CGSize(width: stripWidth, height: max(content, minContentHeight) + 2 * (taper + 4))
     }
     static var panelSize: CGSize {
-        CGSize(width: stripWidth + bubbleRoom, height: stripSize(count: maxItems, paged: true).height)
+        CGSize(width: stripWidth + bubbleRoom, height: stripSize(count: maxItems).height)
     }
 
     static let spring = Animation.spring(duration: 0.35, bounce: 0.2)
@@ -118,17 +117,18 @@ struct BumpView: View {
             }
         }
         .frame(width: open ? Self.stripWidth : Self.collapsedWidth,
-               height: Self.stripSize(count: state.items.count, paged: state.cards.count > 1).height)
+               height: Self.stripSize(count: state.items.count).height)
+        .overlay(alignment: .top) { scrollDash(visible: state.expanded && state.card > 0) }
+        .overlay(alignment: .bottom) { scrollDash(visible: state.expanded && state.card < state.cards.count - 1) }
         .clipped()
         .foregroundStyle(.white)
         .background(.black, in: SideNotchShape(edge: edge, taper: Self.taper))
         .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
     }
 
-    /// Current card: its icons, with faint dashes above/below when there is a card to scroll to.
+    /// Current card: its icons.
     private var page: some View {
         VStack(spacing: Self.spacing) {
-            if state.cards.count > 1 { scrollDash(visible: state.card > 0) }
             ForEach(Array(state.items.enumerated()), id: \.element.id) { index, item in
                 icon(item)
                     .frame(width: Self.itemSize, height: Self.itemSize)
@@ -144,14 +144,17 @@ struct BumpView: View {
                     .accessibilityAddTraits(item.activeSymbol == nil ? [] : .isButton)
                     .modifier(Appear(delay: Double(index) * 0.035))
             }
-            if state.cards.count > 1 { scrollDash(visible: state.card < state.cards.count - 1) }
         }
     }
 
+    /// Soft blurred dash at the very end of the strip (where the S-curve starts), shown when there is a card that way.
     private func scrollDash(visible: Bool) -> some View {
         Capsule()
-            .fill(.white.opacity(visible ? 0.3 : 0))
+            .fill(.white.opacity(visible ? 0.45 : 0))
             .frame(width: Self.dash.width, height: Self.dash.height)
+            .blur(radius: 1.5)
+            .padding(.vertical, Self.taper * 0.8)
+            .animation(.easeInOut(duration: 0.3), value: visible)
             .accessibilityHidden(true)
     }
 
