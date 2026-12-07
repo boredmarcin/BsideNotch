@@ -344,7 +344,8 @@ private struct StripGlow: View {
             let fade = 1 - p * p
             let shape = SideNotchShape(edge: edge, taper: BumpView.taper)
             ZStack {
-                if core { shape.fill(style.color).opacity(style.base) }   // stays visible between waves
+                // Dimmed while the waves run (so they show), then the style's own strength.
+                if core { shape.fill(style.color).opacity(waving ? 0.35 : style.base) }
                 if waving {
                     shape.fill(style.color)
                         .mask { wave(spread) }

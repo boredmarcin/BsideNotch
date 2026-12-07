@@ -33,12 +33,13 @@ struct BsideNotchApp: App {
     func applicationDidFinishLaunching(_ notification: Notification) {
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
 
-        // Global monitor sees moves over other apps, local one over our own panels.
+        // Global monitor sees moves over other apps, local one over our own panels; drags and releases count too.
+        let moves: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged, .leftMouseUp, .rightMouseUp]
         monitors += [
-            NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in
+            NSEvent.addGlobalMonitorForEvents(matching: moves) { [weak self] _ in
                 MainActor.assumeIsolated { self?.trackMouse() }
             } as Any,
-            NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak self] event in
+            NSEvent.addLocalMonitorForEvents(matching: moves) { [weak self] event in
                 MainActor.assumeIsolated { self?.trackMouse() }
                 return event
             } as Any,

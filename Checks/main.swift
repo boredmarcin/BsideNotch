@@ -211,16 +211,22 @@ print("Agent activity OK")
 var gate = ScrollGate()
 let t = Date()
 var steps = 0
-if gate.feed(delta: -4, began: true, inGesture: true, momentum: false, now: t) != nil { steps += 1 }
-for i in 1...30 { if gate.feed(delta: -6, began: false, inGesture: true, momentum: false, now: t.addingTimeInterval(Double(i) * 0.05)) != nil { steps += 1 } }
-for i in 1...30 { if gate.feed(delta: -8, began: false, inGesture: false, momentum: true, now: t.addingTimeInterval(1.5 + Double(i) * 0.05)) != nil { steps += 1 } }
+gate.reset()   // .began
+if gate.feed(delta: -4, inGesture: true, momentum: false, now: t) != nil { steps += 1 }
+for i in 1...30 { if gate.feed(delta: -6, inGesture: true, momentum: false, now: t.addingTimeInterval(Double(i) * 0.05)) != nil { steps += 1 } }
+for i in 1...30 { if gate.feed(delta: -8, inGesture: false, momentum: true, now: t.addingTimeInterval(1.5 + Double(i) * 0.05)) != nil { steps += 1 } }
 assert(steps == 1)
-assert(gate.feed(delta: -20, began: true, inGesture: true, momentum: false, now: t.addingTimeInterval(4)) != nil) // next gesture
-// Mouse wheel: a burst of notches is one step, after the lock another
+gate.reset()   // next gesture
+assert(gate.feed(delta: -20, inGesture: true, momentum: false, now: t.addingTimeInterval(4)) != nil)
+// Mouse wheel with line deltas: one notch is enough, a fast burst is one step, after the lock another
 var wheel = ScrollGate()
-assert(wheel.feed(delta: -13, began: false, inGesture: false, momentum: false, now: t) != nil)
-assert(wheel.feed(delta: -13, began: false, inGesture: false, momentum: false, now: t.addingTimeInterval(0.1)) == nil)
-assert(wheel.feed(delta: -13, began: false, inGesture: false, momentum: false, now: t.addingTimeInterval(0.5)) != nil)
+assert(wheel.feed(delta: -1, precise: false, inGesture: false, momentum: false, now: t) != nil)
+assert(wheel.feed(delta: -1, precise: false, inGesture: false, momentum: false, now: t.addingTimeInterval(0.1)) == nil)
+assert(wheel.feed(delta: -1, precise: false, inGesture: false, momentum: false, now: t.addingTimeInterval(0.5)) != nil)
+// A partial precise burst expires instead of finishing later
+var partial = ScrollGate()
+assert(partial.feed(delta: -8, inGesture: false, momentum: false, now: t) == nil)
+assert(partial.feed(delta: -8, inGesture: false, momentum: false, now: t.addingTimeInterval(5)) == nil)
 print("Scroll gate OK")
 
 // Easy to hit: right edge exactly at maxX counts, a few points in and a bit above the strip too

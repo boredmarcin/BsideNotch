@@ -68,14 +68,25 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         return Prefs.string(Prefs.stripDisplay) == "main" ? frames.first : outerScreen(frames, edge: edge)
     }
 
+    /// New place (display change, position setting): close first, the pointer is reconciled on its next move.
     func reposition() {
+        if state.expanded { setExpanded(false) }
+        state.approach = 0
         guard let screen = screenFrame else { return }
         panel.setFrame(panelFrame(edge: edge, size: BumpView.panelSize, screen: screen, position: Prefs.string(Prefs.stripPosition)), display: true)
     }
 
-    /// Visible glass strip in screen coordinates; hover is measured against it, not the wider panel.
+    /// Visible strip in screen coordinates; hover is measured against it, not the wider panel.
     private func stripFrame(_ screen: CGRect) -> CGRect {
         panelFrame(edge: edge, size: BumpView.stripSize(count: state.items.count), screen: screen, position: Prefs.string(Prefs.stripPosition))
+    }
+
+    /// Where an open strip stays open: the tallest card's strip plus a margin, at least as large as the area
+    /// that opens it (otherwise a move there opens and the next one closes), and stable across card changes.
+    private func keepOpenFrame(_ screen: CGRect) -> CGRect {
+        let tallest = state.cards.map(\.count).max() ?? state.items.count
+        return panelFrame(edge: edge, size: BumpView.stripSize(count: tallest), screen: screen, position: Prefs.string(Prefs.stripPosition))
+            .insetBy(dx: -12, dy: -40)
     }
 
     func mouseMoved(to point: CGPoint) {
@@ -83,9 +94,12 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         let strip = stripFrame(screen)
         if !state.expanded, touchesEdge(point, edge: edge, panel: strip, screen: screen) {
             setExpanded(true)
-        } else if state.expanded, !strip.insetBy(dx: -12, dy: -12).contains(point) {
+        } else if state.expanded, !keepOpenFrame(screen).contains(point) {
             setExpanded(false)
         }
+        // Clicks next to the open strip (the bubble's room) go to the windows below.
+        let overStrip = state.expanded && strip.insetBy(dx: -2, dy: -2).contains(point)
+        if panel.ignoresMouseEvents == overStrip { panel.ignoresMouseEvents = !overStrip }
         // The hairline swells as the cursor nears it, so the strip is easy to find.
         let near = state.expanded ? 0 : (approach(point, edge: edge, strip: strip, screen: screen) * 20).rounded() / 20
         if near != state.approach { withAnimation(.spring(duration: 0.25)) { state.approach = near } }
@@ -103,7 +117,10 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private func setExpanded(_ expanded: Bool) {
-        panel.ignoresMouseEvents = !expanded
+        if !expanded {
+            panel.ignoresMouseEvents = true
+            scrollGate.reset()
+        }
         withAnimation(BumpView.spring) {
             state.expanded = expanded
             if expanded { state.hud = nil; state.event = nil } else { state.card = 0; state.hovered = nil }
@@ -139,8 +156,10 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     /// Wheel or two-finger scroll over the open strip moves between cards, one card per gesture.
     func scroll(_ event: NSEvent, at point: CGPoint) {
-        guard state.expanded, state.cards.count > 1, let screen = screenFrame, stripFrame(screen).contains(point),
-              let delta = scrollGate.feed(delta: event.scrollingDeltaY, began: event.phase.contains(.began),
+        // Gesture boundaries reset the gate wherever the pointer is, so a gesture begun beside the strip cannot block the next.
+        if !event.phase.isDisjoint(with: [.began, .ended, .cancelled]) { scrollGate.reset() }
+        guard state.expanded, state.cards.count > 1, let screen = screenFrame, keepOpenFrame(screen).contains(point),
+              let delta = scrollGate.feed(delta: event.scrollingDeltaY, precise: event.hasPreciseScrollingDeltas,
                                           inGesture: !event.phase.isEmpty, momentum: !event.momentumPhase.isEmpty, now: Date())
         else { return }
         let next = nextCard(state.card, count: state.cards.count, delta: delta)

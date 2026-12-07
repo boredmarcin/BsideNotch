@@ -44,24 +44,32 @@ func itemIndex(at point: CGPoint, strip: CGRect, count: Int, item: CGFloat, spac
 /// Turns scroll events into card steps: one step per trackpad gesture (its momentum is ignored),
 /// and for a mouse wheel (events without phases) one step per notch burst, with a short lock.
 struct ScrollGate {
-    static let threshold: CGFloat = 12
     private var sum: CGFloat = 0
     private var used = false
     private var lockedUntil = Date.distantPast
+    private var lastWheel = Date.distantPast
 
-    /// `delta` = scrollingDeltaY; returns the accumulated delta when a step should happen.
-    mutating func feed(delta: CGFloat, began: Bool, inGesture: Bool, momentum: Bool, now: Date) -> CGFloat? {
+    /// New gesture, gesture over, or strip closed: nothing carries over.
+    mutating func reset() {
+        sum = 0
+        used = false
+    }
+
+    /// `delta` = scrollingDeltaY; `precise` = trackpad / Magic Mouse points, otherwise wheel lines (about 1 per notch).
+    /// Returns the accumulated delta when a step should happen.
+    mutating func feed(delta: CGFloat, precise: Bool = true, inGesture: Bool, momentum: Bool, now: Date) -> CGFloat? {
         if momentum { return nil }
-        if began { used = false; sum = 0 }
         if inGesture {
             guard !used else { return nil }
             sum += delta
-            guard abs(sum) > Self.threshold else { return nil }
+            guard abs(sum) > 12 else { return nil }
             used = true
         } else {
+            if now.timeIntervalSince(lastWheel) > 0.3 { sum = 0 }   // a partial burst does not wait forever
+            lastWheel = now
             guard now >= lockedUntil else { return nil }
             sum += delta
-            guard abs(sum) > Self.threshold else { return nil }
+            guard abs(sum) > (precise ? 12 : 0.5) else { return nil }
             lockedUntil = now.addingTimeInterval(0.35)
         }
         defer { sum = 0 }
