@@ -126,7 +126,7 @@ struct BumpView: View {
     static let spacing: CGFloat = 10
     static let taper: CGFloat = 64
     static let bubbleRoom: CGFloat = 420   // drawer + bubble; clicks outside the strip and drawer pass through
-    static let drawerPad: CGFloat = 6
+    static let drawerPad: CGFloat = 10
     static let mirrorSize: CGFloat = 140
     static let fillet: CGFloat = 8
     static let minContentHeight: CGFloat = 120
@@ -251,7 +251,7 @@ struct BumpView: View {
                         .overlay(alignment: .topTrailing) {
                             if item.file != nil, state.drawerHovered == item.id {
                                 RemoveBadge { onRemove(item.id) }
-                                    .offset(x: 7, y: -7)
+                                    .offset(x: 6, y: -6)
                                     .transition(.scale(scale: 0.4).combined(with: .opacity))
                             }
                         }
@@ -580,17 +580,19 @@ private struct FileThumbnail: View {
 /// Small x on a hovered tray file: takes it out of the tray (the file itself stays where it is).
 private struct RemoveBadge: View {
     let action: () -> Void
+    @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark")
-                .font(.system(size: 7, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 14, height: 14)
-                .background(Circle().fill(Color(white: 0.3)))
-                .overlay(Circle().stroke(.black, lineWidth: 1.5))
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(.white.opacity(hovering ? 1 : 0.85))
+                .shadow(color: .black.opacity(0.8), radius: 2)
+                .frame(width: 16, height: 16)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
         .help("Remove from tray")
         .accessibilityLabel("Remove from tray")
     }
