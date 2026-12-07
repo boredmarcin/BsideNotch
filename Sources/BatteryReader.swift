@@ -4,12 +4,19 @@ import IOKit.ps
 /// Battery levels of this Mac, every accessory macOS tracks as a power source (Bluetooth / BLE headphones,
 /// trackpads, keyboards, mice, controllers...) and, as a fallback, Bluetooth devices only system_profiler knows.
 enum BatteryReader {
-    @concurrent nonisolated static func read() async -> [DeviceBattery] {
-        var list = macBattery().map { [$0] } ?? []
-        list += accessoryBatteries(accessorySources())
-        list += otherBluetooth().filter { other in !list.contains { $0.name == other.name } }
-        // Symbols missing on this macOS version fall back to a generic battery.
-        return list.map { b in
+    /// Mac and accessory power sources: cheap IOKit calls, fine to poll every few seconds.
+    @concurrent nonisolated static func powerSources() async -> [DeviceBattery] {
+        validSymbols((macBattery().map { [$0] } ?? []) + accessoryBatteries(accessorySources()))
+    }
+
+    /// Bluetooth devices from system_profiler (spawns a process), for those power sources do not list.
+    @concurrent nonisolated static func bluetoothProfiler() async -> [DeviceBattery] {
+        validSymbols(otherBluetooth())
+    }
+
+    /// Symbols missing on this macOS version fall back to a generic battery.
+    nonisolated private static func validSymbols(_ list: [DeviceBattery]) -> [DeviceBattery] {
+        list.map { b in
             var b = b
             if NSImage(systemSymbolName: b.symbol, accessibilityDescription: nil) == nil { b.symbol = "battery.75percent" }
             return b

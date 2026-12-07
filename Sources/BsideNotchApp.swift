@@ -17,6 +17,9 @@ struct BsideNotchApp: App {
     private var usage: UsageMonitor?
     private var batteryTimer: Timer?
     private var batteryReading = false
+    private var batteryTicks = 0
+    private var profilerDevices: [DeviceBattery] = []   // last system_profiler result, kept between its runs
+    private var lastBatteryLog = ""
     private var powerTokens: [Int32] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -60,7 +63,9 @@ struct BsideNotchApp: App {
             }
             powerTokens.append(token)
         }
-        batteryTimer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in
+        // Power sources every 5 s (a reconnect shows up within seconds; the attach notification does not
+        // fire for Bluetooth accessories), system_profiler every 2 min.
+        batteryTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.readBatteries() }
         }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -114,16 +119,22 @@ struct BsideNotchApp: App {
     private func readBatteries() {
         guard !batteryReading else { return } // notifications come in bursts; one read at a time
         batteryReading = true
+        let withProfiler = batteryTicks % 24 == 0
+        batteryTicks += 1
         let controls = edges.first { $0.edge == .left }
         Task {
-            var batteries = await BatteryReader.read()
+            if withProfiler { profilerDevices = await BatteryReader.bluetoothProfiler() }
+            var batteries = await BatteryReader.powerSources()
+            batteries += profilerDevices.filter { p in !batteries.contains { $0.name == p.name } }
             // Debug: launch with `-debugLowBattery YES` to see the low-battery look on the first accessory.
             if UserDefaults.standard.bool(forKey: "debugLowBattery"), let i = batteries.firstIndex(where: { $0.name != "Mac" }) {
                 batteries[i].percent = 8
                 batteries[i].charging = false
                 batteries[i].low = true
             }
-            log.info("batteries: \(batteries.map { "\($0.name) \(Int($0.percent))% #\($0.connection ?? "-")" }.joined(separator: ", "), privacy: .public)")
+            let summary = batteries.map { "\($0.name) \(Int($0.percent))% #\($0.connection ?? "-")" }.joined(separator: ", ")
+            if summary != lastBatteryLog { log.info("batteries: \(summary, privacy: .public)") }
+            lastBatteryLog = summary
             controls?.setBatteries(batteries)
             batteryReading = false
         }
