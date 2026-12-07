@@ -34,10 +34,13 @@ import SwiftUI
         // A click on the icon first takes key from the open panel (closing it); that same click must not reopen it.
         guard Date().timeIntervalSince(closedAt) > 0.25, let anchor = item.button?.window?.frame else { return }
         let host = NSHostingView(rootView: MenuBarView(close: { [weak self] in self?.close() }))
+        host.safeAreaRegions = []   // no inset for the menu bar: the glass starts at the panel's top edge
         let size = host.fittingSize
-        let screen = item.button?.window?.screen?.frame ?? NSScreen.main?.frame ?? .zero
+        let display = item.button?.window?.screen ?? NSScreen.main
+        let screen = display?.frame ?? .zero
+        let top = display.map { $0.visibleFrame.maxY } ?? anchor.minY   // bottom edge of the menu bar
         let x = min(max(anchor.midX - size.width / 2, screen.minX + 8), screen.maxX - size.width - 8)
-        let panel = Panel(contentRect: NSRect(x: x, y: anchor.minY - size.height, width: size.width, height: size.height),
+        let panel = Panel(contentRect: NSRect(x: x, y: top - size.height, width: size.width, height: size.height),
                           styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -45,6 +48,7 @@ import SwiftUI
         panel.level = .popUpMenu
         panel.contentView = host
         panel.makeKeyAndOrderFront(nil)
+        log.info("menu panel: top \(top) anchor \(anchor.minY) frame \(panel.frame.debugDescription, privacy: .public)")
         self.panel = panel
         item.button?.highlight(true)
         NotificationCenter.default.addObserver(self, selector: #selector(resigned), name: NSWindow.didResignKeyNotification, object: panel)
