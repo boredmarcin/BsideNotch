@@ -442,6 +442,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     func setBatteries(_ batteries: [DeviceBattery]) {
         let items = batteries.prefix(BumpView.maxItems).map { BumpItem(id: $0.name, symbol: $0.symbol, ring: true) }
         state.low = Set(batteries.filter(\.low).map(\.name))
+        state.charging = Set(batteries.filter(\.charging).map(\.name))
         updateAlert()
         // A reconnect gets a new power source id, so it is announced even if no read saw the device gone.
         let key = { (b: DeviceBattery) in "\(b.name)#\(b.connection ?? "")" }

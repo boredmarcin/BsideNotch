@@ -1,6 +1,22 @@
-# BsideNotch
+<p align="center">
+  <img src="docs/icon.png" width="128" alt="BsideNotch icon">
+</p>
 
-A notch that lives on the side of your screen. A thin black line sits on each edge; push the cursor against it and a bump slides out.
+<h1 align="center">BsideNotch</h1>
+
+<p align="center">
+  A notch that lives on the side of your screen.<br>
+  AI agent limits on the right, Mac controls on the left.
+</p>
+
+<p align="center">
+  Made by <a href="https://github.com/boredmarcin">@boredmarcin</a> · <a href="https://boredmarcin.com">boredmarcin.com</a>
+  <br><sub>macOS 26+</sub>
+</p>
+
+---
+
+A thin black line sits on each edge; push the cursor against it and a bump slides out.
 
 <p>
   <img src="docs/agents.png" width="49%" alt="Right edge: AI agents with their usage limits">

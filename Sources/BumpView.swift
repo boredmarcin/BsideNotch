@@ -15,6 +15,7 @@ struct HUD: Equatable {
     var card = 0
     var cardStep = 1   // +1 when the last switch went forward, drives the slide direction
     var low: Set<String> = []   // ring items drawn in red
+    var charging: Set<String> = []   // battery rings drawn in green with a green outline
     var alert = false           // red waves: low battery or an agent near its limit
     var event: BumpEvent?       // short announcement, e.g. a device that just connected
     var hovered: String?        // item under the cursor, set by EdgeController from mouse moves
@@ -152,9 +153,9 @@ struct BumpView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if edge == .right { bubble.padding(.trailing, 8); drawer }
+            if edge == .right { bubble; drawer }
             strip
-            if edge == .left { drawer; bubble.padding(.leading, 8) }
+            if edge == .left { drawer; bubble }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
     }
@@ -310,15 +311,16 @@ struct BumpView: View {
                 Circle().stroke(.white.opacity(0.25), lineWidth: 2)
                 Circle()
                     .trim(from: 0, to: min(1, (percent ?? 0) / 100))
-                    .stroke(state.low.contains(item.id) ? .red : .white, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .stroke(state.low.contains(item.id) ? .red : state.charging.contains(item.id) ? .green : .white,
+                            style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.easeInOut(duration: 0.8), value: percent)
                 glyph
-                if let status = state.agentStatus[item.id] {
+                if let color = state.agentStatus[item.id]?.color ?? (state.charging.contains(item.id) ? .green : nil) {
                     Circle()
-                        .stroke(status.color, lineWidth: 2)
+                        .stroke(color, lineWidth: 2)
                         .padding(-3.5)
-                        .shadow(color: status.color, radius: 5)
+                        .shadow(color: color, radius: 5)
                         .transition(.scale(scale: 1.4).combined(with: .opacity))
                 }
             }
@@ -369,7 +371,7 @@ struct BumpView: View {
         } else if let id = state.drawerHovered, let device = state.drawer.first(where: { $0.id == id }),
                   let row = items.firstIndex(where: { $0.id == state.drawerOwner }) {
             let middle = CGFloat(items.count - 1) / 2
-            bubbleText(label(device))
+            bubbleText(label(device), attached: false)
                 .offset(y: (CGFloat(row) - middle) * (Self.itemSize + Self.spacing))
                 .id(device.id)
         } else if state.drawerOwner != BumpItem.mirror, let index = items.firstIndex(where: { $0.id == state.hovered }) {
@@ -380,15 +382,26 @@ struct BumpView: View {
         }
     }
 
-    private func bubbleText(_ text: String) -> some View {
-        Text(text)
+    /// Bubble text grown out of the strip like a drawer (soft fillets where it meets the strip);
+    /// next to an open drawer it floats beside it instead.
+    @ViewBuilder private func bubbleText(_ text: String, attached: Bool = true) -> some View {
+        let label = Text(text)
             .font(.callout.monospacedDigit())
             .fixedSize()
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .foregroundStyle(.white)
-            .background(.black, in: RoundedRectangle(cornerRadius: 14))
-            .transition(.scale(scale: 0.6, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
+        if attached {
+            label
+                .padding(.vertical, Self.fillet)
+                .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
+                .transition(.scale(scale: 0.6, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
+        } else {
+            label
+                .background(.black, in: RoundedRectangle(cornerRadius: 14))
+                .padding(edge == .left ? .leading : .trailing, 8)
+                .transition(.scale(scale: 0.6, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
+        }
     }
 }
 
