@@ -182,10 +182,36 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     private var previewing = false
     private var flashClear: Task<Void, Never>?
 
-    /// Right strip: blue glow while an agent waits for a decision.
-    func setWaiting(_ on: Bool) {
-        guard state.waiting != on else { return }
-        withAnimation(.easeInOut(duration: 0.6)) { state.waiting = on }
+    private var recentStatus: [String: AgentStatus] = [:]   // finished / failed, kept 15 s per agent
+    private var statusClear: [String: Task<Void, Never>] = [:]
+    private var waitingAgents: Set<String> = []
+
+    /// Right strip: blue glow while an agent waits; green / red waves when one finishes / fails.
+    /// The open strip marks which agent it was with a coloured outline around its logo.
+    func setActivity(waiting: Set<String>, signal: AgentActivityMonitor.Signal?) {
+        waitingAgents = waiting
+        if let signal {
+            let status: AgentStatus = signal.signal == .done ? .done : .failed
+            recentStatus[signal.agent] = status
+            flash(status.color)
+            statusClear[signal.agent]?.cancel()
+            statusClear[signal.agent] = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(15))
+                guard !Task.isCancelled else { return }
+                self?.recentStatus[signal.agent] = nil
+                self?.publishStatus()
+            }
+        }
+        publishStatus()
+    }
+
+    private func publishStatus() {
+        var status = recentStatus
+        for agent in waitingAgents { status[agent] = .waiting }
+        withAnimation(.easeInOut(duration: 0.6)) {
+            state.waiting = !waitingAgents.isEmpty
+            state.agentStatus = status
+        }
     }
 
     /// Right strip: an agent finished (green) or failed (red) - waves from the middle, then a coloured hairline for 15 s.

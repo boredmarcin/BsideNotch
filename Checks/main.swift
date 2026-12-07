@@ -237,3 +237,14 @@ assert(touchesEdge(CGPoint(x: 1799, y: 735), edge: .right, panel: hitStrip, scre
 assert(!touchesEdge(CGPoint(x: 1790, y: 500), edge: .right, panel: hitStrip, screen: builtIn))
 assert(!touchesEdge(CGPoint(x: 1800, y: 800), edge: .right, panel: hitStrip, screen: builtIn))
 print("Edge hit OK")
+
+// Which agents wait
+var who = ActivityTracker()
+_ = who.apply(agent: "Claude Code", session: "x", event: "PermissionRequest")
+_ = who.apply(agent: "Claude Code", session: "y", event: "PermissionRequest")
+assert(who.waitingAgents == ["Claude Code"])
+_ = who.apply(agent: "Claude Code", session: "x", event: "PostToolUse")
+assert(who.waitingAgents == ["Claude Code"])   // session y still waits
+_ = who.apply(agent: "Claude Code", session: "y", event: "Stop")
+assert(who.waitingAgents.isEmpty)
+print("Waiting agents OK")

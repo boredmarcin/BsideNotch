@@ -7,6 +7,7 @@ struct ActivityTracker {
     private(set) var waiting: Set<String> = []   // "agent#session"
 
     var isWaiting: Bool { !waiting.isEmpty }
+    var waitingAgents: Set<String> { Set(waiting.compactMap { $0.split(separator: "#").first.map(String.init) }) }
 
     /// Applies one event; returns a signal when a turn ended.
     mutating func apply(agent: String, session: String, event: String, detail: String? = nil) -> AgentSignal? {

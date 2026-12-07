@@ -7,7 +7,8 @@ import Foundation
     /// Hook command: appends the hook's JSON input as one line; silent and harmless if the app is gone.
     nonisolated static let hookCommand = #"{ cat; echo; } >> "$HOME/Library/Application Support/BsideNotch/claude-events.jsonl" 2>/dev/null || true"#
 
-    private let onChange: (_ waiting: Bool, _ signal: AgentSignal?) -> Void
+    typealias Signal = (agent: String, signal: AgentSignal)
+    private let onChange: (_ waitingAgents: Set<String>, _ signal: Signal?) -> Void
     private var tracker = ActivityTracker()
     private var timer: Timer?
     private var tick = 0
@@ -15,7 +16,7 @@ import Foundation
     private var codexOffsets: [String: UInt64] = [:]
     private let started = Date()
 
-    init(onChange: @escaping (Bool, AgentSignal?) -> Void) { self.onChange = onChange }
+    init(onChange: @escaping (Set<String>, Signal?) -> Void) { self.onChange = onChange }
 
     func start() {
         // Events from before this launch say nothing about now.
@@ -26,11 +27,11 @@ import Foundation
     }
 
     private func poll() {
-        var signal: AgentSignal?
-        let wasWaiting = tracker.isWaiting
+        var signal: Signal?
+        let wasWaiting = tracker.waitingAgents
         for line in Self.newLines(Self.eventsURL, offset: &claudeOffset) {
             guard let e = claudeHookEvent(line: line) else { continue }
-            signal = tracker.apply(agent: "Claude Code", session: e.session, event: e.event, detail: e.detail) ?? signal
+            if let s = tracker.apply(agent: "Claude Code", session: e.session, event: e.event, detail: e.detail) { signal = ("Claude Code", s) }
         }
         // shortcut: the events file is never trimmed while the app runs; it restarts empty on every launch.
         tick += 1
@@ -45,12 +46,12 @@ import Foundation
                 var offset = codexOffsets[key]!
                 for line in Self.newLines(file, offset: &offset) {
                     guard let event = codexActivityEvent(line: line) else { continue }
-                    signal = tracker.apply(agent: "Codex", session: key, event: event) ?? signal
+                    if let s = tracker.apply(agent: "Codex", session: key, event: event) { signal = ("Codex", s) }
                 }
                 codexOffsets[key] = offset
             }
         }
-        if signal != nil || tracker.isWaiting != wasWaiting { onChange(tracker.isWaiting, signal) }
+        if signal != nil || tracker.waitingAgents != wasWaiting { onChange(tracker.waitingAgents, signal) }
     }
 
     /// Today's and yesterday's Codex session logs written in the last 15 minutes.

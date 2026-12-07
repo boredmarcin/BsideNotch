@@ -22,6 +22,7 @@ struct HUD: Equatable {
     var approach: CGFloat = 0   // 0...1 as the cursor nears the collapsed strip
     var waiting = false         // an agent waits for a decision: blue glow
     var flash: StripGlowStyle?  // one-off signal, e.g. an agent finished: green waves, then a green hairline
+    var agentStatus: [String: AgentStatus] = [:]   // outline around an agent's logo on the open strip
 
     /// Red limit / battery alert first, then an agent waiting, then a finished signal.
     var glow: StripGlowStyle? {
@@ -31,6 +32,12 @@ struct HUD: Equatable {
     }
 
     var items: [BumpItem] { cards[min(card, cards.count - 1)] }
+}
+
+enum AgentStatus: Equatable {
+    case waiting, done, failed
+    var color: Color { switch self { case .waiting: .blue; case .done: .green; case .failed: .red } }
+    var text: String { switch self { case .waiting: "Waiting for you"; case .done: "Finished"; case .failed: "Stopped on an error" } }
 }
 
 struct BumpEvent {
@@ -232,9 +239,16 @@ struct BumpView: View {
                     .rotationEffect(.degrees(-90))
                     .animation(.easeInOut(duration: 0.8), value: percent)
                 glyph
+                if let status = state.agentStatus[item.id] {
+                    Circle()
+                        .stroke(status.color, lineWidth: 2)
+                        .padding(-3.5)
+                        .shadow(color: status.color, radius: 5)
+                        .transition(.scale(scale: 1.4).combined(with: .opacity))
+                }
             }
             .padding(2)
-            .opacity(percent == nil ? 0.4 : 1)
+            .opacity(percent == nil && state.agentStatus[item.id] == nil ? 0.4 : 1)
         } else {
             glyph
         }
@@ -242,8 +256,9 @@ struct BumpView: View {
 
     private func label(_ item: BumpItem) -> String {
         if item.ring {
-            guard let windows = state.usage[item.id] else { return "\(item.id)\nNo data" }
-            return ([item.id] + windows.map { w in
+            let title = state.agentStatus[item.id].map { "\(item.id) · \($0.text)" } ?? item.id
+            guard let windows = state.usage[item.id] else { return "\(title)\nNo data" }
+            return ([title] + windows.map { w in
                 let pct = "\(Int(w.percent.rounded()))%"
                 guard !w.label.isEmpty else { return pct }
                 return "\(w.label)  \(pct)" + (w.resetsAt.map { " · resets \(resetText($0))" } ?? "")

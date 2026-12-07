@@ -59,12 +59,7 @@ struct BsideNotchApp: App {
         }
         usage?.start()
         activity = AgentActivityMonitor { waiting, signal in
-            agents?.setWaiting(waiting)
-            switch signal {
-            case .done: agents?.flash(.green)
-            case .failed: agents?.flash(.red)
-            case nil: break
-            }
+            agents?.setActivity(waiting: waiting, signal: signal)
         }
         activity?.start()
         readBatteries()

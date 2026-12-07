@@ -28,6 +28,7 @@ struct MenuBarView: View {
             Divider()
             HStack {
                 Button("Settings…", systemImage: "gearshape") {
+                    NSApp.keyWindow?.orderOut(nil)   // the menu bar window, so it does not stay over Settings
                     NSApp.activate()
                     openSettings()
                 }
@@ -35,8 +36,7 @@ struct MenuBarView: View {
                 Spacer()
                 Button("Quit", systemImage: "power") { NSApp.terminate(nil) }.keyboardShortcut("q")
             }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
+            .buttonStyle(MenuRowButtonStyle())
         }
         .padding(16)
         .frame(width: 320)
@@ -174,3 +174,19 @@ let menuBarIcon: NSImage = {
     image.isTemplate = true
     return image
 }()
+
+/// Footer button: secondary text, a soft highlight and full colour under the pointer, like menu items.
+struct MenuRowButtonStyle: ButtonStyle {
+    @State private var hovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(hovering ? .primary : .secondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(.primary.opacity(configuration.isPressed ? 0.15 : hovering ? 0.08 : 0), in: .rect(cornerRadius: 6))
+            .contentShape(.rect)
+            .onHover { hovering = $0 }
+            .animation(.easeOut(duration: 0.15), value: hovering)
+    }
+}
