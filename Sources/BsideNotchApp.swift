@@ -111,7 +111,13 @@ struct BsideNotchApp: App {
         batteryReading = true
         let controls = edges.first { $0.edge == .left }
         Task {
-            let batteries = await BatteryReader.read()
+            var batteries = await BatteryReader.read()
+            // Debug: launch with `-debugLowBattery YES` to see the low-battery look on the first accessory.
+            if UserDefaults.standard.bool(forKey: "debugLowBattery"), let i = batteries.firstIndex(where: { $0.name != "Mac" }) {
+                batteries[i].percent = 8
+                batteries[i].charging = false
+                batteries[i].low = true
+            }
             log.info("batteries: \(batteries.map { "\($0.name) \(Int($0.percent))% #\($0.connection ?? "-")" }.joined(separator: ", "), privacy: .public)")
             controls?.setBatteries(batteries)
             batteryReading = false
