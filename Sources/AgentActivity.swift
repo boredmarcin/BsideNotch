@@ -1,0 +1,124 @@
+import Foundation
+
+/// Agent activity as it happens: Claude Code through its hooks (each event appended to a local file),
+/// Codex from its session logs (no setup). Reports whether any session waits for a decision and when a turn ends.
+@MainActor final class AgentActivityMonitor {
+    nonisolated static let eventsURL = URL.applicationSupportDirectory.appending(path: "BsideNotch/claude-events.jsonl")
+    /// Hook command: appends the hook's JSON input as one line; silent and harmless if the app is gone.
+    nonisolated static let hookCommand = #"{ cat; echo; } >> "$HOME/Library/Application Support/BsideNotch/claude-events.jsonl" 2>/dev/null || true"#
+
+    private let onChange: (_ waiting: Bool, _ signal: AgentSignal?) -> Void
+    private var tracker = ActivityTracker()
+    private var timer: Timer?
+    private var tick = 0
+    private var claudeOffset: UInt64 = 0
+    private var codexOffsets: [String: UInt64] = [:]
+    private let started = Date()
+
+    init(onChange: @escaping (Bool, AgentSignal?) -> Void) { self.onChange = onChange }
+
+    func start() {
+        // Events from before this launch say nothing about now.
+        FileManager.default.createFile(atPath: Self.eventsURL.path, contents: nil)
+        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.poll() }
+        }
+    }
+
+    private func poll() {
+        var signal: AgentSignal?
+        let wasWaiting = tracker.isWaiting
+        for line in Self.newLines(Self.eventsURL, offset: &claudeOffset) {
+            guard let e = claudeHookEvent(line: line) else { continue }
+            signal = tracker.apply(agent: "Claude Code", session: e.session, event: e.event, detail: e.detail) ?? signal
+        }
+        // shortcut: the events file is never trimmed while the app runs; it restarts empty on every launch.
+        tick += 1
+        if tick % 4 == 0 {   // Codex every 2 s
+            for file in recentCodexLogs() {
+                let key = file.path
+                if codexOffsets[key] == nil {
+                    // Sessions already running at launch: only what happens from now on.
+                    let created = (try? file.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
+                    codexOffsets[key] = created < started ? Self.size(file) : 0
+                }
+                var offset = codexOffsets[key]!
+                for line in Self.newLines(file, offset: &offset) {
+                    guard let event = codexActivityEvent(line: line) else { continue }
+                    signal = tracker.apply(agent: "Codex", session: key, event: event) ?? signal
+                }
+                codexOffsets[key] = offset
+            }
+        }
+        if signal != nil || tracker.isWaiting != wasWaiting { onChange(tracker.isWaiting, signal) }
+    }
+
+    /// Today's and yesterday's Codex session logs written in the last 15 minutes.
+    private func recentCodexLogs() -> [URL] {
+        let home = ProcessInfo.processInfo.environment["CODEX_HOME"].map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: ".codex")
+        let now = Date()
+        return [now, now.addingTimeInterval(-86400)].flatMap { day -> [URL] in
+            let c = Calendar.current.dateComponents([.year, .month, .day], from: day)
+            let dir = home.appending(path: String(format: "sessions/%04d/%02d/%02d", c.year!, c.month!, c.day!))
+            let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+            return files.filter { url in
+                url.pathExtension == "jsonl" &&
+                    ((try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) > now.addingTimeInterval(-900)
+            }
+        }
+    }
+
+    private static func size(_ url: URL) -> UInt64 {
+        ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.uint64Value ?? 0
+    }
+
+    /// Complete lines appended after `offset`; a half-written last line waits for the next poll.
+    private static func newLines(_ url: URL, offset: inout UInt64) -> [Data] {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return [] }
+        defer { try? handle.close() }
+        let end = (try? handle.seekToEnd()) ?? 0
+        if end < offset { offset = 0 }   // file was recreated
+        guard end > offset, (try? handle.seek(toOffset: offset)) != nil, let data = try? handle.readToEnd(),
+              let last = data.lastIndex(of: 10) else { return [] }
+        offset += UInt64(last - data.startIndex + 1)
+        return data[..<last].split(separator: 10).map { Data($0) }
+    }
+}
+
+/// Adds or removes the BsideNotch hooks in Claude Code's user settings (~/.claude/settings.json).
+enum ClaudeHooks {
+    static var settingsURL: URL {
+        let dir = ProcessInfo.processInfo.environment["CLAUDE_CONFIG_DIR"].map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude")
+        return dir.appending(path: "settings.json")
+    }
+
+    static var isInstalled: Bool {
+        guard let settings = try? read() else { return false }
+        return claudeSettings(settings, hookCommand: AgentActivityMonitor.hookCommand, install: true) as NSDictionary == settings as NSDictionary
+    }
+
+    /// Writes the settings back with the hooks added or removed; keeps a one-time backup of the original file.
+    static func set(installed: Bool) throws {
+        let settings = try read()
+        let fm = FileManager.default
+        let backup = settingsURL.appendingPathExtension("bsidenotch-backup")
+        if fm.fileExists(atPath: settingsURL.path), !fm.fileExists(atPath: backup.path) {
+            try fm.copyItem(at: settingsURL, to: backup)
+        }
+        let updated = claudeSettings(settings, hookCommand: AgentActivityMonitor.hookCommand, install: installed)
+        try fm.createDirectory(at: settingsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let data = try JSONSerialization.data(withJSONObject: updated, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+        try data.write(to: settingsURL, options: .atomic)
+    }
+
+    /// Missing file = empty settings; a file that is not a JSON object is an error, so it is never overwritten.
+    private static func read() throws -> [String: Any] {
+        guard let data = try? Data(contentsOf: settingsURL) else { return [:] }
+        guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return obj
+    }
+}

@@ -177,3 +177,32 @@ assert(approach(CGPoint(x: 100, y: 500), edge: .left, strip: bandStrip, screen: 
 assert(approach(CGPoint(x: 0, y: 900), edge: .left, strip: bandStrip, screen: builtIn) == 0)
 assert(!touchesEdge(CGPoint(x: -5, y: 500), edge: .left, panel: bandStrip, screen: builtIn)) // on the other display
 print("Multi-display OK")
+
+// Agent activity
+var tracker = ActivityTracker()
+assert(tracker.apply(agent: "Claude Code", session: "a", event: "UserPromptSubmit") == nil && !tracker.isWaiting)
+_ = tracker.apply(agent: "Claude Code", session: "a", event: "PreToolUse")
+_ = tracker.apply(agent: "Claude Code", session: "a", event: "PermissionRequest")
+assert(tracker.isWaiting)
+_ = tracker.apply(agent: "Claude Code", session: "b", event: "Notification", detail: "idle_prompt")
+_ = tracker.apply(agent: "Claude Code", session: "a", event: "PostToolUse")
+assert(!tracker.isWaiting)
+_ = tracker.apply(agent: "Claude Code", session: "a", event: "Notification", detail: "permission_prompt")
+assert(tracker.isWaiting)
+assert(tracker.apply(agent: "Claude Code", session: "a", event: "Stop") == .done && !tracker.isWaiting)
+assert(tracker.apply(agent: "Codex", session: "f", event: "turn_aborted") == .failed)
+let hook = claudeHookEvent(line: Data(#"{"hook_event_name":"Notification","session_id":"s1","notification_type":"permission_prompt"}"#.utf8))!
+assert(hook.event == "Notification" && hook.session == "s1" && hook.detail == "permission_prompt")
+assert(codexActivityEvent(line: Data(#"{"type":"event_msg","payload":{"type":"task_complete"}}"#.utf8)) == "task_complete")
+assert(codexActivityEvent(line: Data(#"{"type":"event_msg","payload":{"type":"token_count"}}"#.utf8)) == nil)
+// Hook install keeps other tools' hooks, is idempotent and removes cleanly
+let cmd = "{ cat; echo; } >> events"
+let otherTools: [String: Any] = ["model": "opus", "hooks": ["Stop": [["hooks": [["type": "command", "command": "say done"]]]]]]
+let on = claudeSettings(otherTools, hookCommand: cmd, install: true)
+let stopGroups = (on["hooks"] as! [String: Any])["Stop"] as! [[String: Any]]
+assert(stopGroups.count == 2 && on["model"] as? String == "opus")
+assert(claudeSettings(on, hookCommand: cmd, install: true) as NSDictionary == on as NSDictionary)
+assert(((on["hooks"] as! [String: Any])["Notification"] as! [[String: Any]])[0]["matcher"] as? String == "permission_prompt|elicitation_dialog")
+assert(claudeSettings(on, hookCommand: cmd, install: false) as NSDictionary == otherTools as NSDictionary)
+assert(claudeSettings([:], hookCommand: cmd, install: false).isEmpty)
+print("Agent activity OK")

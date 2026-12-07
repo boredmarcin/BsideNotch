@@ -28,6 +28,7 @@ struct BsideNotchApp: App {
     private var lastBatteryLog = ""
     private var powerTokens: [Int32] = []
     private var bluetooth: BluetoothWatcher?
+    private var activity: AgentActivityMonitor?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
@@ -56,6 +57,12 @@ struct BsideNotchApp: App {
             agents?.setUsage(agent, windows)
         }
         usage?.start()
+        activity = AgentActivityMonitor { waiting, signal in
+            agents?.setWaiting(waiting)
+            // shortcut: a failed turn shows the same green as a finished one, as asked; easy to give it its own colour.
+            if signal != nil { agents?.flash(.green) }
+        }
+        activity?.start()
         readBatteries()
         bluetooth = BluetoothWatcher { [weak self] name, symbol, connected in
             self?.edges.first { $0.edge == .left }?.announceDevice(name: name, symbol: symbol, connected: connected)

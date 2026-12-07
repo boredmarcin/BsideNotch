@@ -1,3 +1,6 @@
+/// NX_KEYTYPE codes of the media playback keys.
+enum PlaybackKey: Int32 { case play = 16, next = 17, previous = 18 }
+
 enum MediaKey { case volumeUp, volumeDown, mute, brightnessUp, brightnessDown }
 
 /// Decodes `data1` of an NX_SYSDEFINED (subtype 8) event into a media key and its down state.

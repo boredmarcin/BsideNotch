@@ -12,7 +12,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     init(edge: Edge) {
         self.edge = edge
-        state.cards = [edge == .left ? BumpItem.controls : Self.agentItems()]
+        state.cards = edge == .left ? Self.leftCards(batteries: []) : [Self.agentItems()]
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .statusBar
         panel.isOpaque = false
@@ -116,9 +116,23 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private func tap(_ id: String) {
-        guard id == BumpItem.silent else { return }
-        Volume.setMuted(!Volume.muted)
-        refreshToggles()
+        switch id {
+        case BumpItem.silent:
+            Volume.setMuted(!Volume.muted)
+            refreshToggles()
+        case "Previous": Playback.press(.previous)
+        case "Play / Pause": Playback.press(.play)
+        case "Next": Playback.press(.next)
+        default: break
+        }
+    }
+
+    /// Left strip cards: silent, music, device batteries - each card can be turned off in Settings.
+    private static func leftCards(batteries: [BumpItem]) -> [[BumpItem]] {
+        var cards = [BumpItem.controls]
+        if Prefs.bool(Prefs.musicCard) { cards.append(BumpItem.music) }
+        if Prefs.bool(Prefs.batteryCard), !batteries.isEmpty { cards.append(batteries) }
+        return cards
     }
 
     private var scrollSum: CGFloat = 0
@@ -150,6 +164,25 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private var previewing = false
+    private var flashClear: Task<Void, Never>?
+
+    /// Right strip: blue glow while an agent waits for a decision.
+    func setWaiting(_ on: Bool) {
+        guard state.waiting != on else { return }
+        withAnimation(.easeInOut(duration: 0.6)) { state.waiting = on }
+    }
+
+    /// Right strip: an agent finished - green waves from the middle, then a green hairline for 15 s.
+    func flash(_ color: Color) {
+        guard enabled else { return }
+        state.flash = StripGlowStyle(color: color, start: Date(), waves: 3, base: 1)
+        flashClear?.cancel()
+        flashClear = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(15))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 1)) { self?.state.flash = nil }
+        }
+    }
 
     private func updateAlert() {
         let on = previewing || (enabled && Prefs.bool(Prefs.alertWave) && !state.low.isEmpty)
@@ -210,7 +243,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if let event = state.event, !event.item.ring, state.usage[event.item.id] != nil, !event.leaving {
             state.event?.item.ring = true   // battery level arrived while the notice is still showing
         }
-        let cards = items.isEmpty || !Prefs.bool(Prefs.batteryCard) ? [BumpItem.controls] : [BumpItem.controls, Array(items)]
+        let cards = Self.leftCards(batteries: Array(items))
         guard cards.map({ $0.map(\.id) }) != state.cards.map({ $0.map(\.id) }) else { return }
         withAnimation(BumpView.spring) {
             state.cards = cards

@@ -54,6 +54,11 @@ extension BumpItem {
     static let controls = [
         BumpItem(id: silent, symbol: "speaker.wave.2.fill", activeSymbol: "speaker.slash.fill"),
     ]
+    static let music = [
+        BumpItem(id: "Previous", symbol: "backward.fill"),
+        BumpItem(id: "Play / Pause", symbol: "playpause.fill"),
+        BumpItem(id: "Next", symbol: "forward.fill"),
+    ]
     // shortcut: Gemini CLI has no usage source yet, it stays dimmed.
     static let agents = [
         BumpItem(id: "Claude Code", logo: "logo-claude", logoStyle: AnyShapeStyle(Color(red: 0.85, green: 0.47, blue: 0.34)), ring: true),

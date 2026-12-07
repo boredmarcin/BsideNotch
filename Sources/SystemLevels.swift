@@ -1,3 +1,4 @@
+import AppKit
 import AudioToolbox
 import CoreGraphics
 import Foundation
@@ -58,5 +59,17 @@ enum Brightness {
     static func setLevel(_ v: Float) {
         guard let setFn, let id = builtIn else { return }
         _ = setFn(id, v)
+    }
+}
+
+/// Sends a media playback key (as the keyboard would), so the current player - Spotify, Music, a browser - reacts.
+enum Playback {
+    static func press(_ key: PlaybackKey) {
+        for down in [true, false] {
+            let flags = NSEvent.ModifierFlags(rawValue: down ? 0xa00 : 0xb00)
+            let data1 = Int((key.rawValue << 16) | ((down ? 0xa : 0xb) << 8))
+            NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0,
+                               context: nil, subtype: 8, data1: data1, data2: -1)?.cgEvent?.post(tap: .cghidEventTap)
+        }
     }
 }

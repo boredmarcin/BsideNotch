@@ -134,6 +134,7 @@ private struct AgentsPane: View {
             } footer: {
                 Text("Drag to reorder. Hidden agents are not checked at all.").foregroundStyle(.secondary)
             }
+            ActivitySection()
             Section("Ring") {
                 Picker("Ring shows", selection: $ringWindow) {
                     Text("5-hour limit").tag("5h")
@@ -210,6 +211,43 @@ struct AgentLogo: View {
             }
         }
         .frame(width: size, height: size)
+    }
+}
+
+/// Live agent status on the right strip: Claude Code needs its hooks, Codex works from its logs.
+private struct ActivitySection: View {
+    @State private var installed = ClaudeHooks.isInstalled
+    @State private var error: String?
+
+    var body: some View {
+        Section {
+            LabeledContent {
+                Button(installed ? "Disconnect" : "Connect…") {
+                    do {
+                        try ClaudeHooks.set(installed: !installed)
+                        error = nil
+                    } catch {
+                        self.error = "Could not update \(ClaudeHooks.settingsURL.path): \(error.localizedDescription)"
+                    }
+                    withAnimation(.spring(duration: 0.3)) { installed = ClaudeHooks.isInstalled }
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Claude Code")
+                    Label(installed ? "Connected" : "Not connected", systemImage: installed ? "checkmark.circle.fill" : "circle.dashed")
+                        .font(.caption).foregroundStyle(installed ? Color.green : Color.secondary)
+                }
+            }
+            LabeledContent("Codex") {
+                Text("Automatic").foregroundStyle(.secondary)
+            }
+            if let error { Text(error).font(.caption).foregroundStyle(.red) }
+        } header: {
+            Text("Live status")
+        } footer: {
+            Text("Blue strip: an agent waits for your decision (Claude Code only). Green waves: an agent finished. Connecting adds small hooks to ~/.claude/settings.json that write events to a file on this Mac; nothing leaves it.")
+                .foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -423,6 +461,7 @@ private struct PercentSlider: View {
 private struct LeftEdgePane: View {
     @AppStorage(Prefs.replaceHUD) private var replaceHUD = true
     @AppStorage(Prefs.batteryCard) private var batteryCard = true
+    @AppStorage(Prefs.musicCard) private var musicCard = true
     @AppStorage(Prefs.hiddenDevices) private var hiddenDevices = ""
     @State private var trusted = AXIsProcessTrusted()
     @State private var bluetooth = CBManager.authorization
@@ -445,6 +484,13 @@ private struct LeftEdgePane: View {
                 Text("Keys")
             } footer: {
                 Text("Reading the volume and brightness keys needs Accessibility access.").foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Music controls card", isOn: $musicCard)
+            } header: {
+                Text("Music")
+            } footer: {
+                Text("Previous, play / pause and next - work with any player, like the keyboard's media keys.").foregroundStyle(.secondary)
             }
             Section {
                 Toggle("Device batteries card", isOn: $batteryCard)
