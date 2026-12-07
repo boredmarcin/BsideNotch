@@ -304,16 +304,12 @@ private struct StatisticsPane: View {
                 Section("Day by day, by model") {
                     DailyChart(entries: entries, models: models.map(\.key), colors: colors, byCost: $byCost)
                 }
-                Section("Models") {
-                    TotalsTable(rows: models, colors: colors, sessions: nil)
-                }
                 Section {
-                    TotalsTable(rows: tokenTotals(entries) { $0.project }, colors: nil,
-                                sessions: Dictionary(grouping: entries, by: \.project).mapValues { Set($0.map(\.session)).count })
+                    TotalsTable(rows: models, colors: colors, sessions: nil)
                 } header: {
-                    Text("Projects")
+                    Text("Models")
                 } footer: {
-                    Text("Counted from the agents' own logs on this Mac; a project is the folder the agent ran in. Tokens include cached input. $ = what the same tokens would cost at API list prices - with a subscription you don't pay per token.").foregroundStyle(.secondary)
+                    Text("Counted from the agents' own logs on this Mac. Tokens include cached input. $ = what the same tokens would cost at API list prices - with a subscription you don't pay per token.").foregroundStyle(.secondary)
                 }
             }
         }
