@@ -156,6 +156,7 @@ struct BumpView: View {
     @State private var target: NotchExt?
     @State private var bubbleSize = CGSize.zero
     @State private var lastLabel = ""
+    @State private var lastHovered: String?
     @State private var lastDrawer: [BumpItem] = []
     @State private var lastKind = Grown.bubble
 
@@ -471,7 +472,7 @@ struct BumpView: View {
     @ViewBuilder private var bubble: some View {
         let text = hoveredLabel ?? lastLabel
         if !text.isEmpty {
-            bubbleText(text)
+            bubbleBody(text)
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { bubbleSize = $0 }
                 .onChange(of: hoveredLabel, initial: true) { _, new in if let new { lastLabel = new } }
                 .accessibilityHidden(hoveredLabel == nil)
@@ -479,12 +480,44 @@ struct BumpView: View {
     }
 
     /// Bubble text grown out of the strip like a drawer (soft fillets where it meets the strip).
-    private func bubbleText(_ text: String) -> some View {
-        Text(text)
-            .font(.callout.monospacedDigit())
-            .fixedSize()
-            .animation(nil, value: text)   // the new label is there at once; only the outline around it moves
-            .padding(.horizontal, 12)
+    /// Agents get their limits as large figures; everything else is plain text. `text` is the spoken / fallback form.
+    private func bubbleBody(_ text: String) -> some View {
+        let id = (state.drawerOwner == nil ? state.hovered : nil) ?? lastHovered
+        let item = state.items.first { $0.id == id && $0.ring }
+        let windows = item.flatMap { state.usage[$0.id] }?.filter { !$0.label.isEmpty } ?? []
+        return Group {
+            if let item, !windows.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(state.agentStatus[item.id].map { "\(item.id) · \($0.text)" } ?? item.id)
+                            .font(.callout.weight(.semibold))
+                        if let sessions = state.agentSessions[item.id] {
+                            Text(sessions).font(.caption).foregroundStyle(.white.opacity(0.55))
+                        }
+                    }
+                    HStack(alignment: .top, spacing: 22) {
+                        ForEach(windows, id: \.label) { window in
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text("\(Int(window.percent.rounded()))%")
+                                    .font(.system(size: 26, weight: .semibold).monospacedDigit())
+                                    .foregroundStyle(nearLimit([window], limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek)) ? Color.red : .white)
+                                Text(window.label.lowercased() + (window.resetsAt.map { " · ↻ \(resetText($0))" } ?? ""))
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.white.opacity(0.55))
+                            }
+                        }
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(text)
+            } else {
+                Text(text).font(.callout.monospacedDigit())
+            }
+        }
+        .fixedSize()
+        .animation(nil, value: text)   // the new label is there at once; only the outline around it moves
+        .onChange(of: state.hovered, initial: true) { _, new in if let new { lastHovered = new } }
+        .padding(.horizontal, 12)
             .padding(.vertical, 6 + Self.fillet)
             .foregroundStyle(.white)
     }
