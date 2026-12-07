@@ -57,6 +57,7 @@ struct BsideNotchApp: App {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         scheduleUpdateCheck()
+        ScreenshotTool.shared.apply()
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
 
         // Global monitor sees moves over other apps, local one over our own panels; drags and releases count too.

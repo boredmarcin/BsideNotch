@@ -687,6 +687,7 @@ private struct RightEdgePane: View {
     @AppStorage(Prefs.calendar) private var calendar = true
     @AppStorage(Prefs.fileTray) private var fileTray = true
     @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
+    @AppStorage(Prefs.screenshots) private var screenshots = false
 
     var body: some View {
         Form {
@@ -723,6 +724,15 @@ private struct RightEdgePane: View {
                 Text("Files")
             } footer: {
                 Text("Drag files to the right edge and drop them on the strip: they wait in a tray until you drag them out.").foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Screenshot with ⌘⇧2", isOn: $screenshots)
+                    .onChange(of: screenshots) { ScreenshotTool.shared.apply() }
+            } header: {
+                Text("Screenshots")
+            } footer: {
+                Text("Select an area, then pick Copy or Save on the card at the right edge (or drag the shot out). Left alone, it stays on the clipboard. macOS may ask to allow screen recording.")
+                    .foregroundStyle(.secondary)
             }
             PomodoroSection(edge: "right")
         }
