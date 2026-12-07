@@ -236,6 +236,7 @@ struct BumpView: View {
                 .padding(Self.drawerPad)
                 .padding(.vertical, Self.fillet)
                 .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
+                .background { if let glow = state.glow { DrawerGlow(edge: edge, style: glow) } }
                 .transition(.scale(scale: 0.2, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
         } else if state.expanded, !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) {
             let middle = CGFloat(state.items.count - 1) / 2
@@ -270,6 +271,7 @@ struct BumpView: View {
             .padding(.vertical, Self.drawerPad + Self.fillet)
             .foregroundStyle(.white)
             .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
+            .background { if let glow = state.glow { DrawerGlow(edge: edge, style: glow) } }
             // Overlaps the strip a little: while the drawer resizes, the join never shows a hairline gap.
             .background(alignment: edge == .left ? .leading : .trailing) {
                 Rectangle().fill(.black).frame(width: 8).padding(.vertical, Self.fillet).offset(x: edge == .left ? -4 : 4)
@@ -491,12 +493,7 @@ private struct StripGlow: View {
 
     var body: some View {
         TimelineView(.animation) { context in
-            let elapsed = context.date.timeIntervalSince(style.start ?? .distantPast)
-            let waving = style.waves.map { elapsed < Double($0) * Self.period } ?? true
-            let t = style.start == nil ? context.date.timeIntervalSinceReferenceDate : elapsed
-            let p = t.truncatingRemainder(dividingBy: Self.period) / Self.period
-            let spread = 1 - pow(1 - p, 3)   // fast out of the middle, slowing towards the ends
-            let fade = 1 - p * p
+            let (waving, spread, fade) = Self.wave(style, at: context.date)
             let shape = SideNotchShape(edge: edge, taper: BumpView.taper)
             ZStack {
                 // Dimmed while the waves run (so they show), then the style's own strength.
@@ -514,6 +511,15 @@ private struct StripGlow: View {
         .allowsHitTesting(false)
     }
 
+    /// Where the current wave is: running at all, how far it spread (0...1) and how bright it still is.
+    static func wave(_ style: StripGlowStyle, at date: Date) -> (waving: Bool, spread: Double, fade: Double) {
+        let elapsed = date.timeIntervalSince(style.start ?? .distantPast)
+        let waving = style.waves.map { elapsed < Double($0) * period } ?? true
+        let t = style.start == nil ? date.timeIntervalSinceReferenceDate : elapsed
+        let p = t.truncatingRemainder(dividingBy: period) / period
+        return (waving, 1 - pow(1 - p, 3), 1 - p * p)   // fast out of the middle, slowing towards the ends
+    }
+
     /// Vertical band centred on the strip, `spread` = 0...1 of its height, with soft ends.
     private func wave(_ spread: Double) -> LinearGradient {
         let lo = 0.5 - spread / 2, hi = 0.5 + spread / 2, soft = 0.12
@@ -521,6 +527,30 @@ private struct StripGlow: View {
             .init(color: .clear, location: max(0, lo - soft)), .init(color: .white, location: lo),
             .init(color: .white, location: hi), .init(color: .clear, location: min(1, hi + soft)),
         ], startPoint: .top, endPoint: .bottom)
+    }
+}
+
+/// The strip's wave carried on into an open drawer: the same colour and beat, running from the strip outwards.
+private struct DrawerGlow: View {
+    let edge: Edge
+    let style: StripGlowStyle
+
+    var body: some View {
+        TimelineView(.animation) { context in
+            let (waving, spread, fade) = StripGlow.wave(style, at: context.date)
+            if waving {
+                DrawerShape(edge: edge, fillet: BumpView.fillet)
+                    .fill(style.color)
+                    .mask {
+                        LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: spread),
+                                               .init(color: .clear, location: min(1, spread + 0.2))],
+                                       startPoint: edge == .left ? .leading : .trailing, endPoint: edge == .left ? .trailing : .leading)
+                    }
+                    .opacity(fade)
+                    .blur(radius: 7)
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
