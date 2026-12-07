@@ -48,6 +48,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     private func rightItems() -> [BumpItem] {
         let hidden = Prefs.list(Prefs.hiddenAgents)
         var items = Prefs.agentOrderList.filter { !hidden.contains($0) }.compactMap { id in BumpItem.agents.first { $0.id == id } }
+        if Prefs.string(Prefs.pomodoroEdge) == "right" { items.append(BumpItem(id: BumpItem.pomodoro, symbol: "timer", ring: true)) }
         if Prefs.bool(Prefs.calendar) {
             let lines = calendar?.lines ?? ["Click to allow calendar access"]
             items.append(BumpItem(id: BumpItem.calendar, symbol: "calendar", title: (["Today"] + lines).joined(separator: "\n"), dot: calendar?.dot ?? false))
@@ -68,6 +69,15 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     var onCalendarTap: () -> Void = {}
+    var onPomodoroTap: () -> Void = {}
+
+    /// Pomodoro ring: elapsed share of the session; nil = not running.
+    func setPomodoro(progress: Double?, endsAt: Date?) {
+        if let progress { state.usage[BumpItem.pomodoro] = [UsageWindow(label: "", percent: progress * 100, resetsAt: endsAt)] }
+        else { state.usage[BumpItem.pomodoro] = nil }
+    }
+
+    var showsPomodoro: Bool { Prefs.string(Prefs.pomodoroEdge) == (edge == .left ? "left" : "right") }
 
     func applyPrefs() {
         if edge == .right {
@@ -199,6 +209,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case "Play / Pause": Playback.press(.play)
         case "Next": Playback.press(.next)
         case BumpItem.calendar: onCalendarTap()
+        case BumpItem.pomodoro: onPomodoroTap()
         case let id where id.hasPrefix("output-"):
             if let device = UInt32(id.dropFirst("output-".count)) { AudioOutputs.select(device) }
             refreshToggles()
@@ -211,6 +222,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     /// Left strip cards: audio output (2+ devices, opens the drawer) + silent, music, device batteries.
     private func leftCards() -> [[BumpItem]] {
         var controls = BumpItem.controls
+        if showsPomodoro { controls.append(BumpItem(id: BumpItem.pomodoro, symbol: "timer", ring: true)) }
         if outputs.count > 1 {
             let current = AudioOutputs.current
             let device = outputs.first { $0.id == current }

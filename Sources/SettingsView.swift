@@ -557,6 +557,8 @@ private struct GeneralPane: View {
     @AppStorage(Prefs.stripPosition) private var position = "center"
     @AppStorage(Prefs.stripDisplay) private var display = "outer"
     @AppStorage(Prefs.calendar) private var calendar = true
+    @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
+    @AppStorage(Prefs.pomodoroMinutes) private var pomodoroMinutes = 25.0
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -596,6 +598,20 @@ private struct GeneralPane: View {
                 Text("Extras")
             } footer: {
                 Text("A dot on the calendar icon while you have events left today; hover it for the list. Click it to allow access or to open Calendar.")
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                Picker("Pomodoro", selection: $pomodoroEdge) {
+                    Text("Off").tag("off")
+                    Text("Left edge").tag("left")
+                    Text("Right edge").tag("right")
+                }
+                .pickerStyle(.segmented)
+                if pomodoroEdge != "off" {
+                    Stepper("Session: \(Int(pomodoroMinutes)) min", value: $pomodoroMinutes, in: 5...90, step: 5)
+                }
+            } footer: {
+                Text("Click the timer to start or stop. The ring fills as the session runs; at the end the strip waves orange.")
                     .foregroundStyle(.secondary)
             }
             Section {

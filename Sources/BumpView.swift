@@ -71,6 +71,7 @@ struct BumpItem: Identifiable {
 extension BumpItem {
     static let silent = "Silent"
     static let calendar = "Calendar"
+    static let pomodoro = "Pomodoro"
     static let output = "Output"
     static let controls = [
         BumpItem(id: silent, symbol: "speaker.wave.2.fill", activeSymbol: "speaker.slash.fill"),
@@ -301,6 +302,10 @@ struct BumpView: View {
     }
 
     private func label(_ item: BumpItem) -> String {
+        if item.id == BumpItem.pomodoro {
+            guard let end = state.usage[item.id]?.first?.resetsAt else { return "Pomodoro\nClick to start \(Int(Prefs.double(Prefs.pomodoroMinutes))) min" }
+            return "Pomodoro\n\(max(1, Int((end.timeIntervalSinceNow / 60).rounded(.up)))) min left · click to stop"
+        }
         if item.ring {
             let title = state.agentStatus[item.id].map { "\(item.id) · \($0.text)" } ?? item.id
             guard let windows = state.usage[item.id] else { return "\(title)\nNo data" }

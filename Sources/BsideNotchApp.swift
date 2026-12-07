@@ -30,6 +30,8 @@ struct BsideNotchApp: App {
     private var bluetooth: BluetoothWatcher?
     private var activity: AgentActivityMonitor?
     private var calendar: CalendarMonitor?
+    private var pomodoroEnds: Date?
+    private var pomodoroTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
@@ -65,6 +67,7 @@ struct BsideNotchApp: App {
         activity?.start()
         calendar = CalendarMonitor { summary in agents?.setCalendar(summary) }
         calendar?.start()
+        edges.forEach { $0.onPomodoroTap = { [weak self] in self?.togglePomodoro() } }
         agents?.onCalendarTap = { [weak self] in
             if CalendarMonitor.authorized {
                 NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Calendar.app"))
@@ -110,6 +113,31 @@ struct BsideNotchApp: App {
         }
         NotificationCenter.default.addObserver(forName: .previewAlert, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.edges.forEach { $0.previewAlert() } }
+        }
+    }
+
+    /// Start or stop a focus session; its end flashes the strip orange (colour only, no window).
+    private func togglePomodoro() {
+        if pomodoroEnds != nil { return finishPomodoro(completed: false) }
+        let length = Prefs.double(Prefs.pomodoroMinutes) * 60
+        let ends = Date().addingTimeInterval(length)
+        pomodoroEnds = ends
+        pomodoroTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                let left = ends.timeIntervalSinceNow
+                if left <= 0 { return self?.finishPomodoro(completed: true) ?? () }
+                self?.edges.forEach { $0.setPomodoro(progress: 1 - left / length, endsAt: ends) }
+            }
+        }
+        edges.forEach { $0.setPomodoro(progress: 0, endsAt: ends) }
+    }
+
+    private func finishPomodoro(completed: Bool) {
+        pomodoroTimer?.invalidate()
+        pomodoroEnds = nil
+        edges.forEach { edge in
+            edge.setPomodoro(progress: nil, endsAt: nil)
+            if completed && edge.showsPomodoro { edge.flash(.orange) }
         }
     }
 
