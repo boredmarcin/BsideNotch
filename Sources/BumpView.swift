@@ -18,6 +18,8 @@ struct BumpItem: Identifiable {
     var symbol: String?   // SF Symbol; nil = agent ring with initials
     var activeSymbol: String? = nil   // set = toggle, shown when on
     var initials = ""
+    var logo: String? = nil   // asset name, drawn inside the agent ring instead of initials
+    var logoStyle: AnyShapeStyle = AnyShapeStyle(.white)
 }
 
 extension BumpItem {
@@ -27,10 +29,13 @@ extension BumpItem {
     ]
     // shortcut: Gemini CLI and Cursor have no usage source yet (stage 6), they stay dimmed.
     static let agents = [
-        BumpItem(id: "Claude Code", symbol: nil, initials: "Cl"),
-        BumpItem(id: "Codex", symbol: nil, initials: "Cx"),
-        BumpItem(id: "Gemini CLI", symbol: nil, initials: "Ge"),
-        BumpItem(id: "Cursor", symbol: nil, initials: "Cu"),
+        BumpItem(id: "Claude Code", symbol: nil, initials: "Cl", logo: "logo-claude",
+                 logoStyle: AnyShapeStyle(Color(red: 0.85, green: 0.47, blue: 0.34))),
+        BumpItem(id: "Codex", symbol: nil, initials: "Cx", logo: "logo-openai"),
+        BumpItem(id: "Gemini CLI", symbol: nil, initials: "Ge", logo: "logo-googlegemini",
+                 logoStyle: AnyShapeStyle(LinearGradient(colors: [Color(red: 0.26, green: 0.52, blue: 0.96), Color(red: 0.61, green: 0.45, blue: 0.80), Color(red: 0.85, green: 0.40, blue: 0.47)],
+                                                         startPoint: .bottomLeading, endPoint: .topTrailing))),
+        BumpItem(id: "Cursor", symbol: nil, initials: "Cu", logo: "logo-cursor"),
     ]
 }
 
@@ -154,7 +159,15 @@ struct BumpView: View {
                     .trim(from: 0, to: min(1, (ring?.percent ?? 0) / 100))
                     .stroke(.white, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Text(item.initials).font(.system(size: 10, weight: .semibold))
+                if let logo = item.logo {
+                    Image(logo)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 13, height: 13)
+                        .foregroundStyle(item.logoStyle)
+                } else {
+                    Text(item.initials).font(.system(size: 10, weight: .semibold))
+                }
             }
             .padding(2)
             .opacity(ring == nil ? 0.4 : 1)

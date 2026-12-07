@@ -16,3 +16,7 @@ open BsideNotch.xcodeproj
 ```
 
 The Xcode project is generated from `project.yml` and is not committed.
+
+## Credits
+
+Agent logos come from [Simple Icons](https://simpleicons.org) (CC0). The logos are trademarks of their respective owners and are used only to identify each tool.
