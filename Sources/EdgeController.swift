@@ -4,11 +4,13 @@ import SwiftUI
 /// One borderless panel docked to a screen edge. Clicks pass through while collapsed.
 @MainActor final class EdgeController {
     let edge: Edge
+    private let items: [BumpItem]
     private let state = BumpState()
     private let panel: NSPanel
 
     init(edge: Edge) {
         self.edge = edge
+        items = edge == .left ? BumpItem.controls : BumpItem.agents
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .statusBar
         panel.isOpaque = false
@@ -17,7 +19,7 @@ import SwiftUI
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.ignoresMouseEvents = true
         panel.acceptsMouseMovedEvents = true
-        let host = NSHostingView(rootView: BumpView(edge: edge, state: state))
+        let host = NSHostingView(rootView: BumpView(edge: edge, items: items, state: state))
         host.sizingOptions = []
         panel.contentView = host
         reposition()
@@ -29,14 +31,20 @@ import SwiftUI
 
     func reposition() {
         guard let screen = screenFrame else { return }
-        panel.setFrame(panelFrame(edge: edge, size: BumpView.expandedSize, screen: screen), display: true)
+        panel.setFrame(panelFrame(edge: edge, size: BumpView.panelSize(count: items.count), screen: screen), display: true)
+    }
+
+    /// Visible glass strip in screen coordinates; hover is measured against it, not the wider panel.
+    private func stripFrame(_ screen: CGRect) -> CGRect {
+        panelFrame(edge: edge, size: BumpView.stripSize(count: items.count), screen: screen)
     }
 
     func mouseMoved(to point: CGPoint) {
         guard let screen = screenFrame else { return }
-        if !state.expanded, touchesEdge(point, edge: edge, panel: panel.frame, screen: screen) {
+        let strip = stripFrame(screen)
+        if !state.expanded, touchesEdge(point, edge: edge, panel: strip, screen: screen) {
             setExpanded(true)
-        } else if state.expanded, !panel.frame.insetBy(dx: -8, dy: -8).contains(point) {
+        } else if state.expanded, !strip.insetBy(dx: -12, dy: -12).contains(point) {
             setExpanded(false)
         }
     }
