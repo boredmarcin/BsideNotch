@@ -107,3 +107,10 @@ let lowCheck = accessoryBatteries([
 ])
 assert(lowCheck.map(\.low) == [true, false, true, false]) // own warn level 15; default 10; charging never low
 print("Low battery OK")
+let withIDs = accessoryBatteries([
+    ["Type": "Accessory Source", "Name": "Pad", "Current Capacity": 50, "Max Capacity": 100, "Power Source ID": 1368326144],
+    ["Type": "Accessory Source", "Name": "Buds", "Part Identifier": "Left", "Group Identifier": "G", "Current Capacity": 50, "Max Capacity": 100, "Power Source ID": 9],
+    ["Type": "Accessory Source", "Name": "Buds", "Part Identifier": "Right", "Group Identifier": "G", "Current Capacity": 50, "Max Capacity": 100, "Power Source ID": 7],
+])
+assert(withIDs.map(\.connection) == ["1368326144", "7"])
+print("Connection keys OK")

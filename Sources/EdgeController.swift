@@ -1,5 +1,8 @@
 import AppKit
+import OSLog
 import SwiftUI
+
+let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
 /// One borderless panel docked to a screen edge. Clicks pass through while collapsed.
 @MainActor final class EdgeController {
@@ -86,7 +89,7 @@ import SwiftUI
         }
     }
 
-    private var knownDevices: Set<String>?   // nil until the first read, so startup announces nothing
+    private var knownDevices: Set<String>?   // connection keys; nil until the first read, so startup announces nothing
 
     /// Second card of the left strip: one ring per device battery. Also raises the low-battery glow
     /// and announces devices that appeared since the last read.
@@ -94,10 +97,13 @@ import SwiftUI
         let items = batteries.prefix(BumpView.maxItems).map { BumpItem(id: $0.name, symbol: $0.symbol, ring: true) }
         state.low = Set(batteries.filter(\.low).map(\.name))
         state.alert = !state.low.isEmpty
-        if let known = knownDevices, let added = batteries.first(where: { !known.contains($0.name) && $0.name != "Mac" }) {
+        // A reconnect gets a new power source id, so it is announced even if no read saw the device gone.
+        let key = { (b: DeviceBattery) in "\(b.name)#\(b.connection ?? "")" }
+        if let known = knownDevices, let added = batteries.first(where: { !known.contains(key($0)) && $0.name != "Mac" }) {
+            log.notice("announce \(added.name, privacy: .public)")
             showEvent(BumpEvent(item: BumpItem(id: added.name, symbol: added.symbol, ring: true), text: "\(added.name) connected"))
         }
-        knownDevices = Set(batteries.map(\.name))
+        knownDevices = Set(batteries.map(key))
         for b in batteries { state.usage[b.name] = [UsageWindow(label: b.charging ? "Charging" : "", percent: b.percent, resetsAt: nil)] }
         let cards = items.isEmpty ? [BumpItem.controls] : [BumpItem.controls, Array(items)]
         guard cards.map({ $0.map(\.id) }) != state.cards.map({ $0.map(\.id) }) else { return }

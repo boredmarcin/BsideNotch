@@ -9,6 +9,7 @@ struct DeviceBattery: Equatable {
     var symbol: String
     var charging = false
     var low = false   // at or below the device's own warning level and not charging
+    var connection: String? = nil   // changes on every reconnect (power source id); nil = unknown, the name is used
 }
 
 /// Accessory power sources (what `pmset -g accps` lists). Earbuds report Left/Right/Case under one
@@ -35,7 +36,8 @@ func accessoryBatteries(_ sources: [[String: Any]]) -> [DeviceBattery] {
         let warnAt = (parts[0]["Low Warn Level"] as? NSNumber)?.doubleValue ?? defaultLowBattery
         return DeviceBattery(name: name, percent: lowest,
                              symbol: batterySymbol(name: name, kind: parts[0]["Accessory Category"] as? String ?? ""),
-                             charging: charging, low: !charging && lowest <= warnAt)
+                             charging: charging, low: !charging && lowest <= warnAt,
+                             connection: parts.compactMap { ($0["Power Source ID"] as? NSNumber)?.stringValue }.min())
     }
 }
 

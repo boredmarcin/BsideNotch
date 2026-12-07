@@ -48,7 +48,10 @@ struct BsideNotchApp: App {
         for name in [kIOPSNotifyAttach, kIOPSNotifyAnyPowerSource] {
             var token: Int32 = 0
             notify_register_dispatch(name, &token, .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.readBatteries() }
+                MainActor.assumeIsolated {
+                    log.info("power source notification \(name, privacy: .public)")
+                    self?.readBatteries()
+                }
             }
             powerTokens.append(token)
         }
@@ -108,7 +111,9 @@ struct BsideNotchApp: App {
         batteryReading = true
         let controls = edges.first { $0.edge == .left }
         Task {
-            controls?.setBatteries(await BatteryReader.read())
+            let batteries = await BatteryReader.read()
+            log.info("batteries: \(batteries.map { "\($0.name) \(Int($0.percent))% #\($0.connection ?? "-")" }.joined(separator: ", "), privacy: .public)")
+            controls?.setBatteries(batteries)
             batteryReading = false
         }
     }
