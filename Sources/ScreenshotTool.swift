@@ -6,6 +6,15 @@ import SwiftUI
 /// Copy, Save and a close button. Left alone, it copies the shot and closes (a thin bar counts down, hover pauses it).
 @MainActor final class ScreenshotTool {
     static let shared = ScreenshotTool()
+    var onShot: ((URL) -> Void)?
+
+    /// Shots kept for the tray; emptied at launch because the tray itself is not kept between runs.
+    static let folder: URL = {
+        let dir = URL.applicationSupportDirectory.appending(path: "BsideNotch/Shots")
+        try? FileManager.default.removeItem(at: dir)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }()
 
     private var hotKey: EventHotKeyRef?
     private var handler: EventHandlerRef?
@@ -16,6 +25,7 @@ import SwiftUI
 
     /// Registers or drops the global shortcut to match the setting.
     func apply() {
+        _ = Self.folder
         Prefs.bool(Prefs.screenshots) ? register() : unregister()
     }
 
@@ -89,7 +99,7 @@ import SwiftUI
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = NSHostingView(rootView: ShotCard(model: model, onCopy: { [weak self] in self?.done(copy: true) },
                                                              onSave: { [weak self] in self?.save() },
-                                                             onDiscard: { [weak self] in self?.close() },
+                                                             onDiscard: { [weak self] in self?.close(keep: false) },
                                                              onHover: { [weak self] in self?.hovering($0) }))
         return panel
     }
@@ -136,9 +146,7 @@ import SwiftUI
         guard let file = model.file else { return }
         let folder = (UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location"))
             .map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) } ?? URL.desktopDirectory
-        let stamp = Date.now.formatted(.verbatim("\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits) at \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)).\(minute: .twoDigits).\(second: .twoDigits)",
-                                                 timeZone: .current, calendar: .current))
-        let target = folder.appending(path: "Screenshot \(stamp).png")
+        let target = folder.appending(path: "Screenshot \(Self.stamp()).png")
         do {
             try FileManager.default.copyItem(at: file, to: target)
             model.countdown = nil
@@ -150,7 +158,13 @@ import SwiftUI
         }
     }
 
-    private func close() {
+    /// `keep`: the shot goes to the tray; the close button throws it away.
+    static func stamp() -> String {
+        Date.now.formatted(.verbatim("\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits) at \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)).\(minute: .twoDigits).\(second: .twoDigits)",
+                                     timeZone: .current, calendar: .current))
+    }
+
+    private func close(keep: Bool = true) {
         hide?.cancel()
         model.countdown = nil
         withAnimation(BumpView.spring) { model.shown = false }
@@ -158,7 +172,14 @@ import SwiftUI
             try? await Task.sleep(for: .seconds(0.45))
             guard let self, !self.model.shown else { return }
             self.panel?.orderOut(nil)
-            if let file = self.model.file { try? FileManager.default.removeItem(at: file) }
+            if let file = self.model.file {
+                if keep {
+                    let kept = Self.folder.appending(path: "Screenshot \(Self.stamp()).png")
+                    if (try? FileManager.default.moveItem(at: file, to: kept)) != nil { self.onShot?(kept) }
+                } else {
+                    try? FileManager.default.removeItem(at: file)
+                }
+            }
             self.model.file = nil
             self.model.image = nil
         }
@@ -196,7 +217,7 @@ struct ShotCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .frame(width: 160, height: 96)
                     .onDrag { NSItemProvider(contentsOf: model.file) ?? NSItemProvider(object: image) }
-                    .overlay(alignment: .topLeading) { CloseButton(action: onDiscard).offset(x: -6, y: -6) }
+                    .overlay(alignment: .topTrailing) { CloseButton(action: onDiscard).offset(x: 6, y: -6) }
             }
             ZStack {
                 if let status = model.status {

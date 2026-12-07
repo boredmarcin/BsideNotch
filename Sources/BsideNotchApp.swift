@@ -57,6 +57,7 @@ struct BsideNotchApp: App {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         scheduleUpdateCheck()
+        ScreenshotTool.shared.onShot = { [weak self] url in self?.edges.first { $0.edge == .right }?.addToTray(url) }
         ScreenshotTool.shared.apply()
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
 

@@ -231,7 +231,18 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         }
     }
 
+    /// A screenshot taken with the shortcut: waits in the tray like a dropped file.
+    func addToTray(_ url: URL) {
+        guard edge == .right, Prefs.bool(Prefs.fileTray), !trayFiles.contains(url) else { return }
+        trayFiles.append(url)
+        updateRightCards()
+    }
+
     private func removeFile(_ id: String) {
+        // Shots live in our own folder only for the tray; taking one out deletes it.
+        for url in trayFiles where "file-\(url.path)" == id && url.deletingLastPathComponent() == ScreenshotTool.folder {
+            try? FileManager.default.removeItem(at: url)
+        }
         trayFiles.removeAll { "file-\($0.path)" == id }
         if trayFiles.isEmpty { state.drawer = []; state.drawerOwner = nil } else { state.drawer = drawerItems(for: BumpItem.tray) }
         updateRightCards()

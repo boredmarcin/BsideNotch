@@ -247,10 +247,10 @@ struct BumpView: View {
                         .animation(.spring(duration: 0.25), value: state.drawerHovered)
                         .onTapGesture { onTap(item.id) }
                         .modifier(FileDrag(url: item.file, remove: { onRemove(item.id) }))
-                        .overlay(alignment: .topLeading) {
+                        .overlay(alignment: .topTrailing) {
                             if item.file != nil, state.drawerHovered == item.id {
                                 RemoveBadge { onRemove(item.id) }
-                                    .offset(x: -7, y: -7)
+                                    .offset(x: 7, y: -7)
                                     .transition(.scale(scale: 0.4).combined(with: .opacity))
                             }
                         }
