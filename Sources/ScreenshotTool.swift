@@ -2,8 +2,8 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-/// Cmd-Shift-2: the system area picker, then a bump slides out of the right screen edge, like the strip,
-/// with the shot and Copy / Save. Left alone, the card closes after a few seconds and the shot stays on the clipboard.
+/// Cmd-Shift-2: the system area picker, then a drawer slides out of the right screen edge with the shot,
+/// Copy, Save and a close button. Left alone, it copies the shot and closes (a thin bar counts down, hover pauses it).
 @MainActor final class ScreenshotTool {
     static let shared = ScreenshotTool()
 
@@ -59,8 +59,9 @@ import SwiftUI
         process.waitUntilExit()
     }
 
+    static let autoCopy: Double = 8
+
     private func show(image: NSImage, file: URL) {
-        copy(image)   // the default outcome when the card is ignored
         model.image = image
         model.file = file
         model.status = nil
@@ -75,7 +76,7 @@ import SwiftUI
                               width: size.width, height: size.height), display: false)
         panel.orderFrontRegardless()
         withAnimation(BumpView.spring) { model.shown = true }
-        scheduleHide(after: 6)
+        startCountdown(Self.autoCopy)
     }
 
     private func makePanel() -> NSPanel {
@@ -88,12 +89,25 @@ import SwiftUI
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = NSHostingView(rootView: ShotCard(model: model, onCopy: { [weak self] in self?.done(copy: true) },
                                                              onSave: { [weak self] in self?.save() },
+                                                             onDiscard: { [weak self] in self?.close() },
                                                              onHover: { [weak self] in self?.hovering($0) }))
         return panel
     }
 
+    /// Hovering stops the countdown; leaving restarts a shorter one.
     private func hovering(_ inside: Bool) {
-        if inside { hide?.cancel() } else { scheduleHide(after: 2.5) }
+        guard model.shown, model.status == nil else { return }
+        if inside { hide?.cancel(); model.countdown = nil } else { startCountdown(3) }
+    }
+
+    private func startCountdown(_ seconds: Double) {
+        model.countdown = (start: .now, length: seconds)
+        hide?.cancel()
+        hide = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            self?.done(copy: true)
+        }
     }
 
     private func scheduleHide(after seconds: Double) {
@@ -110,8 +124,9 @@ import SwiftUI
         NSPasteboard.general.writeObjects([image])
     }
 
-    private func done(copy again: Bool) {
-        if again, let image = model.image { copy(image) }
+    private func done(copy: Bool) {
+        if copy, let image = model.image { self.copy(image) }
+        model.countdown = nil
         model.status = "Copied"
         scheduleHide(after: 0.8)
     }
@@ -126,6 +141,7 @@ import SwiftUI
         let target = folder.appending(path: "Screenshot \(stamp).png")
         do {
             try FileManager.default.copyItem(at: file, to: target)
+            model.countdown = nil
             model.status = "Saved"
             scheduleHide(after: 0.8)
         } catch {
@@ -135,6 +151,8 @@ import SwiftUI
     }
 
     private func close() {
+        hide?.cancel()
+        model.countdown = nil
         withAnimation(BumpView.spring) { model.shown = false }
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(0.45))
@@ -152,16 +170,20 @@ import SwiftUI
     var file: URL?
     var shown = false
     var status: String?
+    var countdown: (start: Date, length: Double)?   // auto copy running
 }
 
-/// Bump glued to the right screen edge with the strip's S-curves: the shot (draggable), then Copy and Save.
-private struct ShotCard: View {
-    static let taper: CGFloat = 36
-    static let width: CGFloat = 176
-    static let height: CGFloat = 2 * taper + 96 + 8 + 28
+/// Drawer out of the right screen edge, like the tray: the shot (draggable), Copy and Save, a close button,
+/// and a thin bar running down to the automatic copy.
+struct ShotCard: View {
+    static let fillet: CGFloat = 10
+    static let width: CGFloat = 184
+    static let height: CGFloat = 2 * fillet + 12 + 96 + 8 + 24 + 6 + 2 + 12
+
     let model: ShotModel
     let onCopy: () -> Void
     let onSave: () -> Void
+    let onDiscard: () -> Void
     let onHover: (Bool) -> Void
 
     var body: some View {
@@ -170,31 +192,74 @@ private struct ShotCard: View {
                 Image(nsImage: image)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .frame(maxWidth: 150, maxHeight: 96)
+                    .frame(maxWidth: 160, maxHeight: 96)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .frame(width: 160, height: 96)
                     .onDrag { NSItemProvider(contentsOf: model.file) ?? NSItemProvider(object: image) }
+                    .overlay(alignment: .topLeading) { CloseButton(action: onDiscard).offset(x: -6, y: -6) }
             }
-            if let status = model.status {
-                Label(status, systemImage: status == "Could not save" ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(height: 28)
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
-            } else {
-                HStack(spacing: 6) {
-                    ShotButton(title: "Copy", symbol: "doc.on.doc", action: onCopy)
-                    ShotButton(title: "Save", symbol: "square.and.arrow.down", action: onSave)
+            ZStack {
+                if let status = model.status {
+                    Label(status, systemImage: status == "Could not save" ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                } else {
+                    HStack(spacing: 6) {
+                        ShotButton(title: "Copy", symbol: "doc.on.doc", action: onCopy)
+                        ShotButton(title: "Save", symbol: "square.and.arrow.down", action: onSave)
+                    }
+                    .transition(.opacity)
                 }
             }
+            .frame(height: 24)
+            .foregroundStyle(.white)
+            Countdown(countdown: model.countdown).padding(.top, 6)
         }
-        .padding(.leading, 10)
-        .padding(.trailing, 8)
-        .padding(.vertical, Self.taper)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 12 + Self.fillet)
         .frame(width: Self.width, height: Self.height)
-        .background(.black, in: SideNotchShape(edge: .right, taper: Self.taper))
+        .background(.black, in: DrawerShape(edge: .right, fillet: Self.fillet))
         .animation(.spring(duration: 0.3), value: model.status)
         .offset(x: model.shown ? 0 : Self.width)
         .onHover(perform: onHover)
+    }
+}
+
+/// Thin bar emptying until the shot copies itself; hidden while paused.
+private struct Countdown: View {
+    let countdown: (start: Date, length: Double)?
+
+    var body: some View {
+        TimelineView(.animation(paused: countdown == nil)) { context in
+            let left = countdown.map { max(0, 1 - context.date.timeIntervalSince($0.start) / $0.length) } ?? 0
+            Capsule().fill(.white.opacity(0.12))
+                .overlay(alignment: .leading) {
+                    GeometryReader { g in Capsule().fill(.white.opacity(0.45)).frame(width: g.size.width * left) }
+                }
+                .opacity(countdown == nil ? 0 : 1)
+        }
+        .frame(height: 2)
+        .help("Copies itself when the bar runs out")
+    }
+}
+
+private struct CloseButton: View {
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 20, height: 20)
+                .background(Circle().fill(hovering ? Color(white: 0.35) : Color(white: 0.2)))
+                .overlay(Circle().stroke(.black, lineWidth: 2))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help("Discard")
+        .accessibilityLabel("Discard screenshot")
     }
 }
 
@@ -208,7 +273,7 @@ private struct ShotButton: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .font(.system(size: 12, weight: .medium))
-                .frame(maxWidth: .infinity, minHeight: 28)
+                .frame(maxWidth: .infinity, minHeight: 24)
                 .foregroundStyle(.white)
                 .background(.white.opacity(hovering ? 0.22 : 0.12), in: Capsule())
         }

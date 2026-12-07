@@ -247,6 +247,13 @@ struct BumpView: View {
                         .animation(.spring(duration: 0.25), value: state.drawerHovered)
                         .onTapGesture { onTap(item.id) }
                         .modifier(FileDrag(url: item.file, remove: { onRemove(item.id) }))
+                        .overlay(alignment: .topLeading) {
+                            if item.file != nil, state.drawerHovered == item.id {
+                                RemoveBadge { onRemove(item.id) }
+                                    .offset(x: -7, y: -7)
+                                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+                            }
+                        }
                         .accessibilityLabel(label(item))
                         .accessibilityAddTraits(.isButton)
                 }
@@ -538,6 +545,25 @@ struct DrawerShape: Shape {
         p.closeSubpath()
         guard edge == .right else { return p }
         return p.applying(CGAffineTransform(scaleX: -1, y: 1).translatedBy(x: -(2 * r.minX + r.width), y: 0))
+    }
+}
+
+/// Small x on a hovered tray file: takes it out of the tray (the file itself stays where it is).
+private struct RemoveBadge: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 7, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 14, height: 14)
+                .background(Circle().fill(Color(white: 0.3)))
+                .overlay(Circle().stroke(.black, lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .help("Remove from tray")
+        .accessibilityLabel("Remove from tray")
     }
 }
 
