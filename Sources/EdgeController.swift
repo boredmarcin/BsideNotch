@@ -164,6 +164,11 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     func mouseMoved(to point: CGPoint) {
         guard enabled, let screen = screenFrame else { return }
         let strip = stripFrame(screen)
+        // The screenshot drawer sits over this edge: the pointer on it belongs to the drawer, not the strip.
+        if ScreenshotTool.shared.covers(point) {
+            if state.expanded { setExpanded(false) }
+            return
+        }
         if !state.expanded, touchesEdge(point, edge: edge, panel: strip, screen: screen) {
             setExpanded(true)
         } else if state.expanded, NSEvent.pressedMouseButtons & 1 == 0, !keepOpenFrame(screen).contains(point),   // not mid-drag (a file going out of the tray)

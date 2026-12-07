@@ -23,6 +23,12 @@ import SwiftUI
     private var hide: Task<Void, Never>?
     private var capturing = false
 
+    /// The drawer is on screen and the point is on it (with a margin up to the screen edge).
+    func covers(_ point: CGPoint) -> Bool {
+        guard model.shown, let panel, panel.isVisible else { return false }
+        return panel.frame.insetBy(dx: -8, dy: -8).contains(point)
+    }
+
     /// Registers or drops the global shortcut to match the setting.
     func apply() {
         _ = Self.folder
