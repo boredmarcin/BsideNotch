@@ -21,6 +21,7 @@ struct BsideNotchApp: App {
     private var profilerDevices: [DeviceBattery] = []   // last system_profiler result, kept between its runs
     private var lastBatteryLog = ""
     private var powerTokens: [Int32] = []
+    private var bluetooth: BluetoothWatcher?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
@@ -52,6 +53,11 @@ struct BsideNotchApp: App {
         }
         usage?.start()
         readBatteries()
+        bluetooth = BluetoothWatcher { [weak self] name, symbol, connected in
+            self?.edges.first { $0.edge == .left }?.announceDevice(name: name, symbol: symbol, connected: connected)
+            self?.readBatteries() // pick up the battery level as soon as macOS has it
+        }
+        bluetooth?.start()
         // Power source changes (accessory attached, level changed) trigger an immediate read; the timer is a fallback.
         for name in [kIOPSNotifyAttach, kIOPSNotifyAnyPowerSource] {
             var token: Int32 = 0

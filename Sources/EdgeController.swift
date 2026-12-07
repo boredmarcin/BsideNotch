@@ -108,6 +108,23 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         state.alert = !state.low.isEmpty
     }
 
+    private var announcedAt: [String: Date] = [:]   // device name -> last notice, so the battery diff does not repeat it
+
+    /// Connect/disconnect notice; the ring shows only once a battery level for the device is known.
+    func announceDevice(name: String, symbol: String, connected: Bool) {
+        guard name != "Mac" else { return }
+        if let last = announcedAt[name], Date().timeIntervalSince(last) < 15, state.event?.item.id == name,
+           state.event?.leaving == !connected { return }
+        announcedAt[name] = Date()
+        log.notice("announce \(connected ? "connected" : "disconnected", privacy: .public) \(name, privacy: .public)")
+        let item = BumpItem(id: name, symbol: symbol, ring: state.usage[name] != nil)
+        showEvent(BumpEvent(item: item, text: "\(name) \(connected ? "connected" : "disconnected")", leaving: !connected))
+    }
+
+    private func announcedRecently(_ name: String) -> Bool {
+        announcedAt[name].map { Date().timeIntervalSince($0) < 15 } ?? false
+    }
+
     private var knownDevices: Set<String>?   // connection keys; nil until the first read, so startup announces nothing
     private var lastBatteries: [DeviceBattery] = []
 
@@ -119,16 +136,19 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         state.alert = !state.low.isEmpty
         // A reconnect gets a new power source id, so it is announced even if no read saw the device gone.
         let key = { (b: DeviceBattery) in "\(b.name)#\(b.connection ?? "")" }
-        if let known = knownDevices, let added = batteries.first(where: { !known.contains(key($0)) && $0.name != "Mac" }) {
-            log.notice("announce connected \(added.name, privacy: .public)")
-            showEvent(BumpEvent(item: BumpItem(id: added.name, symbol: added.symbol, ring: true), text: "\(added.name) connected"))
-        } else if knownDevices != nil, let gone = lastBatteries.first(where: { old in !batteries.contains { $0.name == old.name } }) {
-            log.notice("announce disconnected \(gone.name, privacy: .public)")
-            showEvent(BumpEvent(item: BumpItem(id: gone.name, symbol: gone.symbol, ring: true), text: "\(gone.name) disconnected", leaving: true))
+        // Fallback for devices Bluetooth notifications miss (BLE); skipped when already announced from there.
+        if let known = knownDevices, let added = batteries.first(where: { !known.contains(key($0)) && !announcedRecently($0.name) }) {
+            announceDevice(name: added.name, symbol: added.symbol, connected: true)
+        } else if knownDevices != nil,
+                  let gone = lastBatteries.first(where: { old in !batteries.contains { $0.name == old.name } && !announcedRecently(old.name) }) {
+            announceDevice(name: gone.name, symbol: gone.symbol, connected: false)
         }
         knownDevices = Set(batteries.map(key))
         lastBatteries = batteries
         for b in batteries { state.usage[b.name] = [UsageWindow(label: b.charging ? "Charging" : "", percent: b.percent, resetsAt: nil)] }
+        if let event = state.event, !event.item.ring, state.usage[event.item.id] != nil, !event.leaving {
+            state.event?.item.ring = true   // battery level arrived while the notice is still showing
+        }
         let cards = items.isEmpty ? [BumpItem.controls] : [BumpItem.controls, Array(items)]
         guard cards.map({ $0.map(\.id) }) != state.cards.map({ $0.map(\.id) }) else { return }
         withAnimation(BumpView.spring) {

@@ -23,6 +23,7 @@ targets:
       properties:
         CFBundleDisplayName: BsideNotch
         LSUIElement: true
+        NSBluetoothAlwaysUsageDescription: BsideNotch shows a short notice when a Bluetooth device connects or disconnects.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.boredmarcin.BsideNotch
