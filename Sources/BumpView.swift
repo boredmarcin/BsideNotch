@@ -284,20 +284,28 @@ private struct Spin: ViewModifier {
     }
 }
 
-/// Red "breathing" light, its own layer driven by time so it never animates the strip itself.
-/// `core` = the strip itself turning red (collapsed hairline); otherwise the blurred glow behind it.
+/// Red light waving from the middle of the strip out to its ends, then fading; its own layer driven by time
+/// so it never animates the strip itself. `core` = the collapsed hairline (red, slightly wider); otherwise the glow.
 private struct AlertGlow: View {
     let edge: Edge
     let core: Bool
+    static let period = 3.6   // seconds per wave
 
     var body: some View {
         TimelineView(.animation) { context in
-            // 0...1, eased in and out, one breath every ~1.8 s
-            let phase = (1 - cos(context.date.timeIntervalSinceReferenceDate * 3.5)) / 2
-            SideNotchShape(edge: edge, taper: BumpView.taper)
-                .fill(.red)
-                .blur(radius: core ? 0 : 3 + 9 * phase)
-                .opacity(core ? phase : 0.1 + 0.9 * phase)
+            let p = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period
+            let spread = 1 - pow(1 - p, 3)   // fast out of the middle, slowing towards the ends
+            let fade = 1 - p * p
+            let shape = SideNotchShape(edge: edge, taper: BumpView.taper)
+            ZStack {
+                if core { shape.fill(.red).opacity(0.35) }   // stays visible between waves
+                shape.fill(.red)
+                    .mask { Rectangle().scaleEffect(x: 1, y: max(spread, 0.001)).blur(radius: 12) }
+                    .opacity(fade)
+            }
+            .frame(width: core ? BumpView.collapsedWidth + 1 : nil)
+            .frame(maxWidth: .infinity, alignment: edge == .left ? .leading : .trailing)
+            .blur(radius: core ? 0 : 7)
         }
         .allowsHitTesting(false)
     }
