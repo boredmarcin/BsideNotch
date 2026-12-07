@@ -12,7 +12,12 @@ targets:
   BsideNotch:
     type: application
     platform: macOS
-    sources: [Sources]
+    sources:
+      - path: Sources
+        excludes: ["AppIcon.icon"]
+      - path: Sources/AppIcon.icon
+        type: file
+        buildPhase: resources
     info:
       path: Info.plist
       properties:
