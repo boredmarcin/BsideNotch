@@ -13,3 +13,8 @@ func touchesEdge(_ point: CGPoint, edge: Edge, panel: CGRect, screen: CGRect) ->
     let atEdge = edge == .left ? point.x <= screen.minX + 1 : point.x >= screen.maxX - 1
     return atEdge && point.y >= panel.minY && point.y <= panel.maxY
 }
+
+/// Card after a scroll of `delta` (scrollingDeltaY; negative = content moves up = next card), clamped to the ends.
+func nextCard(_ current: Int, count: Int, delta: CGFloat) -> Int {
+    min(max(current + (delta < 0 ? 1 : -1), 0), count - 1)
+}

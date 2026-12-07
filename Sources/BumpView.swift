@@ -10,16 +10,21 @@ struct HUD: Equatable {
     var expanded = false
     var hud: HUD?
     var active: Set<String> = []   // ids of toggles that are on
-    var usage: [String: [UsageWindow]] = [:]   // agent id -> windows, first one drives the ring
+    var usage: [String: [UsageWindow]] = [:]   // ring items: id -> windows, the first one drives the ring
+    var cards: [[BumpItem]] = [[]]
+    var card = 0
+    var cardStep = 1   // +1 when the last switch went forward, drives the slide direction
+
+    var items: [BumpItem] { cards[min(card, cards.count - 1)] }
 }
 
 struct BumpItem: Identifiable {
     let id: String
-    var symbol: String?   // SF Symbol; nil = agent ring with initials
+    var symbol: String? = nil         // SF Symbol
     var activeSymbol: String? = nil   // set = toggle, shown when on
-    var initials = ""
-    var logo: String? = nil   // asset name, drawn inside the agent ring instead of initials
-    var logoStyle: AnyShapeStyle = AnyShapeStyle(.white)
+    var logo: String? = nil           // asset name, preferred over the symbol
+    var logoStyle = AnyShapeStyle(.white)
+    var ring = false                  // progress ring from `BumpState.usage`
 }
 
 extension BumpItem {
@@ -29,13 +34,13 @@ extension BumpItem {
     ]
     // shortcut: Gemini CLI and Cursor have no usage source yet (stage 6), they stay dimmed.
     static let agents = [
-        BumpItem(id: "Claude Code", symbol: nil, initials: "Cl", logo: "logo-claude",
-                 logoStyle: AnyShapeStyle(Color(red: 0.85, green: 0.47, blue: 0.34))),
-        BumpItem(id: "Codex", symbol: nil, initials: "Cx", logo: "logo-openai"),
-        BumpItem(id: "Gemini CLI", symbol: nil, initials: "Ge", logo: "logo-googlegemini",
+        BumpItem(id: "Claude Code", logo: "logo-claude", logoStyle: AnyShapeStyle(Color(red: 0.85, green: 0.47, blue: 0.34)), ring: true),
+        BumpItem(id: "Codex", logo: "logo-openai", ring: true),
+        BumpItem(id: "Gemini CLI", logo: "logo-googlegemini",
                  logoStyle: AnyShapeStyle(LinearGradient(colors: [Color(red: 0.26, green: 0.52, blue: 0.96), Color(red: 0.61, green: 0.45, blue: 0.80), Color(red: 0.85, green: 0.40, blue: 0.47)],
-                                                         startPoint: .bottomLeading, endPoint: .topTrailing))),
-        BumpItem(id: "Cursor", symbol: nil, initials: "Cu", logo: "logo-cursor"),
+                                                         startPoint: .bottomLeading, endPoint: .topTrailing)),
+                 ring: true),
+        BumpItem(id: "Cursor", logo: "logo-cursor", ring: true),
     ]
 }
 
@@ -66,23 +71,28 @@ struct BumpView: View {
     static let taper: CGFloat = 64
     static let bubbleRoom: CGFloat = 220
     static let minContentHeight: CGFloat = 120
+    static let maxItems = 6
+    static let dotSize: CGFloat = 4
 
-    static func stripSize(count: Int) -> CGSize {
+    static func stripSize(count: Int, paged: Bool) -> CGSize {
         let n = CGFloat(count)
-        let content = max(n * itemSize + (n - 1) * spacing, minContentHeight)
-        return CGSize(width: stripWidth, height: content + 2 * (taper + 4))
+        var content = n * itemSize + (n - 1) * spacing
+        if paged { content += spacing + dotSize }
+        return CGSize(width: stripWidth, height: max(content, minContentHeight) + 2 * (taper + 4))
     }
-    static func panelSize(count: Int) -> CGSize {
-        CGSize(width: stripWidth + bubbleRoom, height: stripSize(count: count).height)
+    static var panelSize: CGSize {
+        CGSize(width: stripWidth + bubbleRoom, height: stripSize(count: maxItems, paged: true).height)
     }
+
+    static let spring = Animation.spring(duration: 0.35, bounce: 0.2)
 
     let edge: Edge
-    let items: [BumpItem]
     let state: BumpState
     var onTap: (String) -> Void = { _ in }
     @State private var hovered: String?
 
     private var alignment: Alignment { edge == .left ? .leading : .trailing }
+    private var outward: HorizontalEdge { edge == .left ? .leading : .trailing }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -92,19 +102,57 @@ struct BumpView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
         .onChange(of: state.expanded) { if !state.expanded { hovered = nil } }
+        .onChange(of: state.card) { hovered = nil }
     }
 
     private var strip: some View {
         let open = state.expanded || state.hud != nil
         return ZStack {
-            if state.expanded { icons } else if let hud = state.hud { hudView(hud) }
+            if state.expanded {
+                page.id(state.card)
+                    .transition(.asymmetric(
+                        insertion: .move(edge: state.cardStep > 0 ? .bottom : .top).combined(with: .opacity),
+                        removal: .move(edge: state.cardStep > 0 ? .top : .bottom).combined(with: .opacity)))
+            } else if let hud = state.hud {
+                hudView(hud).transition(.opacity.combined(with: .scale(scale: 0.8)))
+            }
         }
         .frame(width: open ? Self.stripWidth : Self.collapsedWidth,
-               height: Self.stripSize(count: items.count).height)
+               height: Self.stripSize(count: state.items.count, paged: state.cards.count > 1).height)
         .clipped()
         .foregroundStyle(.white)
         .background(.black, in: SideNotchShape(edge: edge, taper: Self.taper))
         .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
+    }
+
+    /// Current card: its icons and, when there are several cards, page dots.
+    private var page: some View {
+        VStack(spacing: Self.spacing) {
+            ForEach(Array(state.items.enumerated()), id: \.element.id) { index, item in
+                icon(item)
+                    .frame(width: Self.itemSize, height: Self.itemSize)
+                    .contentShape(Rectangle())
+                    .scaleEffect(hovered == item.id ? 1.12 : 1)
+                    .onHover { inside in
+                        withAnimation(.spring(duration: 0.25, bounce: 0.3)) {
+                            if inside { hovered = item.id } else if hovered == item.id { hovered = nil }
+                        }
+                    }
+                    .onTapGesture { onTap(item.id) }
+                    .accessibilityLabel(label(item))
+                    .accessibilityAddTraits(item.activeSymbol == nil ? [] : .isButton)
+                    .modifier(Appear(delay: Double(index) * 0.035))
+            }
+            if state.cards.count > 1 {
+                HStack(spacing: 4) {
+                    ForEach(state.cards.indices, id: \.self) { i in
+                        Circle()
+                            .fill(.white.opacity(i == state.card ? 1 : 0.3))
+                            .frame(width: Self.dotSize, height: Self.dotSize)
+                    }
+                }
+            }
+        }
     }
 
     /// Vertical level bar filled from the bottom, symbol underneath.
@@ -117,11 +165,13 @@ struct BumpView: View {
                         Capsule().fill(.white)
                             .frame(height: g.size.height * CGFloat(hud.level))
                             .frame(maxHeight: .infinity, alignment: .bottom)
+                            .animation(.spring(duration: 0.25, bounce: 0.1), value: hud.level)
                     }
                 }
                 .frame(width: 4)
             Image(systemName: hud.symbol)
                 .font(.system(size: 10, weight: .semibold))
+                .contentTransition(.symbolEffect(.replace))
                 .frame(height: 12)
         }
         .frame(height: Self.minContentHeight)
@@ -129,56 +179,42 @@ struct BumpView: View {
         .accessibilityLabel("\(Int(hud.level * 100))%")
     }
 
-    private var icons: some View {
-        VStack(spacing: Self.spacing) {
-            ForEach(items) { item in
-                icon(item)
-                    .frame(width: Self.itemSize, height: Self.itemSize)
-                    .contentShape(Rectangle())
-                    .onHover { inside in
-                        withAnimation(.easeOut(duration: 0.15)) {
-                            if inside { hovered = item.id } else if hovered == item.id { hovered = nil }
-                        }
-                    }
-                    .onTapGesture { onTap(item.id) }
-                    .accessibilityLabel(label(item))
-                    .accessibilityAddTraits(item.activeSymbol == nil ? [] : .isButton)
+    @ViewBuilder private func icon(_ item: BumpItem) -> some View {
+        let symbol = state.active.contains(item.id) ? item.activeSymbol ?? item.symbol : item.symbol
+        let glyph = Group {
+            if let logo = item.logo {
+                Image(logo).resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(item.logoStyle)
+            } else if let symbol {
+                Image(systemName: symbol)
+                    .font(.system(size: item.ring ? 11 : 13, weight: .medium))
+                    .contentTransition(.symbolEffect(.replace))
             }
         }
-    }
-
-    @ViewBuilder private func icon(_ item: BumpItem) -> some View {
-        if let symbol = item.symbol {
-            Image(systemName: state.active.contains(item.id) ? item.activeSymbol ?? symbol : symbol)
-                .font(.system(size: 13, weight: .medium))
-        } else {
-            let ring = state.usage[item.id]?.first
+        if item.ring {
+            let percent = state.usage[item.id]?.first?.percent
             ZStack {
                 Circle().stroke(.white.opacity(0.25), lineWidth: 2)
                 Circle()
-                    .trim(from: 0, to: min(1, (ring?.percent ?? 0) / 100))
+                    .trim(from: 0, to: min(1, (percent ?? 0) / 100))
                     .stroke(.white, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                if let logo = item.logo {
-                    Image(logo)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 13, height: 13)
-                        .foregroundStyle(item.logoStyle)
-                } else {
-                    Text(item.initials).font(.system(size: 10, weight: .semibold))
-                }
+                    .animation(.easeInOut(duration: 0.8), value: percent)
+                glyph
             }
             .padding(2)
-            .opacity(ring == nil ? 0.4 : 1)
+            .opacity(percent == nil ? 0.4 : 1)
+        } else {
+            glyph
         }
     }
 
     private func label(_ item: BumpItem) -> String {
-        if item.symbol == nil {
+        if item.ring {
             guard let windows = state.usage[item.id] else { return "\(item.id)\nNo data" }
             return ([item.id] + windows.map { w in
-                "\(w.label)  \(Int(w.percent.rounded()))%" + (w.resetsAt.map { " · resets \(resetText($0))" } ?? "")
+                let pct = "\(Int(w.percent.rounded()))%"
+                guard !w.label.isEmpty else { return pct }
+                return "\(w.label)  \(pct)" + (w.resetsAt.map { " · resets \(resetText($0))" } ?? "")
             }).joined(separator: "\n")
         }
         guard item.activeSymbol != nil else { return item.id }
@@ -191,10 +227,12 @@ struct BumpView: View {
             : date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
     }
 
-    /// Label next to the hovered icon, shifted to that icon's row.
+    /// Label next to the hovered icon, shifted to that icon's row; grows out of the strip.
     @ViewBuilder private var bubble: some View {
+        let items = state.items
         if let index = items.firstIndex(where: { $0.id == hovered }) {
             let middle = CGFloat(items.count - 1) / 2
+            let paged: CGFloat = state.cards.count > 1 ? (Self.spacing + Self.dotSize) / 2 : 0
             Text(label(items[index]))
                 .font(.callout.monospacedDigit())
                 .fixedSize()
@@ -202,8 +240,22 @@ struct BumpView: View {
                 .padding(.vertical, 6)
                 .foregroundStyle(.white)
                 .background(.black, in: RoundedRectangle(cornerRadius: 14))
-                .offset(y: (CGFloat(index) - middle) * (Self.itemSize + Self.spacing))
-                .transition(.opacity)
+                .offset(y: (CGFloat(index) - middle) * (Self.itemSize + Self.spacing) - paged)
+                .transition(.scale(scale: 0.6, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
+                .id(items[index].id)
         }
+    }
+}
+
+/// Icons pop in one after another when the strip opens.
+private struct Appear: ViewModifier {
+    let delay: Double
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .scaleEffect(shown ? 1 : 0.5)
+            .onAppear { withAnimation(.spring(duration: 0.4, bounce: 0.35).delay(delay)) { shown = true } }
     }
 }

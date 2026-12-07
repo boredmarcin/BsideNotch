@@ -13,6 +13,7 @@ struct BsideNotchApp: App {
     private var keyTap: MediaKeyTap?
     private var tapRetry: Timer?
     private var usage: UsageMonitor?
+    private var batteryTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
@@ -26,11 +27,22 @@ struct BsideNotchApp: App {
                 MainActor.assumeIsolated { self?.trackMouse() }
                 return event
             } as Any,
+            NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                MainActor.assumeIsolated {
+                    let point = NSEvent.mouseLocation
+                    self?.edges.forEach { $0.scroll(deltaY: event.scrollingDeltaY, at: point) }
+                }
+                return event
+            } as Any,
         ]
         startKeyTap()
         let agents = edges.first { $0.edge == .right }
         usage = UsageMonitor { agent, windows in agents?.state.usage[agent] = windows }
         usage?.start()
+        readBatteries()
+        batteryTimer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.readBatteries() }
+        }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.edges.forEach { $0.reposition() } }
         }
@@ -77,6 +89,11 @@ struct BsideNotchApp: App {
             }
             return true
         }
+    }
+
+    private func readBatteries() {
+        let controls = edges.first { $0.edge == .left }
+        Task { controls?.setBatteries(await BatteryReader.read()) }
     }
 
     private func trackMouse() {

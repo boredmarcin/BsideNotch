@@ -67,3 +67,18 @@ let fromCLI = claudeUsage(cliOutput: Data(cliOutput.utf8), now: Date(timeInterva
 assert(fromCLI.map(\.percent) == [10, 74] && fromCLI[0].resetsAt != nil)
 assert(claudeUsage(cliOutput: Data(#"{"type":"control_response","response":{"subtype":"error","request_id":"usage"}}"#.utf8), now: now) == nil)
 print("Claude CLI parsing OK")
+
+// Cards
+assert(nextCard(0, count: 2, delta: -20) == 1)
+assert(nextCard(1, count: 2, delta: -20) == 1)
+assert(nextCard(1, count: 2, delta: 20) == 0)
+assert(nextCard(0, count: 1, delta: -20) == 0)
+
+// BatteryParsing
+let bt = #"{"SPBluetoothDataType":[{"device_connected":[{"AirPods Max (M)":{"device_minorType":"Headphones"}},{"Ulanzi Dial":{"device_batteryLevelMain":"100%","device_minorType":"Keyboard"}},{"AirPods Pro":{"device_batteryLevelLeft":"80%","device_batteryLevelRight":"65%","device_batteryLevelCase":"20%"}}],"device_not_connected":[{"KOSS":{"device_batteryLevelMain":"50%"}}]}]}"#
+let batteries = bluetoothBatteries(json: Data(bt.utf8))
+assert(batteries.map(\.name) == ["Ulanzi Dial", "AirPods Pro"])
+assert(batteries[1].percent == 65 && batteries[1].symbol == "airpods")
+assert(batterySymbol(name: "Magic Trackpad (M)", kind: "") == "rectangle.and.hand.point.up.left.fill")
+assert(batterySymbol(name: "Thing", kind: "") == "battery.75percent")
+print("Cards and BatteryParsing OK")
