@@ -12,8 +12,9 @@ func panelFrame(edge: Edge, size: CGSize, screen: CGRect, position: String = "ce
 }
 
 /// True when the cursor is within `reach` points of `edge` on this screen and inside the strip's vertical
-/// band widened by `slack`. Bounds are inclusive: a cursor pushed against the right edge sits on maxX.
-func touchesEdge(_ point: CGPoint, edge: Edge, panel: CGRect, screen: CGRect, reach: CGFloat = 6, slack: CGFloat = 40) -> Bool {
+/// band; a negative `slack` leaves out the thin tapered ends. Bounds are inclusive: a cursor pushed against
+/// the right edge sits on maxX.
+func touchesEdge(_ point: CGPoint, edge: Edge, panel: CGRect, screen: CGRect, reach: CGFloat = 6, slack: CGFloat = -24) -> Bool {
     let distance = edge == .left ? point.x - screen.minX : screen.maxX - point.x
     return distance >= -1 && distance <= reach && point.y >= panel.minY - slack && point.y <= panel.maxY + slack
 }
