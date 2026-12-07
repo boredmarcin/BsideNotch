@@ -163,37 +163,54 @@ private struct WelcomePage: View {
 private struct EdgeDemo: View {
     var body: some View {
         PhaseAnimator([0, 1, 2, 2]) { phase in
-            ZStack(alignment: .trailing) {
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(LinearGradient(colors: [Color(white: 0.92), Color(white: 0.78)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.black.opacity(0.85), lineWidth: 6))
-                SideNotchShape(edge: .right, taper: 22)
-                    .fill(.black)
-                    .frame(width: phase == 2 ? 26 : 2, height: 120)
-                    .overlay(alignment: .trailing) {
-                        VStack(spacing: 8) {
-                            ForEach([0.62, 0.3], id: \.self) { p in
-                                ZStack {
-                                    Circle().stroke(.white.opacity(0.25), lineWidth: 2)
-                                    Circle().trim(from: 0, to: p).stroke(.white, style: StrokeStyle(lineWidth: 2, lineCap: .round)).rotationEffect(.degrees(-90))
-                                }
-                                .frame(width: 15, height: 15)
-                            }
-                        }
-                        .padding(.trailing, 6)
-                        .opacity(phase == 2 ? 1 : 0)
-                    }
-                    .padding(.trailing, 3)
-                Image(systemName: "cursorarrow")
-                    .font(.system(size: 22))
-                    .foregroundStyle(.black)
-                    .shadow(color: .white, radius: 1)
-                    .offset(x: phase == 0 ? -150 : -6, y: phase == 0 ? 30 : 0)
-            }
-            .frame(width: 280, height: 175)
+            EdgeDemoFrame(phase: phase)
         } animation: { phase in
             phase == 0 ? .easeInOut(duration: 0.6) : phase == 1 ? .easeInOut(duration: 1.1) : .spring(duration: 0.6, bounce: 0.25)
         }
+    }
+}
+
+/// One frame of the demo: 0 = cursor in the middle, 1 = cursor at the edge, 2 = strip out.
+struct EdgeDemoFrame: View {
+    let phase: Int
+    private let screen = RoundedRectangle(cornerRadius: 26, style: .continuous)
+
+    var body: some View {
+        let open = phase == 2
+        ZStack(alignment: .trailing) {
+            screen.fill(LinearGradient(colors: [Color(white: 0.95), Color(white: 0.8)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            // Same proportions as the real strip: long S-curves blending into the edge.
+            SideNotchShape(edge: .right, taper: 38)
+                .fill(.black)
+                .frame(width: open ? 23 : 1.5, height: 140)
+                .overlay(alignment: .trailing) {
+                    VStack(spacing: 7) {
+                        ForEach([0.62, 0.3], id: \.self) { p in
+                            ZStack {
+                                Circle().stroke(.white.opacity(0.25), lineWidth: 2)
+                                Circle().trim(from: 0, to: p).stroke(p > 0.5 ? Color.white : Color.mint, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                                    .rotationEffect(.degrees(-90))
+                            }
+                            .frame(width: 14, height: 14)
+                        }
+                    }
+                    .padding(.trailing, 4.5)
+                    .opacity(open ? 1 : 0)
+                    .scaleEffect(open ? 1 : 0.6, anchor: .trailing)
+                }
+                .padding(.trailing, 3.5)   // glued to the inside of the bezel
+            Image(systemName: "cursorarrow")
+                .font(.system(size: 19))
+                .foregroundStyle(.black)
+                .shadow(color: .white, radius: 0.6)
+                .shadow(color: .white, radius: 0.6)
+                .offset(x: phase == 0 ? -150 : -7, y: phase == 0 ? 20 : 36)
+        }
+        .clipShape(screen)
+        .overlay(screen.strokeBorder(Color(white: 0.12), lineWidth: 4))
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.25), radius: 16, y: 8)
+        .frame(width: 290, height: 180)
     }
 }
 
