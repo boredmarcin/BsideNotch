@@ -42,6 +42,22 @@ func itemIndex(at point: CGPoint, strip: CGRect, count: Int, item: CGFloat, spac
     return (0..<count).contains(index) ? index : nil
 }
 
+/// Side drawer attached to row `row` of the strip, growing from its inner edge into the screen (screen coordinates, y up).
+func sideDrawerFrame(strip: CGRect, edge: Edge, row: Int, rows: Int, count: Int, item: CGFloat, spacing: CGFloat, pad: CGFloat) -> CGRect {
+    let pitch = item + spacing
+    let midY = strip.midY + CGFloat(rows - 1) * pitch / 2 - CGFloat(row) * pitch
+    let width = CGFloat(count) * pitch - spacing + 2 * pad
+    let x = edge == .left ? strip.maxX : strip.minX - width
+    return CGRect(x: x, y: midY - item / 2 - pad, width: width, height: item + 2 * pad)
+}
+
+/// Icon under the pointer in a side drawer (icons laid out left to right), nil when outside it.
+func drawerIndex(at point: CGPoint, drawer: CGRect, count: Int, item: CGFloat, spacing: CGFloat, pad: CGFloat) -> Int? {
+    guard count > 0, point.x >= drawer.minX, point.x <= drawer.maxX, point.y >= drawer.minY, point.y <= drawer.maxY else { return nil }
+    let index = Int(floor((point.x - drawer.minX - pad + spacing / 2) / (item + spacing)))
+    return min(max(index, 0), count - 1)
+}
+
 /// Turns scroll events into card steps: one step per trackpad gesture (its momentum is ignored),
 /// and for a mouse wheel (events without phases) one step per notch burst, with a short lock.
 struct ScrollGate {

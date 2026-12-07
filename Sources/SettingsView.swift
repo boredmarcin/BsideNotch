@@ -487,12 +487,12 @@ private struct LeftEdgePane: View {
                 Text("Reading the volume and brightness keys needs Accessibility access.").foregroundStyle(.secondary)
             }
             Section {
-                Toggle("Audio output card", isOn: $audioCard)
+                Toggle("Audio output switcher", isOn: $audioCard)
                 Toggle("Music controls card", isOn: $musicCard)
             } header: {
                 Text("Sound")
             } footer: {
-                Text("Audio output: click a device to play sound through it (shown with two or more outputs). Music: previous, play / pause and next - work with any player, like the keyboard's media keys.").foregroundStyle(.secondary)
+                Text("Audio output: hover the output icon above Silent and pick a device from the drawer (shown with two or more outputs). Music: previous, play / pause and next - work with any player, like the keyboard's media keys.").foregroundStyle(.secondary)
             }
             Section {
                 Toggle("Device batteries card", isOn: $batteryCard)

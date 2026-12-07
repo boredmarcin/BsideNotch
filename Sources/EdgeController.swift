@@ -98,11 +98,13 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         let strip = stripFrame(screen)
         if !state.expanded, touchesEdge(point, edge: edge, panel: strip, screen: screen) {
             setExpanded(true)
-        } else if state.expanded, !keepOpenFrame(screen).contains(point) {
+        } else if state.expanded, !keepOpenFrame(screen).contains(point),
+                  !(drawerFrame(strip)?.insetBy(dx: -12, dy: -12).contains(point) ?? false) {
             setExpanded(false)
         }
         // Clicks next to the open strip (the bubble's room) go to the windows below.
-        let overStrip = state.expanded && strip.insetBy(dx: -2, dy: -2).contains(point)
+        let overStrip = state.expanded && (strip.insetBy(dx: -2, dy: -2).contains(point)
+            || (drawerFrame(strip)?.insetBy(dx: 0, dy: -4).contains(point) ?? false))
         if panel.ignoresMouseEvents == overStrip { panel.ignoresMouseEvents = !overStrip }
         // The hairline swells as the cursor nears it, so the strip is easy to find.
         let near = state.expanded ? 0 : (approach(point, edge: edge, strip: strip, screen: screen) * 20).rounded() / 20
@@ -115,9 +117,33 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         let index = state.expanded
             ? itemIndex(at: point, strip: strip, count: state.items.count, item: BumpView.itemSize, spacing: BumpView.spacing)
             : nil
-        let id = index.map { state.items[$0].id }
-        guard id != state.hovered else { return }
-        withAnimation(.spring(duration: 0.25, bounce: 0.3)) { state.hovered = id }
+        var id = index.map { state.items[$0].id }
+        var inDrawer: String?
+        if let drawer = drawerFrame(strip), drawer.insetBy(dx: 0, dy: -4).contains(point) {
+            id = BumpItem.output   // the drawer stays open while the pointer is in it
+            inDrawer = drawerIndex(at: point, drawer: drawer.insetBy(dx: 0, dy: -4), count: state.drawer.count,
+                                   item: BumpView.itemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad).map { state.drawer[$0].id }
+        }
+        let drawer = id == BumpItem.output ? outputItems() : []
+        guard id != state.hovered || inDrawer != state.drawerHovered || drawer.map(\.id) != state.drawer.map(\.id) else { return }
+        withAnimation(.spring(duration: 0.25, bounce: 0.3)) {
+            state.hovered = id
+            state.drawerHovered = inDrawer
+            state.drawer = drawer
+        }
+    }
+
+    private var outputs: [AudioOutputs.Device] = []
+
+    private func outputItems() -> [BumpItem] {
+        outputs.map { BumpItem(id: "output-\($0.id)", symbol: $0.symbol, title: $0.name, choice: true) }
+    }
+
+    /// Screen frame of the open output drawer, nil when closed.
+    private func drawerFrame(_ strip: CGRect) -> CGRect? {
+        guard !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == BumpItem.output }) else { return nil }
+        return sideDrawerFrame(strip: strip, edge: edge, row: row, rows: state.items.count, count: state.drawer.count,
+                               item: BumpView.itemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad)
     }
 
     private func setExpanded(_ expanded: Bool) {
@@ -127,13 +153,17 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         }
         withAnimation(BumpView.spring) {
             state.expanded = expanded
-            if expanded { state.hud = nil; state.event = nil } else { state.card = 0; state.hovered = nil }
+            if expanded { state.hud = nil; state.event = nil } else { state.card = 0; state.hovered = nil; state.drawer = []; state.drawerHovered = nil }
         }
         if expanded { refreshToggles() }
     }
 
     private func refreshToggles() {
-        if edge == .left { updateLeftCards() }   // outputs come and go (headphones, displays)
+        if edge == .left {   // outputs come and go (headphones, displays)
+            outputs = Prefs.bool(Prefs.audioCard) ? AudioOutputs.list() : []
+            updateLeftCards()
+            if !state.drawer.isEmpty { state.drawer = outputItems() }
+        }
         var active: Set<String> = Volume.muted ? [BumpItem.silent] : []
         if let current = AudioOutputs.current { active.insert("output-\(current)") }
         state.active = active
@@ -156,13 +186,15 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     private var batteryItems: [BumpItem] = []
 
-    /// Left strip cards: silent, audio outputs (2+), music, device batteries - each but silent can be turned off in Settings.
+    /// Left strip cards: audio output (2+ devices, opens the drawer) + silent, music, device batteries.
     private func leftCards() -> [[BumpItem]] {
-        var cards = [BumpItem.controls]
-        let outputs = Prefs.bool(Prefs.audioCard) ? AudioOutputs.list() : []
+        var controls = BumpItem.controls
         if outputs.count > 1 {
-            cards.append(outputs.map { BumpItem(id: "output-\($0.id)", symbol: $0.symbol, title: $0.name, choice: true) })
+            let current = AudioOutputs.current
+            let device = outputs.first { $0.id == current }
+            controls.insert(BumpItem(id: BumpItem.output, symbol: device?.symbol ?? "speaker.wave.2", title: device.map { "Output\n\($0.name)" } ?? "Output"), at: 0)
         }
+        var cards = [controls]
         if Prefs.bool(Prefs.musicCard) { cards.append(BumpItem.music) }
         if Prefs.bool(Prefs.batteryCard), !batteryItems.isEmpty { cards.append(batteryItems) }
         return cards
@@ -170,7 +202,8 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     private func updateLeftCards() {
         let cards = leftCards()
-        guard cards.map({ $0.map(\.id) }) != state.cards.map({ $0.map(\.id) }) else { return }
+        let look = { (cards: [[BumpItem]]) in cards.map { $0.map { "\($0.id)|\($0.symbol ?? "")" } } }
+        guard look(cards) != look(state.cards) else { return }
         withAnimation(BumpView.spring) {
             state.cards = cards
             state.card = min(state.card, cards.count - 1)

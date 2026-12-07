@@ -262,3 +262,15 @@ assert(outputSymbol(name: "MacBook Pro Speakers", kind: "builtin") == "laptopcom
 assert(outputSymbol(name: "LG UltraFine", kind: "display") == "display")
 assert(outputSymbol(name: "JBL Flip", kind: "bluetooth") == "headphones")
 print("Output symbols OK")
+
+// Output drawer: row 0 of 2 on a left strip, three devices
+let dStrip = CGRect(x: 0, y: 400, width: 38, height: 256)   // midY 528
+let drawerRect = sideDrawerFrame(strip: dStrip, edge: .left, row: 0, rows: 2, count: 3, item: 28, spacing: 10, pad: 6)
+assert(drawerRect == CGRect(x: 38, y: 527, width: 116, height: 40))   // row 0 centre = 528 + 19
+assert(drawerIndex(at: CGPoint(x: 50, y: 530), drawer: drawerRect, count: 3, item: 28, spacing: 10, pad: 6) == 0)
+assert(drawerIndex(at: CGPoint(x: 100, y: 530), drawer: drawerRect, count: 3, item: 28, spacing: 10, pad: 6) == 1)
+assert(drawerIndex(at: CGPoint(x: 150, y: 530), drawer: drawerRect, count: 3, item: 28, spacing: 10, pad: 6) == 2)
+assert(drawerIndex(at: CGPoint(x: 100, y: 600), drawer: drawerRect, count: 3, item: 28, spacing: 10, pad: 6) == nil)
+let rDrawer = sideDrawerFrame(strip: CGRect(x: 1762, y: 400, width: 38, height: 256), edge: .right, row: 0, rows: 2, count: 3, item: 28, spacing: 10, pad: 6)
+assert(rDrawer.maxX == 1762)
+print("Output drawer OK")

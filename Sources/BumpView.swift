@@ -23,6 +23,8 @@ struct HUD: Equatable {
     var waiting = false         // an agent waits for a decision: blue glow
     var flash: StripGlowStyle?  // one-off signal, e.g. an agent finished: green waves, then a green hairline
     var agentStatus: [String: AgentStatus] = [:]   // outline around an agent's logo on the open strip
+    var drawer: [BumpItem] = []      // side drawer next to the audio output icon (empty = closed)
+    var drawerHovered: String?
 
     /// Red limit / battery alert first, then an agent waiting, then a finished signal.
     var glow: StripGlowStyle? {
@@ -67,6 +69,7 @@ struct BumpItem: Identifiable {
 
 extension BumpItem {
     static let silent = "Silent"
+    static let output = "Output"
     static let controls = [
         BumpItem(id: silent, symbol: "speaker.wave.2.fill", activeSymbol: "speaker.slash.fill"),
     ]
@@ -111,7 +114,9 @@ struct BumpView: View {
     static let itemSize: CGFloat = 28
     static let spacing: CGFloat = 10
     static let taper: CGFloat = 64
-    static let bubbleRoom: CGFloat = 220
+    static let bubbleRoom: CGFloat = 420   // drawer + bubble; clicks outside the strip and drawer pass through
+    static let drawerPad: CGFloat = 6
+    static let fillet: CGFloat = 8
     static let minContentHeight: CGFloat = 120
     static let maxItems = 6
     static let dash = CGSize(width: 14, height: 3)
@@ -135,10 +140,10 @@ struct BumpView: View {
     private var outward: HorizontalEdge { edge == .left ? .leading : .trailing }
 
     var body: some View {
-        HStack(spacing: 8) {
-            if edge == .right { bubble }
+        HStack(spacing: 0) {
+            if edge == .right { bubble.padding(.trailing, 8); drawer }
             strip
-            if edge == .left { bubble }
+            if edge == .left { drawer; bubble.padding(.leading, 8) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
     }
@@ -189,6 +194,30 @@ struct BumpView: View {
                     .accessibilityAddTraits(item.activeSymbol == nil ? [] : .isButton)
                     .modifier(Appear(delay: Double(index) * 0.035))
             }
+        }
+    }
+
+    /// Row of choices growing sideways out of the strip at the audio output icon, joined to it by soft fillets.
+    @ViewBuilder private var drawer: some View {
+        if state.expanded, !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == BumpItem.output }) {
+            let middle = CGFloat(state.items.count - 1) / 2
+            HStack(spacing: Self.spacing) {
+                ForEach(state.drawer) { item in
+                    icon(item)
+                        .frame(width: Self.itemSize, height: Self.itemSize)
+                        .contentShape(Rectangle())
+                        .scaleEffect(state.drawerHovered == item.id ? 1.12 : 1)
+                        .onTapGesture { onTap(item.id) }
+                        .accessibilityLabel(label(item))
+                        .accessibilityAddTraits(.isButton)
+                }
+            }
+            .padding(.horizontal, Self.drawerPad)
+            .padding(.vertical, Self.drawerPad + Self.fillet)
+            .foregroundStyle(.white)
+            .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
+            .offset(y: (CGFloat(row) - middle) * (Self.itemSize + Self.spacing))
+            .transition(.scale(scale: 0.2, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
         }
     }
 
@@ -259,7 +288,7 @@ struct BumpView: View {
             .padding(2)
             .opacity(percent == nil && state.agentStatus[item.id] == nil ? 0.4 : 1)
         } else {
-            glyph.opacity(item.choice && !state.active.contains(item.id) ? 0.4 : 1)
+            glyph.opacity(item.choice && !state.active.contains(item.id) && state.drawerHovered != item.id ? 0.4 : 1)
         }
     }
 
@@ -289,6 +318,12 @@ struct BumpView: View {
         let items = state.items
         if !state.expanded, let event = state.event {
             bubbleText(event.text).id(event.id)
+        } else if let id = state.drawerHovered, let device = state.drawer.first(where: { $0.id == id }),
+                  let row = items.firstIndex(where: { $0.id == BumpItem.output }) {
+            let middle = CGFloat(items.count - 1) / 2
+            bubbleText(label(device))
+                .offset(y: (CGFloat(row) - middle) * (Self.itemSize + Self.spacing))
+                .id(device.id)
         } else if let index = items.firstIndex(where: { $0.id == state.hovered }) {
             let middle = CGFloat(items.count - 1) / 2
             bubbleText(label(items[index]))
@@ -404,5 +439,28 @@ private struct Appear: ViewModifier {
             .opacity(shown ? 1 : 0)
             .scaleEffect(shown ? 1 : 0.5)
             .onAppear { withAnimation(.spring(duration: 0.4, bounce: 0.35).delay(delay)) { shown = true } }
+    }
+}
+
+/// Drawer body growing out of the strip: concave fillets where it meets the strip, rounded outer end.
+struct DrawerShape: Shape {
+    let edge: Edge
+    let fillet: CGFloat
+
+    func path(in r: CGRect) -> Path {
+        let top = r.minY + fillet, bottom = r.maxY - fillet
+        let radius = min(14, (bottom - top) / 2)
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY))
+        p.addQuadCurve(to: CGPoint(x: r.minX + fillet, y: top), control: CGPoint(x: r.minX, y: top))
+        p.addLine(to: CGPoint(x: r.maxX - radius, y: top))
+        p.addArc(center: CGPoint(x: r.maxX - radius, y: top + radius), radius: radius, startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
+        p.addLine(to: CGPoint(x: r.maxX, y: bottom - radius))
+        p.addArc(center: CGPoint(x: r.maxX - radius, y: bottom - radius), radius: radius, startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
+        p.addLine(to: CGPoint(x: r.minX + fillet, y: bottom))
+        p.addQuadCurve(to: CGPoint(x: r.minX, y: r.maxY), control: CGPoint(x: r.minX, y: bottom))
+        p.closeSubpath()
+        guard edge == .right else { return p }
+        return p.applying(CGAffineTransform(scaleX: -1, y: 1).translatedBy(x: -(2 * r.minX + r.width), y: 0))
     }
 }
