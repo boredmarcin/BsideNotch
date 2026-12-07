@@ -341,7 +341,7 @@ private func dayDate(_ key: String) -> Date? {
     return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
 }
 
-/// Calendar of the scanned days (columns = weeks), shaded by API value, with streaks and per-session averages.
+/// One cell per scanned day, oldest first, shaded by API value, with streaks and per-session averages.
 private struct ActivityCard: View {
     let entries: [TokenEntry]
 
@@ -354,23 +354,29 @@ private struct ActivityCard: View {
         let streaks = dayStreaks(dates.map { perDay[dayKey($0)] != nil })
         let sessions = Set(entries.map(\.session)).count
         let total = entries.reduce(into: TokenCount()) { $0.add($1.count) }
-        let lead = dates.first.map { (calendar.component(.weekday, from: $0) - calendar.firstWeekday + 7) % 7 } ?? 0
         VStack(alignment: .leading, spacing: 14) {
-            LazyHGrid(rows: Array(repeating: GridItem(.fixed(16), spacing: 4), count: 7), spacing: 4) {
-                ForEach(0..<lead, id: \.self) { _ in Color.clear.frame(width: 16, height: 16) }
-                ForEach(dates, id: \.self) { date in
-                    let count = perDay[dayKey(date)]
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(count == nil ? AnyShapeStyle(.quaternary.opacity(0.5))
-                                           : AnyShapeStyle(Color.accentColor.opacity(0.25 + 0.75 * (top > 0 ? (count!.cost / top).squareRoot() : 1))))
-                        .frame(width: 16, height: 16)
-                        .help(date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
-                              + (count.map { " · \(money($0.cost)) · \(compact($0.total)) tokens" } ?? " · no activity"))
-                        .accessibilityLabel(date.formatted(date: .abbreviated, time: .omitted) + (count.map { ", \(money($0.cost))" } ?? ", no activity"))
+            VStack(spacing: 5) {
+                HStack(spacing: 3) {
+                    ForEach(dates, id: \.self) { date in
+                        let count = perDay[dayKey(date)]
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(count == nil ? AnyShapeStyle(.quaternary.opacity(0.5))
+                                               : AnyShapeStyle(Color.accentColor.opacity(0.25 + 0.75 * (top > 0 ? (count!.cost / top).squareRoot() : 1))))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 34)
+                            .help(date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                                  + (count.map { " · \(money($0.cost)) · \(compact($0.total)) tokens" } ?? " · no activity"))
+                            .accessibilityLabel(date.formatted(date: .abbreviated, time: .omitted) + (count.map { ", \(money($0.cost))" } ?? ", no activity"))
+                    }
                 }
+                HStack {
+                    Text(dates.first?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
+                    Spacer()
+                    Text("Today")
+                }
+                .font(.caption2).foregroundStyle(.secondary)
             }
-            .frame(height: 7 * 16 + 6 * 4)
-            HStack(alignment: .top, spacing: 24) {
+            HStack(alignment: .top, spacing: 12) {
                 figure("\(perDay.count)", "active days of \(dates.count)")
                 figure("\(streaks.current) days", "streak · longest \(streaks.longest)")
                 figure(sessions > 0 ? money(total.cost / Double(sessions)) : "-", "average per session")
@@ -383,8 +389,9 @@ private struct ActivityCard: View {
     private func figure(_ value: String, _ caption: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value).font(.title3.weight(.semibold).monospacedDigit())
-            Text(caption).font(.caption).foregroundStyle(.secondary)
+            Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }
