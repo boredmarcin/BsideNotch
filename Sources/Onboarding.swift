@@ -343,6 +343,7 @@ private struct ExtrasPage: View {
     @AppStorage(Prefs.musicCard) private var music = true
     @AppStorage(Prefs.audioCard) private var output = true
     @AppStorage(Prefs.privacyGlow) private var privacy = true
+    @AppStorage(Prefs.mirror) private var mirror = true
     @State private var calendarAccess = CalendarMonitor.authorized
     @State private var hooks = ClaudeHooks.isInstalled
     @State private var hooksError: String?
@@ -379,6 +380,10 @@ private struct ExtrasPage: View {
                              hooks = ClaudeHooks.isInstalled
                          })
                     tile("video.fill", "Camera & mic", "Colour while in use", $privacy)
+                }
+                GridRow {
+                    tile("person.crop.circle", "Mirror", "Camera on hover, left", $mirror)
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
                 }
             }
             .frame(maxWidth: 480)

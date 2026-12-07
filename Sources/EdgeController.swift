@@ -74,6 +74,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             let device = outputs.first { $0.id == AudioOutputs.current }
             return [BumpItem(id: BumpItem.output, symbol: device?.symbol ?? "speaker.wave.2", title: device.map { "Output\n\($0.name)" } ?? "Output")]
         case "silent": return BumpItem.controls
+        case "mirror" where Prefs.bool(Prefs.mirror): return [BumpItem(id: BumpItem.mirror, symbol: "person.crop.circle")]
         case "awake": return [BumpItem(id: BumpItem.awake, symbol: "cup.and.saucer", activeSymbol: "cup.and.heat.waves.fill")]
         case "privacy" where Prefs.bool(Prefs.privacyGlow):
             return (camera ? [BumpItem(id: "Camera in use", symbol: "video.fill", logoStyle: AnyShapeStyle(Color.green))] : [])
@@ -183,8 +184,8 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         var inDrawer: String?
         if let drawer = drawerFrame(strip), drawer.insetBy(dx: 0, dy: -4).contains(point) {
             id = state.drawerOwner   // the drawer stays open while the pointer is in it
-            inDrawer = drawerIndex(at: point, drawer: drawer.insetBy(dx: 0, dy: -4), count: state.drawer.count,
-                                   item: BumpView.itemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad).map { state.drawer[$0].id }
+            if state.drawerOwner != BumpItem.mirror { inDrawer = drawerIndex(at: point, drawer: drawer.insetBy(dx: 0, dy: -4), count: state.drawer.count,
+                                   item: BumpView.itemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad).map { state.drawer[$0].id } }
         }
         let drawer = id.map(drawerItems) ?? []
         guard id != state.hovered || inDrawer != state.drawerHovered || drawer.map(\.id) != state.drawer.map(\.id) else { return }
@@ -200,6 +201,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     private func drawerItems(for id: String) -> [BumpItem] {
         switch id {
         case BumpItem.output: outputItems()
+        case BumpItem.mirror: [BumpItem(id: "mirror-view")]
         case BumpItem.tray: trayFiles.map { BumpItem(id: "file-\($0.path)", title: $0.lastPathComponent, file: $0) }
         default: []
         }
@@ -235,6 +237,10 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     /// Screen frame of the open output drawer, nil when closed.
     private func drawerFrame(_ strip: CGRect) -> CGRect? {
+        if state.drawerOwner == BumpItem.mirror {
+            let side = BumpView.mirrorSize + 2 * BumpView.drawerPad
+            return CGRect(x: edge == .left ? strip.maxX : strip.minX - side, y: strip.midY - side / 2, width: side, height: side)
+        }
         guard !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) else { return nil }
         return sideDrawerFrame(strip: strip, edge: edge, row: row, rows: state.items.count, count: state.drawer.count,
                                item: BumpView.itemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad)

@@ -79,6 +79,7 @@ extension BumpItem {
     static let silent = "Silent"
     static let calendar = "Calendar"
     static let awake = "Keep awake"
+    static let mirror = "Mirror"
     static let pomodoro = "Pomodoro"
     static let tray = "Tray"
     static let output = "Output"
@@ -123,6 +124,7 @@ struct BumpView: View {
     static let taper: CGFloat = 64
     static let bubbleRoom: CGFloat = 420   // drawer + bubble; clicks outside the strip and drawer pass through
     static let drawerPad: CGFloat = 6
+    static let mirrorSize: CGFloat = 140
     static let fillet: CGFloat = 8
     static let minContentHeight: CGFloat = 120
     static let maxItems = 6
@@ -223,7 +225,14 @@ struct BumpView: View {
 
     /// Row of choices growing sideways out of the strip at the audio output icon, joined to it by soft fillets.
     @ViewBuilder private var drawer: some View {
-        if state.expanded, !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) {
+        if state.expanded, state.drawerOwner == BumpItem.mirror {
+            // Centred on the strip, not on the icon: the circle is taller than a row.
+            MirrorView(diameter: Self.mirrorSize)
+                .padding(Self.drawerPad)
+                .padding(.vertical, Self.fillet)
+                .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
+                .transition(.scale(scale: 0.2, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
+        } else if state.expanded, !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) {
             let middle = CGFloat(state.items.count - 1) / 2
             HStack(spacing: Self.spacing) {
                 ForEach(state.drawer) { item in
@@ -363,7 +372,7 @@ struct BumpView: View {
             bubbleText(label(device))
                 .offset(y: (CGFloat(row) - middle) * (Self.itemSize + Self.spacing))
                 .id(device.id)
-        } else if let index = items.firstIndex(where: { $0.id == state.hovered }) {
+        } else if state.drawerOwner != BumpItem.mirror, let index = items.firstIndex(where: { $0.id == state.hovered }) {
             let middle = CGFloat(items.count - 1) / 2
             bubbleText(label(items[index]))
                 .offset(y: (CGFloat(index) - middle) * (Self.itemSize + Self.spacing))

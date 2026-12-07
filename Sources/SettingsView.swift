@@ -475,6 +475,7 @@ private struct LeftEdgePane: View {
     @AppStorage(Prefs.airDrop) private var airDrop = true
     @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
     @AppStorage(Prefs.privacyGlow) private var privacyGlow = true
+    @AppStorage(Prefs.mirror) private var mirror = true
     @State private var trusted = AXIsProcessTrusted()
     @State private var bluetooth = CBManager.authorization
     private var model: AppModel { .shared }
@@ -492,6 +493,7 @@ private struct LeftEdgePane: View {
                     case "batteries": batteryCard
                     case "pomodoro": pomodoroEdge == "left"
                     case "privacy": privacyGlow
+                    case "mirror": mirror
                     default: true
                     }
                 }
@@ -526,10 +528,11 @@ private struct LeftEdgePane: View {
             }
             Section {
                 Toggle("Show when the camera or a microphone is on", isOn: $privacyGlow)
+                Toggle("Camera mirror", isOn: $mirror)
             } header: {
-                Text("Privacy")
+                Text("Camera")
             } footer: {
-                Text("The left strip turns green while a camera is in use and orange for a microphone, like the dots in the menu bar.").foregroundStyle(.secondary)
+                Text("The left strip turns green while a camera is in use and orange for a microphone, like the dots in the menu bar. The mirror shows your camera while you hover its icon; the camera is off otherwise.").foregroundStyle(.secondary)
             }
             Section {
                 Toggle("AirDrop", isOn: $airDrop)
@@ -841,7 +844,7 @@ private struct LayoutEditor: View {
     }
 
     private static let info: [String: (String, String)] = [
-        "privacy": ("Camera & mic", "video.fill"), "awake": ("Keep awake", "cup.and.heat.waves.fill"),
+        "privacy": ("Camera & mic", "video.fill"), "mirror": ("Mirror", "person.crop.circle"), "awake": ("Keep awake", "cup.and.heat.waves.fill"),
         "output": ("Audio output", "hifispeaker.2.fill"), "silent": ("Silent", "speaker.slash.fill"),
         "pomodoro": ("Pomodoro", "timer"), "music": ("Music", "playpause.fill"), "batteries": ("Batteries", "battery.75percent"),
         "agents": ("AI agents", "sparkles"), "tray": ("File tray", "tray.full.fill"), "calendar": ("Calendar", "calendar"),

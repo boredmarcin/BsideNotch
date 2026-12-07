@@ -22,6 +22,7 @@ targets:
       path: BsideNotch.entitlements
       properties:
         com.apple.security.personal-information.calendars: true
+        com.apple.security.device.camera: true
     info:
       path: Info.plist
       properties:
@@ -29,6 +30,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
+        NSCameraUsageDescription: BsideNotch shows your camera as a mirror while you hover the mirror icon on the left strip.
         NSCalendarsFullAccessUsageDescription: BsideNotch shows a dot when you have events today and lists them when you hover the calendar icon.
         NSBluetoothAlwaysUsageDescription: BsideNotch shows a short notice when a Bluetooth device connects or disconnects.
     settings:
