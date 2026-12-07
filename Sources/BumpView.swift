@@ -240,7 +240,9 @@ struct BumpView: View {
                     icon(item)
                         .frame(width: Self.itemSize, height: Self.itemSize)
                         .contentShape(Rectangle())
+                        .background(Circle().fill(.white.opacity(state.drawerHovered == item.id ? 0.16 : 0)).padding(-1))
                         .scaleEffect(state.drawerHovered == item.id ? 1.12 : 1)
+                        .animation(.spring(duration: 0.25), value: state.drawerHovered)
                         .onTapGesture { onTap(item.id) }
                         .modifier(FileDrag(url: item.file, remove: { onRemove(item.id) }))
                         .accessibilityLabel(label(item))
@@ -368,13 +370,8 @@ struct BumpView: View {
         let items = state.items
         if !state.expanded, let event = state.event {
             bubbleText(event.text).id(event.id)
-        } else if let id = state.drawerHovered, let device = state.drawer.first(where: { $0.id == id }),
-                  let row = items.firstIndex(where: { $0.id == state.drawerOwner }) {
-            let middle = CGFloat(items.count - 1) / 2
-            bubbleText(label(device), attached: false)
-                .offset(y: (CGFloat(row) - middle) * (Self.itemSize + Self.spacing))
-                .id(device.id)
-        } else if state.drawerOwner != BumpItem.mirror, let index = items.firstIndex(where: { $0.id == state.hovered }) {
+        } else if state.drawerOwner == nil, let index = items.firstIndex(where: { $0.id == state.hovered }) {
+            // An open drawer speaks for itself: the item under the cursor lights up, no label.
             let middle = CGFloat(items.count - 1) / 2
             bubbleText(label(items[index]))
                 .offset(y: (CGFloat(index) - middle) * (Self.itemSize + Self.spacing))
@@ -382,26 +379,16 @@ struct BumpView: View {
         }
     }
 
-    /// Bubble text grown out of the strip like a drawer (soft fillets where it meets the strip);
-    /// next to an open drawer it floats beside it instead.
-    @ViewBuilder private func bubbleText(_ text: String, attached: Bool = true) -> some View {
-        let label = Text(text)
+    /// Bubble text grown out of the strip like a drawer (soft fillets where it meets the strip).
+    private func bubbleText(_ text: String) -> some View {
+        Text(text)
             .font(.callout.monospacedDigit())
             .fixedSize()
             .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.vertical, 6 + Self.fillet)
             .foregroundStyle(.white)
-        if attached {
-            label
-                .padding(.vertical, Self.fillet)
-                .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
-                .transition(.scale(scale: 0.6, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
-        } else {
-            label
-                .background(.black, in: RoundedRectangle(cornerRadius: 14))
-                .padding(edge == .left ? .leading : .trailing, 8)
-                .transition(.scale(scale: 0.6, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
-        }
+            .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
+            .transition(.scale(scale: 0.6, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
     }
 }
 
