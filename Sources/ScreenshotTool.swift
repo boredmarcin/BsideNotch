@@ -222,8 +222,9 @@ import SwiftUI
 /// and a thin bar running down to the automatic copy.
 struct ShotCard: View {
     static let fillet: CGFloat = 10
-    static let width: CGFloat = 184
-    static let height: CGFloat = 2 * fillet + 12 + 96 + 8 + 24 + 6 + 2 + 12
+    static let icon: CGFloat = 28
+    static let width: CGFloat = 12 + icon + 8 + 150 + 12
+    static let height: CGFloat = 2 * fillet + 12 + 96 + 8 + 2 + 12
 
     let model: ShotModel
     let onCopy: () -> Void
@@ -232,33 +233,36 @@ struct ShotCard: View {
     let onHover: (Bool) -> Void
 
     var body: some View {
-        VStack(spacing: 8) {
-            if let image = model.image {
-                Image(nsImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(maxWidth: 160, maxHeight: 96)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .frame(width: 160, height: 96)
-                    .onDrag { NSItemProvider(contentsOf: model.file) ?? NSItemProvider(object: image) }
-                    .overlay(alignment: .topTrailing) { CloseButton(action: onDiscard).offset(x: 6, y: -6) }
+        HStack(alignment: .top, spacing: 8) {
+            VStack(spacing: 6) {
+                ShotButton(symbol: "doc.on.doc", help: "Copy", action: onCopy)
+                ShotButton(symbol: "square.and.arrow.down", help: "Save", action: onSave)
             }
-            ZStack {
-                if let status = model.status {
-                    Label(status, systemImage: status == "Could not save" ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                } else {
-                    HStack(spacing: 6) {
-                        ShotButton(title: "Copy", symbol: "doc.on.doc", action: onCopy)
-                        ShotButton(title: "Save", symbol: "square.and.arrow.down", action: onSave)
-                    }
-                    .transition(.opacity)
+            .disabled(model.status != nil)
+            VStack(spacing: 8) {
+                if let image = model.image {
+                    Image(nsImage: image)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(maxWidth: 150, maxHeight: 96)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .frame(width: 150, height: 96)
+                        .onDrag { NSItemProvider(contentsOf: model.file) ?? NSItemProvider(object: image) }
+                        .overlay {
+                            if let status = model.status {
+                                Label(status, systemImage: status == "Could not save" ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 10)
+                                    .frame(height: 26)
+                                    .background(.black.opacity(0.75), in: Capsule())
+                                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                            }
+                        }
+                        .overlay(alignment: .topTrailing) { CloseButton(action: onDiscard).offset(x: 6, y: -6) }
                 }
+                Countdown(countdown: model.countdown)
             }
-            .frame(height: 24)
-            .foregroundStyle(.white)
-            Countdown(countdown: model.countdown).padding(.top, 6)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 12 + Self.fillet)
@@ -296,11 +300,11 @@ private struct CloseButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark")
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(.white)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.white.opacity(hovering ? 1 : 0.85))
+                .shadow(color: .black.opacity(0.8), radius: 2)
                 .frame(width: 20, height: 20)
-                .background(Circle().fill(hovering ? Color(white: 0.35) : Color(white: 0.2)))
-                .overlay(Circle().stroke(.black, lineWidth: 2))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
@@ -309,22 +313,25 @@ private struct CloseButton: View {
     }
 }
 
+/// Icon button in the drawer's left column; the name shows as a tooltip.
 private struct ShotButton: View {
-    let title: String
     let symbol: String
+    let help: String
     let action: () -> Void
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
-            Label(title, systemImage: symbol)
-                .font(.system(size: 12, weight: .medium))
-                .frame(maxWidth: .infinity, minHeight: 24)
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.white)
-                .background(.white.opacity(hovering ? 0.22 : 0.12), in: Capsule())
+                .frame(width: ShotCard.icon, height: ShotCard.icon)
+                .background(Circle().fill(.white.opacity(hovering ? 0.22 : 0.1)))
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.15), value: hovering)
+        .help(help)
+        .accessibilityLabel(help)
     }
 }
