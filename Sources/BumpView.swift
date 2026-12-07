@@ -72,12 +72,12 @@ struct BumpView: View {
     static let bubbleRoom: CGFloat = 220
     static let minContentHeight: CGFloat = 120
     static let maxItems = 6
-    static let dotSize: CGFloat = 4
+    static let dash = CGSize(width: 12, height: 3)
 
     static func stripSize(count: Int, paged: Bool) -> CGSize {
         let n = CGFloat(count)
         var content = n * itemSize + (n - 1) * spacing
-        if paged { content += spacing + dotSize }
+        if paged { content += 2 * (spacing + dash.height) }
         return CGSize(width: stripWidth, height: max(content, minContentHeight) + 2 * (taper + 4))
     }
     static var panelSize: CGSize {
@@ -125,9 +125,10 @@ struct BumpView: View {
         .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
     }
 
-    /// Current card: its icons and, when there are several cards, page dots.
+    /// Current card: its icons, with faint dashes above/below when there is a card to scroll to.
     private var page: some View {
         VStack(spacing: Self.spacing) {
+            if state.cards.count > 1 { scrollDash(visible: state.card > 0) }
             ForEach(Array(state.items.enumerated()), id: \.element.id) { index, item in
                 icon(item)
                     .frame(width: Self.itemSize, height: Self.itemSize)
@@ -143,16 +144,15 @@ struct BumpView: View {
                     .accessibilityAddTraits(item.activeSymbol == nil ? [] : .isButton)
                     .modifier(Appear(delay: Double(index) * 0.035))
             }
-            if state.cards.count > 1 {
-                HStack(spacing: 4) {
-                    ForEach(state.cards.indices, id: \.self) { i in
-                        Circle()
-                            .fill(.white.opacity(i == state.card ? 1 : 0.3))
-                            .frame(width: Self.dotSize, height: Self.dotSize)
-                    }
-                }
-            }
+            if state.cards.count > 1 { scrollDash(visible: state.card < state.cards.count - 1) }
         }
+    }
+
+    private func scrollDash(visible: Bool) -> some View {
+        Capsule()
+            .fill(.white.opacity(visible ? 0.3 : 0))
+            .frame(width: Self.dash.width, height: Self.dash.height)
+            .accessibilityHidden(true)
     }
 
     /// Vertical level bar filled from the bottom, symbol underneath.
@@ -232,7 +232,6 @@ struct BumpView: View {
         let items = state.items
         if let index = items.firstIndex(where: { $0.id == hovered }) {
             let middle = CGFloat(items.count - 1) / 2
-            let paged: CGFloat = state.cards.count > 1 ? (Self.spacing + Self.dotSize) / 2 : 0
             Text(label(items[index]))
                 .font(.callout.monospacedDigit())
                 .fixedSize()
@@ -240,7 +239,7 @@ struct BumpView: View {
                 .padding(.vertical, 6)
                 .foregroundStyle(.white)
                 .background(.black, in: RoundedRectangle(cornerRadius: 14))
-                .offset(y: (CGFloat(index) - middle) * (Self.itemSize + Self.spacing) - paged)
+                .offset(y: (CGFloat(index) - middle) * (Self.itemSize + Self.spacing))
                 .transition(.scale(scale: 0.6, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
                 .id(items[index].id)
         }
