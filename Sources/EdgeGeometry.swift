@@ -14,6 +14,16 @@ func touchesEdge(_ point: CGPoint, edge: Edge, panel: CGRect, screen: CGRect) ->
     return atEdge && point.y >= panel.minY && point.y <= panel.maxY
 }
 
+/// Index of the item under `point` in a vertical stack of `count` items centred in `strip` (screen
+/// coordinates, y up). Half of each gap belongs to the neighbouring item, so there are no dead zones.
+func itemIndex(at point: CGPoint, strip: CGRect, count: Int, item: CGFloat, spacing: CGFloat) -> Int? {
+    guard count > 0, point.x >= strip.minX, point.x <= strip.maxX else { return nil }
+    let pitch = item + spacing
+    let contentTop = strip.midY + (CGFloat(count) * pitch - spacing) / 2
+    let index = Int(floor((contentTop - point.y + spacing / 2) / pitch))
+    return (0..<count).contains(index) ? index : nil
+}
+
 /// Card after a scroll of `delta` (scrollingDeltaY; negative = content moves up = next card), clamped to the ends.
 func nextCard(_ current: Int, count: Int, delta: CGFloat) -> Int {
     min(max(current + (delta < 0 ? 1 : -1), 0), count - 1)

@@ -17,6 +17,7 @@ struct HUD: Equatable {
     var low: Set<String> = []   // ring items drawn in red
     var alert = false           // red pulsing glow around the strip
     var event: BumpEvent?       // short announcement, e.g. a device that just connected
+    var hovered: String?        // item under the cursor, set by EdgeController from mouse moves
 
     var items: [BumpItem] { cards[min(card, cards.count - 1)] }
 }
@@ -25,6 +26,7 @@ struct BumpEvent {
     let id = UUID()
     var item: BumpItem
     var text: String
+    var leaving = false   // disconnect: dimmed icon spinning the other way
 }
 
 struct BumpItem: Identifiable {
@@ -96,7 +98,6 @@ struct BumpView: View {
     let edge: Edge
     let state: BumpState
     var onTap: (String) -> Void = { _ in }
-    @State private var hovered: String?
 
     private var alignment: Alignment { edge == .left ? .leading : .trailing }
     private var outward: HorizontalEdge { edge == .left ? .leading : .trailing }
@@ -108,8 +109,6 @@ struct BumpView: View {
             if edge == .left { bubble }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
-        .onChange(of: state.expanded) { if !state.expanded { hovered = nil } }
-        .onChange(of: state.card) { hovered = nil }
     }
 
     private var strip: some View {
@@ -125,7 +124,8 @@ struct BumpView: View {
             } else if let event = state.event {
                 icon(event.item)
                     .frame(width: Self.itemSize, height: Self.itemSize)
-                    .modifier(Spin())
+                    .opacity(event.leaving ? 0.5 : 1)
+                    .modifier(Spin(turn: event.leaving ? -360 : 360))
                     .id(event.id)
                     .transition(.opacity.combined(with: .scale(scale: 0.5)))
             }
@@ -150,12 +150,7 @@ struct BumpView: View {
                 icon(item)
                     .frame(width: Self.itemSize, height: Self.itemSize)
                     .contentShape(Rectangle())
-                    .scaleEffect(hovered == item.id ? 1.12 : 1)
-                    .onHover { inside in
-                        withAnimation(.spring(duration: 0.25, bounce: 0.3)) {
-                            if inside { hovered = item.id } else if hovered == item.id { hovered = nil }
-                        }
-                    }
+                    .scaleEffect(state.hovered == item.id ? 1.12 : 1)
                     .onTapGesture { onTap(item.id) }
                     .accessibilityLabel(label(item))
                     .accessibilityAddTraits(item.activeSymbol == nil ? [] : .isButton)
@@ -252,7 +247,7 @@ struct BumpView: View {
         let items = state.items
         if !state.expanded, let event = state.event {
             bubbleText(event.text).id(event.id)
-        } else if let index = items.firstIndex(where: { $0.id == hovered }) {
+        } else if let index = items.firstIndex(where: { $0.id == state.hovered }) {
             let middle = CGFloat(items.count - 1) / 2
             bubbleText(label(items[index]))
                 .offset(y: (CGFloat(index) - middle) * (Self.itemSize + Self.spacing))
@@ -274,12 +269,13 @@ struct BumpView: View {
 
 /// One full turn around the icon's vertical axis when it appears.
 private struct Spin: ViewModifier {
+    let turn: Double
     @State private var angle = 0.0
 
     func body(content: Content) -> some View {
         content
             .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
-            .onAppear { withAnimation(.spring(duration: 1.1, bounce: 0.15).delay(0.15)) { angle = 360 } }
+            .onAppear { withAnimation(.spring(duration: 1.1, bounce: 0.15).delay(0.15)) { angle = turn } }
     }
 }
 

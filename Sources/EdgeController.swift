@@ -49,13 +49,24 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         } else if state.expanded, !strip.insetBy(dx: -12, dy: -12).contains(point) {
             setExpanded(false)
         }
+        updateHover(point, strip: strip)
+    }
+
+    /// Hover from our own mouse tracking: SwiftUI onHover in this non-activating panel fired late or not at all.
+    private func updateHover(_ point: CGPoint, strip: CGRect) {
+        let index = state.expanded
+            ? itemIndex(at: point, strip: strip, count: state.items.count, item: BumpView.itemSize, spacing: BumpView.spacing)
+            : nil
+        let id = index.map { state.items[$0].id }
+        guard id != state.hovered else { return }
+        withAnimation(.spring(duration: 0.25, bounce: 0.3)) { state.hovered = id }
     }
 
     private func setExpanded(_ expanded: Bool) {
         panel.ignoresMouseEvents = !expanded
         withAnimation(BumpView.spring) {
             state.expanded = expanded
-            if expanded { state.hud = nil; state.event = nil } else { state.card = 0 }
+            if expanded { state.hud = nil; state.event = nil } else { state.card = 0; state.hovered = nil }
         }
         if expanded { refreshToggles() }
     }
@@ -87,6 +98,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             state.cardStep = next > state.card ? 1 : -1
             state.card = next
         }
+        updateHover(point, strip: stripFrame(screen))
     }
 
     /// Right strip: agent usage; an agent near a limit gets a red ring and the strip the red alert wave.
@@ -97,6 +109,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private var knownDevices: Set<String>?   // connection keys; nil until the first read, so startup announces nothing
+    private var lastBatteries: [DeviceBattery] = []
 
     /// Second card of the left strip: one ring per device battery. Also raises the low-battery glow
     /// and announces devices that appeared since the last read.
@@ -107,10 +120,14 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         // A reconnect gets a new power source id, so it is announced even if no read saw the device gone.
         let key = { (b: DeviceBattery) in "\(b.name)#\(b.connection ?? "")" }
         if let known = knownDevices, let added = batteries.first(where: { !known.contains(key($0)) && $0.name != "Mac" }) {
-            log.notice("announce \(added.name, privacy: .public)")
+            log.notice("announce connected \(added.name, privacy: .public)")
             showEvent(BumpEvent(item: BumpItem(id: added.name, symbol: added.symbol, ring: true), text: "\(added.name) connected"))
+        } else if knownDevices != nil, let gone = lastBatteries.first(where: { old in !batteries.contains { $0.name == old.name } }) {
+            log.notice("announce disconnected \(gone.name, privacy: .public)")
+            showEvent(BumpEvent(item: BumpItem(id: gone.name, symbol: gone.symbol, ring: true), text: "\(gone.name) disconnected", leaving: true))
         }
         knownDevices = Set(batteries.map(key))
+        lastBatteries = batteries
         for b in batteries { state.usage[b.name] = [UsageWindow(label: b.charging ? "Charging" : "", percent: b.percent, resetsAt: nil)] }
         let cards = items.isEmpty ? [BumpItem.controls] : [BumpItem.controls, Array(items)]
         guard cards.map({ $0.map(\.id) }) != state.cards.map({ $0.map(\.id) }) else { return }

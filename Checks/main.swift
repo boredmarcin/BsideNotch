@@ -118,3 +118,13 @@ print("Connection keys OK")
 assert(nearLimit([UsageWindow(label: "5h", percent: 40, resetsAt: nil), UsageWindow(label: "Week", percent: 90, resetsAt: nil)]))
 assert(!nearLimit([UsageWindow(label: "5h", percent: 89.9, resetsAt: nil)]))
 print("Agent limit OK")
+
+// itemIndex: 3 items of 28 with 10 gaps centred in a strip whose midY is 500 -> content 104 tall, top at 552
+let strip = CGRect(x: 0, y: 300, width: 38, height: 400)
+assert(itemIndex(at: CGPoint(x: 5, y: 552), strip: strip, count: 3, item: 28, spacing: 10) == 0)
+assert(itemIndex(at: CGPoint(x: 5, y: 520), strip: strip, count: 3, item: 28, spacing: 10) == 0) // in the gap, upper half
+assert(itemIndex(at: CGPoint(x: 5, y: 500), strip: strip, count: 3, item: 28, spacing: 10) == 1) // middle item
+assert(itemIndex(at: CGPoint(x: 5, y: 449), strip: strip, count: 3, item: 28, spacing: 10) == 2)
+assert(itemIndex(at: CGPoint(x: 5, y: 600), strip: strip, count: 3, item: 28, spacing: 10) == nil)
+assert(itemIndex(at: CGPoint(x: 60, y: 500), strip: strip, count: 3, item: 28, spacing: 10) == nil)
+print("Hover index OK")
