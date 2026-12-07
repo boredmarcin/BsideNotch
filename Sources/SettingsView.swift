@@ -245,7 +245,7 @@ private struct ActivitySection: View {
         } header: {
             Text("Live status")
         } footer: {
-            Text("Blue strip: an agent waits for your decision (Claude Code only). Green waves: an agent finished. Connecting adds small hooks to ~/.claude/settings.json that write events to a file on this Mac; nothing leaves it.")
+            Text("Blue strip: an agent waits for your decision (Claude Code only). Green waves: an agent finished. Red waves: it stopped on an error. Connecting adds small hooks to ~/.claude/settings.json that write events to a file on this Mac; nothing leaves it.")
                 .foregroundStyle(.secondary)
         }
     }

@@ -188,7 +188,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         withAnimation(.easeInOut(duration: 0.6)) { state.waiting = on }
     }
 
-    /// Right strip: an agent finished - green waves from the middle, then a green hairline for 15 s.
+    /// Right strip: an agent finished (green) or failed (red) - waves from the middle, then a coloured hairline for 15 s.
     func flash(_ color: Color) {
         guard enabled else { return }
         state.flash = StripGlowStyle(color: color, start: Date(), waves: 3, base: 1)

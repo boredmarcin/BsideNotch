@@ -60,8 +60,11 @@ struct BsideNotchApp: App {
         usage?.start()
         activity = AgentActivityMonitor { waiting, signal in
             agents?.setWaiting(waiting)
-            // shortcut: a failed turn shows the same green as a finished one, as asked; easy to give it its own colour.
-            if signal != nil { agents?.flash(.green) }
+            switch signal {
+            case .done: agents?.flash(.green)
+            case .failed: agents?.flash(.red)
+            case nil: break
+            }
         }
         activity?.start()
         readBatteries()
