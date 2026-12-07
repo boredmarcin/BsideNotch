@@ -5,13 +5,21 @@ enum AgentSignal: Equatable { case done, failed }
 /// Which agent sessions wait for a decision; events come from Claude Code hooks and Codex session logs.
 struct ActivityTracker {
     private(set) var waiting: Set<String> = []   // "agent#session"
+    private(set) var sessions: [String: (project: String, seen: Date)] = [:]   // "agent#session"
+    static let idle: TimeInterval = 30 * 60   // a session with no events for this long no longer counts
 
     var isWaiting: Bool { !waiting.isEmpty }
     var waitingAgents: Set<String> { Set(waiting.compactMap { $0.split(separator: "#").first.map(String.init) }) }
 
     /// Applies one event; returns a signal when a turn ended.
-    mutating func apply(agent: String, session: String, event: String, detail: String? = nil) -> AgentSignal? {
+    mutating func apply(agent: String, session: String, event: String, detail: String? = nil, cwd: String? = nil, now: Date = Date()) -> AgentSignal? {
         let key = "\(agent)#\(session)"
+        if event == "SessionEnd" {
+            sessions[key] = nil
+        } else {
+            let project = cwd.map { URL(fileURLWithPath: $0).lastPathComponent } ?? sessions[key]?.project ?? "?"
+            sessions[key] = (project, now)
+        }
         switch event {
         case "PermissionRequest":
             waiting.insert(key)
@@ -32,11 +40,29 @@ struct ActivityTracker {
     }
 }
 
+extension ActivityTracker {
+    /// Live sessions of one agent as bubble text, e.g. "2 sessions: bsidenotch, vault (asks)"; nil when there are none.
+    func sessionText(agent: String, now: Date = Date()) -> String? {
+        let live = sessions.filter { $0.key.hasPrefix("\(agent)#") && now.timeIntervalSince($0.value.seen) < Self.idle }
+            .sorted { $0.value.project < $1.value.project }
+            .map { $0.value.project + (waiting.contains($0.key) ? " (asks)" : "") }
+        guard !live.isEmpty else { return nil }
+        return (live.count == 1 ? "Session: " : "\(live.count) sessions: ") + live.joined(separator: ", ")
+    }
+}
+
 /// One line appended by a Claude Code hook: the hook's JSON input.
-func claudeHookEvent(line: Data) -> (event: String, session: String, detail: String?)? {
+func claudeHookEvent(line: Data) -> (event: String, session: String, detail: String?, cwd: String?)? {
     guard let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
           let event = obj["hook_event_name"] as? String else { return nil }
-    return (event, obj["session_id"] as? String ?? "", obj["notification_type"] as? String)
+    return (event, obj["session_id"] as? String ?? "", obj["notification_type"] as? String, obj["cwd"] as? String)
+}
+
+/// Working folder from a Codex session log's session_meta / turn_context line.
+func codexCwd(line: Data) -> String? {
+    guard let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+          ["session_meta", "turn_context"].contains(obj["type"] as? String) else { return nil }
+    return (obj["payload"] as? [String: Any])?["cwd"] as? String
 }
 
 /// Codex session log line with a turn start / end; other lines are nil.

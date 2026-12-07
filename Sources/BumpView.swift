@@ -22,6 +22,7 @@ struct HUD: Equatable {
     var approach: CGFloat = 0   // 0...1 as the cursor nears the collapsed strip
     var waiting = false         // an agent waits for a decision: blue glow
     var flash: StripGlowStyle?  // one-off signal, e.g. an agent finished: green waves, then a green hairline
+    var agentSessions: [String: String] = [:]   // agent -> "2 sessions: a, b" for the bubble
     var agentStatus: [String: AgentStatus] = [:]   // outline around an agent's logo on the open strip
     var drawer: [BumpItem] = []      // side drawer next to its owner icon (empty = closed)
     var drawerOwner: String?          // icon the drawer grows from (audio output, tray)
@@ -332,8 +333,9 @@ struct BumpView: View {
         }
         if item.ring {
             let title = state.agentStatus[item.id].map { "\(item.id) · \($0.text)" } ?? item.id
-            guard let windows = state.usage[item.id] else { return "\(title)\nNo data" }
-            return ([title] + windows.map { w in
+            let head = [title] + [state.agentSessions[item.id]].compactMap { $0 }
+            guard let windows = state.usage[item.id] else { return (head + ["No data"]).joined(separator: "\n") }
+            return (head + windows.map { w in
                 let pct = "\(Int(w.percent.rounded()))%"
                 guard !w.label.isEmpty else { return pct }
                 return "\(w.label)  \(pct)" + (w.resetsAt.map { " · resets \(resetText($0))" } ?? "")

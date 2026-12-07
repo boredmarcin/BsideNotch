@@ -74,8 +74,8 @@ struct BsideNotchApp: App {
             agents?.setUsage(agent, windows)
         }
         usage?.start()
-        activity = AgentActivityMonitor { waiting, signal in
-            agents?.setActivity(waiting: waiting, signal: signal)
+        activity = AgentActivityMonitor { waiting, signal, sessions in
+            agents?.setActivity(waiting: waiting, signal: signal, sessions: sessions)
         }
         activity?.start()
         calendar = CalendarMonitor { summary in agents?.setCalendar(summary) }

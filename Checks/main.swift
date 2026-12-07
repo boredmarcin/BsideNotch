@@ -298,3 +298,20 @@ def = moveModule(def, "pomodoro", toPage: 3)   // past the last page = new page
 assert(layoutPages(def) == [["privacy", "output", "music", "silent", "awake"], ["batteries"], ["pomodoro"]])
 assert(parseLayout(layoutText(def), defaults: Layouts.left) == def)
 print("Layout OK")
+
+// Agent sessions in the bubble
+var st = ActivityTracker()
+let s0 = Date(timeIntervalSince1970: 1_000_000)
+_ = st.apply(agent: "Claude Code", session: "a", event: "UserPromptSubmit", cwd: "/Users/x/vault", now: s0)
+_ = st.apply(agent: "Claude Code", session: "b", event: "PermissionRequest", cwd: "/Users/x/⚡ Developing/bsidenotch", now: s0)
+_ = st.apply(agent: "Codex", session: "c", event: "context", cwd: "/tmp/proj", now: s0)
+assert(st.sessionText(agent: "Claude Code", now: s0) == "2 sessions: bsidenotch (asks), vault")
+assert(st.sessionText(agent: "Codex", now: s0) == "Session: proj")
+_ = st.apply(agent: "Claude Code", session: "a", event: "Stop", now: s0)   // no cwd keeps the project
+assert(st.sessionText(agent: "Claude Code", now: s0) == "2 sessions: bsidenotch (asks), vault")
+_ = st.apply(agent: "Claude Code", session: "b", event: "SessionEnd", now: s0)
+assert(st.sessionText(agent: "Claude Code", now: s0) == "Session: vault")
+assert(st.sessionText(agent: "Claude Code", now: s0.addingTimeInterval(ActivityTracker.idle + 1)) == nil)
+assert(codexCwd(line: Data(#"{"type":"turn_context","payload":{"cwd":"/a/b"}}"#.utf8)) == "/a/b")
+assert(claudeHookEvent(line: Data(#"{"hook_event_name":"Stop","session_id":"s","cwd":"/a/c"}"#.utf8))?.cwd == "/a/c")
+print("Agent sessions OK")

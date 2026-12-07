@@ -351,8 +351,9 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     /// Right strip: blue glow while an agent waits; green / red waves when one finishes / fails.
     /// The open strip marks which agent it was with a coloured outline around its logo.
-    func setActivity(waiting: Set<String>, signal: AgentActivityMonitor.Signal?) {
+    func setActivity(waiting: Set<String>, signal: AgentActivityMonitor.Signal?, sessions: [String: String]) {
         waitingAgents = waiting
+        state.agentSessions = sessions
         if let signal { mark(signal.agent, signal.signal == .done ? .done : .failed) }
         publishStatus()
     }

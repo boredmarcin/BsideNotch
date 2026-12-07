@@ -8,7 +8,9 @@ import Foundation
     nonisolated static let hookCommand = #"{ cat; echo; } >> "$HOME/Library/Application Support/BsideNotch/claude-events.jsonl" 2>/dev/null || true"#
 
     typealias Signal = (agent: String, signal: AgentSignal)
-    private let onChange: (_ waitingAgents: Set<String>, _ signal: Signal?) -> Void
+    static let agents = ["Claude Code", "Codex"]
+    private let onChange: (_ waitingAgents: Set<String>, _ signal: Signal?, _ sessions: [String: String]) -> Void
+    private var lastSessions: [String: String] = [:]
     private var tracker = ActivityTracker()
     private var timer: Timer?
     private var tick = 0
@@ -16,7 +18,7 @@ import Foundation
     private var codexOffsets: [String: UInt64] = [:]
     private let started = Date()
 
-    init(onChange: @escaping (Set<String>, Signal?) -> Void) { self.onChange = onChange }
+    init(onChange: @escaping (Set<String>, Signal?, [String: String]) -> Void) { self.onChange = onChange }
 
     func start() {
         // Events from before this launch say nothing about now.
@@ -31,7 +33,7 @@ import Foundation
         let wasWaiting = tracker.waitingAgents
         for line in Self.newLines(Self.eventsURL, offset: &claudeOffset) {
             guard let e = claudeHookEvent(line: line) else { continue }
-            if let s = tracker.apply(agent: "Claude Code", session: e.session, event: e.event, detail: e.detail) { signal = ("Claude Code", s) }
+            if let s = tracker.apply(agent: "Claude Code", session: e.session, event: e.event, detail: e.detail, cwd: e.cwd) { signal = ("Claude Code", s) }
         }
         // shortcut: the events file is never trimmed while the app runs; it restarts empty on every launch.
         tick += 1
@@ -45,13 +47,19 @@ import Foundation
                 }
                 var offset = codexOffsets[key]!
                 for line in Self.newLines(file, offset: &offset) {
+                    if let cwd = codexCwd(line: line) { _ = tracker.apply(agent: "Codex", session: key, event: "context", cwd: cwd) }
                     guard let event = codexActivityEvent(line: line) else { continue }
                     if let s = tracker.apply(agent: "Codex", session: key, event: event) { signal = ("Codex", s) }
                 }
                 codexOffsets[key] = offset
             }
         }
-        if signal != nil || tracker.waitingAgents != wasWaiting { onChange(tracker.waitingAgents, signal) }
+        var sessions: [String: String] = [:]
+        for agent in Self.agents { sessions[agent] = tracker.sessionText(agent: agent) }
+        if signal != nil || tracker.waitingAgents != wasWaiting || sessions != lastSessions {
+            lastSessions = sessions
+            onChange(tracker.waitingAgents, signal, sessions)
+        }
     }
 
     /// Today's and yesterday's Codex session logs written in the last 15 minutes.
