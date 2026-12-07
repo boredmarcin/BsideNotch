@@ -161,6 +161,12 @@ struct BumpView: View {
             if edge == .left { drawer; bubble }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+        // One glow around the whole outline (strip + bubble + drawer), behind all of it: no seams, no glow inside a piece.
+        .backgroundPreferenceValue(Silhouette.self) { pieces in
+            if let glow = state.glow {
+                GeometryReader { proxy in OutlineGlow(edge: edge, style: glow, pieces: pieces.map { ($0.strip, proxy[$0.bounds].offsetBy(dx: 0, dy: $0.dy)) }) }
+            }
+        }
     }
 
     private var strip: some View {
@@ -194,7 +200,7 @@ struct BumpView: View {
         .foregroundStyle(.white)
         .background(.black, in: SideNotchShape(edge: edge, taper: Self.taper))
         .overlay { if let glow = state.glow, !open { StripGlow(edge: edge, core: true, style: glow) } }
-        .background { if let glow = state.glow { StripGlow(edge: edge, core: false, style: glow) } }
+        .anchorPreference(key: Silhouette.self, value: .bounds) { [SilhouettePiece(strip: true, bounds: $0)] }
         .background(alignment: alignment) { if state.greeting { LaunchGlow(edge: edge) } }
         .animation(.easeInOut(duration: 0.6), value: state.glow)
         .overlay { if let event = state.event { EventBlink(edge: edge, color: event.leaving ? .red : .green).id(event.id) } }
@@ -236,7 +242,7 @@ struct BumpView: View {
                 .padding(Self.drawerPad)
                 .padding(.vertical, Self.fillet)
                 .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
-                .background { if let glow = state.glow { DrawerGlow(edge: edge, style: glow) } }
+                .anchorPreference(key: Silhouette.self, value: .bounds) { [SilhouettePiece(strip: false, bounds: $0)] }
                 .transition(.scale(scale: 0.2, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
         } else if state.expanded, !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) {
             let middle = CGFloat(state.items.count - 1) / 2
@@ -271,12 +277,12 @@ struct BumpView: View {
             .padding(.vertical, Self.drawerPad + Self.fillet)
             .foregroundStyle(.white)
             .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
-            .background { if let glow = state.glow { DrawerGlow(edge: edge, style: glow) } }
             // Overlaps the strip a little: while the drawer resizes, the join never shows a hairline gap.
             .background(alignment: edge == .left ? .leading : .trailing) {
                 Rectangle().fill(.black).frame(width: 8).padding(.vertical, Self.fillet).offset(x: edge == .left ? -4 : 4)
             }
             .offset(y: shift)
+            .anchorPreference(key: Silhouette.self, value: .bounds) { [SilhouettePiece(strip: false, bounds: $0, dy: shift)] }
             .transition(.scale(scale: 0.2, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
         }
     }
@@ -427,8 +433,11 @@ private struct StraightSide<Content: View>: View {
     var body: some View {
         content
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-            .offset(y: -drawerShift(-wanted, half: height / 2, straight: straight))
+            .offset(y: shift)
+            .anchorPreference(key: Silhouette.self, value: .bounds) { [SilhouettePiece(strip: false, bounds: $0, dy: shift)] }
     }
+
+    private var shift: CGFloat { -drawerShift(-wanted, half: height / 2, straight: straight) }
 }
 
 /// One full turn around the icon's vertical axis when it appears.
@@ -517,7 +526,7 @@ private struct StripGlow: View {
                 if core { shape.fill(style.color).opacity(waving ? 0.35 : style.base) }
                 if waving {
                     shape.fill(style.color)
-                        .mask { wave(spread) }
+                        .mask { Self.band(spread) }
                         .opacity(fade)
                 }
             }
@@ -538,7 +547,7 @@ private struct StripGlow: View {
     }
 
     /// Vertical band centred on the strip, `spread` = 0...1 of its height, with soft ends.
-    private func wave(_ spread: Double) -> LinearGradient {
+    static func band(_ spread: Double) -> LinearGradient {
         let lo = 0.5 - spread / 2, hi = 0.5 + spread / 2, soft = 0.12
         return LinearGradient(stops: [
             .init(color: .clear, location: max(0, lo - soft)), .init(color: .white, location: lo),
@@ -547,27 +556,58 @@ private struct StripGlow: View {
     }
 }
 
-/// The strip's wave carried on into an open drawer: the same colour and beat, running from the strip outwards.
-private struct DrawerGlow: View {
+/// Frames of everything the black outline is made of, collected so the glow can be drawn once around all of it.
+struct SilhouettePiece {
+    let strip: Bool          // the strip itself (S-curved ends) or a piece grown out of it (fillets where it joins)
+    let bounds: Anchor<CGRect>
+    var dy: CGFloat = 0      // `.offset` moves the drawing but not the layout the anchor reports
+}
+
+struct Silhouette: PreferenceKey {
+    static let defaultValue: [SilhouettePiece] = []
+    static func reduce(value: inout [SilhouettePiece], nextValue: () -> [SilhouettePiece]) { value += nextValue() }
+}
+
+/// The alert wave as one blurred layer around the whole outline: up and down the strip from its middle,
+/// and out along each bubble or drawer from the strip.
+private struct OutlineGlow: View {
     let edge: Edge
     let style: StripGlowStyle
+    let pieces: [(strip: Bool, frame: CGRect)]
 
     var body: some View {
         TimelineView(.animation) { context in
             let (waving, spread, fade) = StripGlow.wave(style, at: context.date)
             if waving {
-                DrawerShape(edge: edge, fillet: BumpView.fillet)
-                    .fill(style.color)
-                    .mask {
-                        LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: spread),
-                                               .init(color: .clear, location: min(1, spread + 0.2))],
-                                       startPoint: edge == .left ? .leading : .trailing, endPoint: edge == .left ? .trailing : .leading)
+                ZStack(alignment: .topLeading) {
+                    ForEach(pieces.indices, id: \.self) { i in
+                        let piece = pieces[i]
+                        glowShape(strip: piece.strip, spread: spread)
+                            .frame(width: piece.frame.width, height: piece.frame.height)
+                            .offset(x: piece.frame.minX, y: piece.frame.minY)
                     }
-                    .opacity(fade)
-                    .blur(radius: 7)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .compositingGroup()   // overlapping pieces do not add up
+                .opacity(fade)
+                .blur(radius: 7)
             }
         }
         .allowsHitTesting(false)
+    }
+
+    @ViewBuilder private func glowShape(strip: Bool, spread: Double) -> some View {
+        if strip {
+            SideNotchShape(edge: edge, taper: BumpView.taper).fill(style.color)
+                .mask { StripGlow.band(spread) }
+        } else {
+            DrawerShape(edge: edge, fillet: BumpView.fillet).fill(style.color)
+                .mask {
+                    LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: spread),
+                                           .init(color: .clear, location: min(1, spread + 0.2))],
+                                   startPoint: edge == .left ? .leading : .trailing, endPoint: edge == .left ? .trailing : .leading)
+                }
+        }
     }
 }
 
