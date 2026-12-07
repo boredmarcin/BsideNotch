@@ -1,5 +1,13 @@
 import Foundation
 
+/// Claude Code CLI in its usual install locations.
+/// shortcut: fixed install locations only (GUI apps have no shell PATH); add a setting if users report misses.
+nonisolated func claudeCLIPath() -> String? {
+    let home = FileManager.default.homeDirectoryForCurrentUser.path
+    let candidates = ["\(home)/.local/bin/claude", "\(home)/.claude/local/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
+    return candidates.first(where: FileManager.default.isExecutableFile)
+}
+
 /// Polls agent usage: Codex from its local session logs, Claude Code through its own CLI.
 @MainActor final class UsageMonitor {
     private let onUpdate: (_ agent: String, _ windows: [UsageWindow]) -> Void
@@ -65,10 +73,7 @@ import Foundation
     /// Asks Claude Code itself (the data behind `/usage`) over its stream-json control protocol.
     /// No prompt is sent, no tools, MCP servers or hooks run; sign-in and token refresh stay with Claude Code.
     @concurrent nonisolated private static func fetchClaude() async -> [UsageWindow]? {
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        // shortcut: fixed install locations only (GUI apps have no shell PATH); add a setting if users report misses.
-        let candidates = ["\(home)/.local/bin/claude", "\(home)/.claude/local/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
-        guard let path = candidates.first(where: FileManager.default.isExecutableFile) else { return nil }
+        guard let path = claudeCLIPath() else { return nil }
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: path)

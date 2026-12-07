@@ -14,7 +14,9 @@ final class BluetoothWatcher: NSObject, @unchecked Sendable {
         super.init()
     }
 
+    /// The first call asks macOS for Bluetooth access.
     func start() {
+        guard connectNotification == nil else { return }
         connectNotification = IOBluetoothDevice.register(forConnectNotifications: self, selector: #selector(connected(_:device:)))
     }
 

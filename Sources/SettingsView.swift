@@ -1,4 +1,5 @@
 import Charts
+import CoreBluetooth
 import ServiceManagement
 import SwiftUI
 
@@ -33,9 +34,10 @@ private enum Pane: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @State private var pane: Pane? = .agents
+    @State private var columns = NavigationSplitViewVisibility.all
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List(selection: $pane) {
                 ForEach(Pane.allCases) { pane in
                     Label { Text(pane.rawValue) } icon: { PaneIcon(symbol: pane.symbol, tint: pane.tint) }
@@ -44,6 +46,7 @@ struct SettingsView: View {
             }
             .safeAreaInset(edge: .top) { SidebarHeader() }
             .navigationSplitViewColumnWidth(210)
+            .toolbar(removing: .sidebarToggle)
         } detail: {
             Group {
                 switch pane ?? .agents {
@@ -59,6 +62,7 @@ struct SettingsView: View {
             .navigationTitle((pane ?? .agents).rawValue)
             .animation(.spring(duration: 0.35), value: pane)
         }
+        .onChange(of: columns) { columns = .all }   // the sidebar always stays
         .frame(minWidth: 760, minHeight: 540)
     }
 }
@@ -421,6 +425,7 @@ private struct LeftEdgePane: View {
     @AppStorage(Prefs.batteryCard) private var batteryCard = true
     @AppStorage(Prefs.hiddenDevices) private var hiddenDevices = ""
     @State private var trusted = AXIsProcessTrusted()
+    @State private var bluetooth = CBManager.authorization
     private var model: AppModel { .shared }
 
     var body: some View {
@@ -441,8 +446,22 @@ private struct LeftEdgePane: View {
             } footer: {
                 Text("Reading the volume and brightness keys needs Accessibility access.").foregroundStyle(.secondary)
             }
-            Section("Cards") {
+            Section {
                 Toggle("Device batteries card", isOn: $batteryCard)
+                LabeledContent("Bluetooth access") {
+                    switch bluetooth {
+                    case .allowedAlways: Label("Granted", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    case .notDetermined: Button("Allow…") { NotificationCenter.default.post(name: .requestBluetooth, object: nil) }
+                    default:
+                        Button("Open Privacy Settings…") {
+                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth")!)
+                        }
+                    }
+                }
+            } header: {
+                Text("Batteries")
+            } footer: {
+                Text("Bluetooth access makes connect and disconnect notices instant.").foregroundStyle(.secondary)
             }
             Section("Devices") {
                 if model.batteries.isEmpty {
@@ -465,6 +484,7 @@ private struct LeftEdgePane: View {
         .task {
             while !Task.isCancelled {
                 trusted = AXIsProcessTrusted()
+                bluetooth = CBManager.authorization
                 try? await Task.sleep(for: .seconds(2))
             }
         }
@@ -504,6 +524,11 @@ private struct GeneralPane: View {
                         }
                     }
                 if let loginError { Text(loginError).font(.caption).foregroundStyle(.red) }
+            }
+            Section {
+                LabeledContent("Welcome guide") {
+                    Button("Show Again…") { NotificationCenter.default.post(name: .showOnboarding, object: nil) }
+                }
             }
             Section("Edges") {
                 Toggle("Left edge - volume, brightness, batteries", isOn: $leftEnabled)

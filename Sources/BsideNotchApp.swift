@@ -1,4 +1,5 @@
 import AppKit
+import CoreBluetooth
 import IOKit.ps
 import notify
 import SwiftUI
@@ -60,7 +61,15 @@ struct BsideNotchApp: App {
             self?.edges.first { $0.edge == .left }?.announceDevice(name: name, symbol: symbol, connected: connected)
             self?.readBatteries() // pick up the battery level as soon as macOS has it
         }
-        bluetooth?.start()
+        // Bluetooth access is asked for in the welcome guide, not on launch.
+        if CBManager.authorization == .allowedAlways { bluetooth?.start() }
+        NotificationCenter.default.addObserver(forName: .requestBluetooth, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.bluetooth?.start() }
+        }
+        NotificationCenter.default.addObserver(forName: .showOnboarding, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { Onboarding.show() }
+        }
+        if !UserDefaults.standard.bool(forKey: Onboarding.doneKey) { Onboarding.show() }
         // Power source changes (accessory attached, level changed) trigger an immediate read; the timer is a fallback.
         for name in [kIOPSNotifyAttach, kIOPSNotifyAnyPowerSource] {
             var token: Int32 = 0
@@ -96,11 +105,11 @@ struct BsideNotchApp: App {
         readBatteries()
     }
 
-    /// Asks for Accessibility once, then retries until granted; without it keys keep the system HUD.
+    /// Starts once Accessibility is granted (asked for in the welcome guide), retrying until then;
+    /// without it the keys keep the system HUD.
     private func startKeyTap() {
         let tap = MediaKeyTap { [weak self] key, down, fine in self?.handleKey(key, down: down, fine: fine) ?? false }
         keyTap = tap
-        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         if tap.start() { return }
         tapRetry = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
