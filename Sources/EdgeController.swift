@@ -192,8 +192,8 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             ? itemIndex(at: point, strip: strip, count: state.items.count, item: BumpView.itemSize, spacing: BumpView.spacing)
             : nil
         var id = index.map { state.items[$0].id }
-        // The mirror is taller than its row: on the way to it the pointer crosses other rows, which must not close it.
-        if state.drawerOwner == BumpItem.mirror, state.expanded, strip.insetBy(dx: -2, dy: 0).contains(point) { id = BumpItem.mirror }
+        // The mirror stays open in the gaps between icons; on another icon it gives way to that icon's label.
+        if id == nil, state.drawerOwner == BumpItem.mirror, state.expanded, strip.insetBy(dx: -2, dy: 0).contains(point) { id = BumpItem.mirror }
         var inDrawer: String?
         if let drawer = drawerFrame(strip), drawer.insetBy(dx: 0, dy: -4).contains(point) {
             id = state.drawerOwner   // the drawer stays open while the pointer is in it

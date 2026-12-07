@@ -145,8 +145,6 @@ struct BumpView: View {
 
     static let spring = Animation.spring(duration: 0.35, bounce: 0.2)
     static let slide = Animation.spring(duration: 0.32, bounce: 0.12)
-    /// Fades in with the outline; leaves at once, so nothing is left outside an outline that has already moved on.
-    static let content = AnyTransition.asymmetric(insertion: .opacity, removal: .identity)
 
     let edge: Edge
     let state: BumpState
@@ -157,21 +155,52 @@ struct BumpView: View {
     @State private var shown = NotchExt(mid: 0, height: 0, length: 0)   // drawn extension, animated towards `ext`
     @State private var target: NotchExt?
     @State private var bubbleSize = CGSize.zero
+    @State private var lastLabel = ""
+    @State private var lastDrawer: [BumpItem] = []
+    @State private var lastKind = Grown.bubble
 
     private var alignment: Alignment { edge == .left ? .leading : .trailing }
     private var outward: HorizontalEdge { edge == .left ? .leading : .trailing }
 
     var body: some View {
         HStack(spacing: 0) {
-            if edge == .right { bubble; drawer }
+            if edge == .right { grown }
             strip
-            if edge == .left { drawer; bubble }
+            if edge == .left { grown }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
         // The strip and whatever grows out of it are one black outline; the alert glow follows that same outline.
         .background { outline.fill(.black) }
         .background { if let glow = state.glow { OutlineGlow(style: glow, outline: outline) } }
         .onChange(of: ext) { old, new in grow(from: old, to: new) }
+    }
+
+    private enum Grown { case bubble, drawer, mirror }
+
+    private var hoveredLabel: String? {
+        // An open drawer speaks for itself: the item under the cursor lights up, no label.
+        state.drawerOwner == nil ? state.items.first { $0.id == state.hovered }.map(label) : nil
+    }
+    private var drawerOpen: Bool {
+        state.expanded && !state.drawer.isEmpty && state.items.contains { $0.id == state.drawerOwner }
+    }
+    private var live: Grown? {
+        if state.expanded, state.drawerOwner == BumpItem.mirror { return .mirror }
+        if drawerOpen { return .drawer }
+        return hoveredLabel == nil ? nil : .bubble
+    }
+
+    /// Bubble and drawer content, both kept in place and cut to the outline by `Revealed`. The last one shown stays
+    /// until the outline is back in the strip, so it slides away with it; nothing is inserted or removed mid-animation.
+    private var grown: some View {
+        let active = live ?? lastKind
+        return ZStack(alignment: alignment) {
+            bubble.opacity(active == .bubble ? 1 : 0)
+            drawer.opacity(active == .drawer ? 1 : 0).allowsHitTesting(live == .drawer)
+            if live == .mirror { mirror }
+        }
+        .onChange(of: live) { _, new in if let new { lastKind = new } }
+        .onChange(of: state.drawer.map(\.id), initial: true) { _, ids in if !ids.isEmpty { lastDrawer = state.drawer } }
     }
 
     private var stripOpen: Bool { state.expanded || state.hud != nil || state.event != nil }
@@ -287,17 +316,19 @@ struct BumpView: View {
     }
 
     /// Row of choices growing sideways out of the strip at the audio output icon, joined to it by soft fillets.
+    private var mirror: some View {
+        // Centred on the strip, not on the icon: the circle is taller than a row.
+        MirrorView(diameter: Self.mirrorSize)
+            .padding(Self.drawerPad)
+            .padding(.vertical, Self.fillet)
+            .modifier(Revealed(edge: edge, shown: shown))
+    }
+
     @ViewBuilder private var drawer: some View {
-        if state.expanded, state.drawerOwner == BumpItem.mirror {
-            // Centred on the strip, not on the icon: the circle is taller than a row.
-            MirrorView(diameter: Self.mirrorSize)
-                .padding(Self.drawerPad)
-                .padding(.vertical, Self.fillet)
-                .modifier(Revealed(edge: edge, shown: shown))
-                .transition(Self.content)
-        } else if state.expanded, !state.drawer.isEmpty, state.items.contains(where: { $0.id == state.drawerOwner }) {
+        let items = drawerOpen ? state.drawer : lastDrawer
+        if !items.isEmpty {
             HStack(spacing: Self.spacing) {
-                ForEach(state.drawer) { item in
+                ForEach(items) { item in
                     let hovered = state.drawerHovered == item.id
                     let big = hovered && item.file != nil
                     icon(item)
@@ -305,7 +336,6 @@ struct BumpView: View {
                         .contentShape(Rectangle())
                         .background(Circle().fill(.white.opacity(hovered && item.file == nil ? 0.16 : 0)).padding(-1))
                         .scaleEffect(hovered && item.file == nil ? 1.12 : 1)
-                        .animation(.spring(duration: 0.25), value: state.drawerHovered)
                         .onTapGesture { onTap(item.id) }
                         .modifier(FileDrag(url: item.file, remove: { onRemove(item.id) }))
                         .overlay(alignment: .topTrailing) {
@@ -323,8 +353,6 @@ struct BumpView: View {
             .padding(.vertical, Self.drawerPad + Self.fillet)
             .foregroundStyle(.white)
             .modifier(Revealed(edge: edge, shown: shown))
-            .offset(y: shown.mid)
-            .transition(Self.content)
         }
     }
 
@@ -438,13 +466,13 @@ struct BumpView: View {
 
     /// Label next to the hovered icon, shifted to that icon's row; grows out of the strip.
     @ViewBuilder private var bubble: some View {
-        let items = state.items
-        if  state.drawerOwner == nil, let index = items.firstIndex(where: { $0.id == state.hovered }) {
-            // An open drawer speaks for itself: the item under the cursor lights up, no label.
-            bubbleText(label(items[index]))
+        let text = hoveredLabel ?? lastLabel
+        if !text.isEmpty {
+            bubbleText(text)
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { bubbleSize = $0 }
                 .modifier(Revealed(edge: edge, shown: shown))
-                .offset(y: shown.mid)
+                .onChange(of: hoveredLabel, initial: true) { _, new in if let new { lastLabel = new } }
+                .accessibilityHidden(hoveredLabel == nil)
         }
     }
 
@@ -457,7 +485,6 @@ struct BumpView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6 + Self.fillet)
             .foregroundStyle(.white)
-            .transition(Self.content)
     }
 }
 
@@ -467,9 +494,27 @@ private struct Revealed: ViewModifier {
     let shown: NotchExt
 
     func body(content: Content) -> some View {
-        content.mask(alignment: edge == .left ? .leading : .trailing) {
-            Rectangle().frame(width: max(0, shown.length), height: max(0, shown.height))
-        }
+        content
+            .mask { RevealShape(edge: edge, length: shown.length, height: shown.height) }
+            .offset(y: shown.mid)
+    }
+}
+
+/// The part of the content's frame the outline covers, counted from the strip's side.
+/// A shape with animatable measures, like the outline itself, so both are redrawn from the same values each frame.
+private struct RevealShape: Shape {
+    let edge: Edge
+    var length: CGFloat
+    var height: CGFloat
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { .init(length, height) }
+        set { length = newValue.first; height = newValue.second }
+    }
+
+    func path(in r: CGRect) -> Path {
+        let width = max(0, length)
+        return Path(CGRect(x: edge == .left ? r.minX : r.maxX - width, y: r.midY - max(0, height) / 2, width: width, height: max(0, height)))
     }
 }
 
