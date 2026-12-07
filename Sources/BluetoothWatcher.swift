@@ -33,7 +33,8 @@ final class BluetoothWatcher: NSObject, @unchecked Sendable {
     }
 
     nonisolated private func report(_ device: IOBluetoothDevice, connected: Bool) {
-        let name = device.name ?? "Bluetooth device"
+        // Nameless or unpaired links (system services reconnecting every few minutes) are not accessories.
+        guard let name = device.name, !name.isEmpty, device.isPaired() else { return }
         let audio = device.deviceClassMajor == BluetoothDeviceClassMajor(kBluetoothDeviceClassMajorAudio)
         let symbol = batterySymbol(name: name, kind: audio ? "headphones" : "")
         let handler = handler
