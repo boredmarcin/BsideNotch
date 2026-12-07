@@ -11,10 +11,11 @@ func panelFrame(edge: Edge, size: CGSize, screen: CGRect, position: String = "ce
     return CGRect(x: x, y: screen.midY + shift - size.height / 2, width: size.width, height: size.height)
 }
 
-/// True when the cursor is pushed against `edge` within the panel's vertical band.
-func touchesEdge(_ point: CGPoint, edge: Edge, panel: CGRect, screen: CGRect) -> Bool {
-    let atEdge = edge == .left ? point.x <= screen.minX + 2 : point.x >= screen.maxX - 2
-    return atEdge && point.y >= panel.minY && point.y <= panel.maxY && screen.contains(point)
+/// True when the cursor is within `reach` points of `edge` on this screen and inside the strip's vertical
+/// band widened by `slack`. Bounds are inclusive: a cursor pushed against the right edge sits on maxX.
+func touchesEdge(_ point: CGPoint, edge: Edge, panel: CGRect, screen: CGRect, reach: CGFloat = 6, slack: CGFloat = 40) -> Bool {
+    let distance = edge == .left ? point.x - screen.minX : screen.maxX - point.x
+    return distance >= -1 && distance <= reach && point.y >= panel.minY - slack && point.y <= panel.maxY + slack
 }
 
 /// Screen whose `edge` is the outer edge of the whole desktop, where the cursor stops; a side that
@@ -25,8 +26,8 @@ func outerScreen(_ screens: [CGRect], edge: Edge) -> CGRect? {
 
 /// 0...1 as the cursor nears the strip's edge within `reach` points (inside its vertical band), else 0.
 func approach(_ point: CGPoint, edge: Edge, strip: CGRect, screen: CGRect, reach: CGFloat = 40) -> CGFloat {
-    guard screen.contains(point), point.y >= strip.minY, point.y <= strip.maxY else { return 0 }
     let distance = edge == .left ? point.x - screen.minX : screen.maxX - point.x
+    guard distance >= -1, point.y >= strip.minY - 40, point.y <= strip.maxY + 40 else { return 0 }
     return max(0, min(1, 1 - distance / reach))
 }
 

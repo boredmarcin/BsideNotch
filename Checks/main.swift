@@ -11,7 +11,7 @@ assert(left == CGRect(x: 0, y: 301, width: 300, height: 380))
 assert(right == CGRect(x: 1212, y: 301, width: 300, height: 380))
 
 assert(touchesEdge(CGPoint(x: 0, y: 491), edge: .left, panel: left, screen: screen))
-assert(!touchesEdge(CGPoint(x: 5, y: 491), edge: .left, panel: left, screen: screen))
+assert(!touchesEdge(CGPoint(x: 8, y: 491), edge: .left, panel: left, screen: screen))
 assert(!touchesEdge(CGPoint(x: 0, y: 100), edge: .left, panel: left, screen: screen))
 assert(touchesEdge(CGPoint(x: 1511.5, y: 491), edge: .right, panel: right, screen: screen))
 assert(!touchesEdge(CGPoint(x: 0, y: 491), edge: .right, panel: right, screen: screen))
@@ -222,3 +222,12 @@ assert(wheel.feed(delta: -13, began: false, inGesture: false, momentum: false, n
 assert(wheel.feed(delta: -13, began: false, inGesture: false, momentum: false, now: t.addingTimeInterval(0.1)) == nil)
 assert(wheel.feed(delta: -13, began: false, inGesture: false, momentum: false, now: t.addingTimeInterval(0.5)) != nil)
 print("Scroll gate OK")
+
+// Easy to hit: right edge exactly at maxX counts, a few points in and a bit above the strip too
+let hitStrip = CGRect(x: 1762, y: 450, width: 38, height: 260)
+assert(touchesEdge(CGPoint(x: 1800, y: 500), edge: .right, panel: hitStrip, screen: builtIn))
+assert(touchesEdge(CGPoint(x: 1795, y: 500), edge: .right, panel: hitStrip, screen: builtIn))
+assert(touchesEdge(CGPoint(x: 1799, y: 735), edge: .right, panel: hitStrip, screen: builtIn))
+assert(!touchesEdge(CGPoint(x: 1790, y: 500), edge: .right, panel: hitStrip, screen: builtIn))
+assert(!touchesEdge(CGPoint(x: 1800, y: 800), edge: .right, panel: hitStrip, screen: builtIn))
+print("Edge hit OK")
