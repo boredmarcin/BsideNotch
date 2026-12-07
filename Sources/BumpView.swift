@@ -144,12 +144,19 @@ struct BumpView: View {
     }
 
     static let spring = Animation.spring(duration: 0.35, bounce: 0.2)
+    static let slide = Animation.spring(duration: 0.32, bounce: 0.12)
+    /// Fades in with the outline; leaves at once, so nothing is left outside an outline that has already moved on.
+    static let content = AnyTransition.asymmetric(insertion: .opacity, removal: .opacity.animation(.easeOut(duration: 0.07)))
 
     let edge: Edge
     let state: BumpState
     var onTap: (String) -> Void = { _ in }
     var onDrop: ([URL]) -> Void = { _ in }
     var onRemove: (String) -> Void = { _ in }
+
+    @State private var shown = NotchExt(mid: 0, height: 0, length: 0)   // drawn extension, animated towards `ext`
+    @State private var target: NotchExt?
+    @State private var bubbleSize = CGSize.zero
 
     private var alignment: Alignment { edge == .left ? .leading : .trailing }
     private var outward: HorizontalEdge { edge == .left ? .leading : .trailing }
@@ -161,11 +168,57 @@ struct BumpView: View {
             if edge == .left { drawer; bubble }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
-        // One glow around the whole outline (strip + bubble + drawer), behind all of it: no seams, no glow inside a piece.
-        .backgroundPreferenceValue(Silhouette.self) { pieces in
-            if let glow = state.glow {
-                GeometryReader { proxy in OutlineGlow(edge: edge, style: glow, pieces: pieces.map { ($0.strip, proxy[$0.bounds].offsetBy(dx: 0, dy: $0.dy)) }) }
-            }
+        // The strip and whatever grows out of it are one black outline; the alert glow follows that same outline.
+        .background { outline.fill(.black) }
+        .background { if let glow = state.glow { OutlineGlow(style: glow, outline: outline) } }
+        .onChange(of: ext) { old, new in grow(from: old, to: new) }
+    }
+
+    private var stripOpen: Bool { state.expanded || state.hud != nil || state.event != nil }
+
+    private var outline: NotchOutline {
+        NotchOutline(edge: edge, taper: Self.taper, fillet: Self.fillet,
+                     stripWidth: stripOpen ? Self.stripWidth : Self.collapsedWidth + 4 * state.approach,
+                     stripHeight: Self.stripSize(count: state.items.count).height,
+                     ext: shown)
+    }
+
+    /// What grows out of the strip right now (bubble, drawer or mirror), sized like its content; nil = nothing.
+    private var ext: NotchExt? {
+        let straight = Self.stripSize(count: state.items.count).height - 2 * Self.taper
+        let pitch = Self.itemSize + Self.spacing
+        let middle = CGFloat(state.items.count - 1) / 2
+        if state.expanded, state.drawerOwner == BumpItem.mirror {
+            let side = Self.mirrorSize + 2 * Self.drawerPad
+            return NotchExt(mid: 0, height: side + 2 * Self.fillet, length: side)
+        }
+        if state.expanded, !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) {
+            let big = state.drawer.contains { $0.id == state.drawerHovered && $0.file != nil }
+            let tall = big ? Self.previewSize : Self.itemSize
+            let height = tall + 2 * (Self.drawerPad + Self.fillet)
+            let length = CGFloat(state.drawer.count) * pitch - Self.spacing + 2 * Self.drawerPad + (tall - Self.itemSize)
+            return NotchExt(mid: -drawerShift(-(CGFloat(row) - middle) * pitch, half: height / 2, straight: straight),
+                            height: height, length: length)
+        }
+        if state.drawerOwner == nil, bubbleSize.width > 0, let index = state.items.firstIndex(where: { $0.id == state.hovered }) {
+            return NotchExt(mid: -drawerShift(-(CGFloat(index) - middle) * pitch, half: bubbleSize.height / 2, straight: straight),
+                            height: bubbleSize.height, length: bubbleSize.width)
+        }
+        return nil
+    }
+
+    /// Out of nothing: starts flat at its own row, then slides out. Between two: morphs. Gone: slides back in place.
+    private func grow(from old: NotchExt?, to new: NotchExt?) {
+        target = new
+        guard let new else { return withAnimation(Self.slide) { shown.length = 0 } }
+        guard old == nil else { return withAnimation(Self.slide) { shown = new } }
+        var flat = new
+        flat.length = 0
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { shown = flat }
+        Task { @MainActor in
+            if target == new { withAnimation(Self.slide) { shown = new } }
         }
     }
 
@@ -200,7 +253,6 @@ struct BumpView: View {
         .foregroundStyle(.white)
         .background(.black, in: SideNotchShape(edge: edge, taper: Self.taper))
         .overlay { if let glow = state.glow, !open { StripGlow(edge: edge, core: true, style: glow) } }
-        .anchorPreference(key: Silhouette.self, value: .bounds) { [SilhouettePiece(strip: true, bounds: $0)] }
         .background(alignment: alignment) { if state.greeting { LaunchGlow(edge: edge) } }
         .animation(.easeInOut(duration: 0.6), value: state.glow)
         .overlay { if let event = state.event { EventBlink(edge: edge, color: event.leaving ? .red : .green).id(event.id) } }
@@ -241,15 +293,9 @@ struct BumpView: View {
             MirrorView(diameter: Self.mirrorSize)
                 .padding(Self.drawerPad)
                 .padding(.vertical, Self.fillet)
-                .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
-                .anchorPreference(key: Silhouette.self, value: .bounds) { [SilhouettePiece(strip: false, bounds: $0)] }
-                .transition(.scale(scale: 0.2, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
-        } else if state.expanded, !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) {
-            let middle = CGFloat(state.items.count - 1) / 2
-            let tall = state.drawer.contains { $0.id == state.drawerHovered && $0.file != nil } ? Self.previewSize : Self.itemSize
-            let shift = -drawerShift(-(CGFloat(row) - middle) * (Self.itemSize + Self.spacing),
-                                     half: tall / 2 + Self.drawerPad + Self.fillet,
-                                     straight: Self.stripSize(count: state.items.count).height - 2 * Self.taper)
+                .modifier(Revealed(edge: edge, length: shown.length))
+                .transition(Self.content)
+        } else if state.expanded, !state.drawer.isEmpty, state.items.contains(where: { $0.id == state.drawerOwner }) {
             HStack(spacing: Self.spacing) {
                 ForEach(state.drawer) { item in
                     let hovered = state.drawerHovered == item.id
@@ -276,14 +322,9 @@ struct BumpView: View {
             .padding(.horizontal, Self.drawerPad)
             .padding(.vertical, Self.drawerPad + Self.fillet)
             .foregroundStyle(.white)
-            .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
-            // Overlaps the strip a little: while the drawer resizes, the join never shows a hairline gap.
-            .background(alignment: edge == .left ? .leading : .trailing) {
-                Rectangle().fill(.black).frame(width: 8).padding(.vertical, Self.fillet).offset(x: edge == .left ? -4 : 4)
-            }
-            .offset(y: shift)
-            .anchorPreference(key: Silhouette.self, value: .bounds) { [SilhouettePiece(strip: false, bounds: $0, dy: shift)] }
-            .transition(.scale(scale: 0.2, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
+            .modifier(Revealed(edge: edge, length: shown.length))
+            .offset(y: ext?.mid ?? shown.mid)
+            .transition(Self.content)
         }
     }
 
@@ -400,12 +441,11 @@ struct BumpView: View {
         let items = state.items
         if  state.drawerOwner == nil, let index = items.firstIndex(where: { $0.id == state.hovered }) {
             // An open drawer speaks for itself: the item under the cursor lights up, no label.
-            let middle = CGFloat(items.count - 1) / 2
-            StraightSide(wanted: (CGFloat(index) - middle) * (Self.itemSize + Self.spacing),
-                         straight: Self.stripSize(count: items.count).height - 2 * Self.taper) {
-                bubbleText(label(items[index]))
-            }
-            .id(items[index].id)
+            bubbleText(label(items[index]))
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { bubbleSize = $0 }
+                .modifier(Revealed(edge: edge, length: shown.length))
+                .offset(y: ext?.mid ?? shown.mid)
+                .id(items[index].id)
         }
     }
 
@@ -417,27 +457,20 @@ struct BumpView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6 + Self.fillet)
             .foregroundStyle(.white)
-            .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
-            .transition(.scale(scale: 0.6, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
+            .transition(Self.content)
     }
 }
 
-/// Moves a piece grown out of the strip (a bubble) up or down by `wanted`, but no further than the strip's
-/// straight side allows: its fillets must meet a straight edge, not the S-curves at the strip's ends.
-private struct StraightSide<Content: View>: View {
-    let wanted: CGFloat
-    let straight: CGFloat
-    @ViewBuilder let content: Content
-    @State private var height: CGFloat = 0
+/// Content of an extension shows only as far as the black outline has slid out from the strip.
+private struct Revealed: ViewModifier {
+    let edge: Edge
+    let length: CGFloat
 
-    var body: some View {
-        content
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-            .offset(y: shift)
-            .anchorPreference(key: Silhouette.self, value: .bounds) { [SilhouettePiece(strip: false, bounds: $0, dy: shift)] }
+    func body(content: Content) -> some View {
+        content.mask(alignment: edge == .left ? .leading : .trailing) {
+            Rectangle().frame(width: max(0, length)).padding(.vertical, -40)
+        }
     }
-
-    private var shift: CGFloat { -drawerShift(-wanted, half: height / 2, straight: straight) }
 }
 
 /// One full turn around the icon's vertical axis when it appears.
@@ -556,58 +589,60 @@ private struct StripGlow: View {
     }
 }
 
-/// Frames of everything the black outline is made of, collected so the glow can be drawn once around all of it.
-struct SilhouettePiece {
-    let strip: Bool          // the strip itself (S-curved ends) or a piece grown out of it (fillets where it joins)
-    let bounds: Anchor<CGRect>
-    var dy: CGFloat = 0      // `.offset` moves the drawing but not the layout the anchor reports
+/// Something grown out of the strip's inner side: centre offset from the strip's middle, height (fillets included), length.
+struct NotchExt: Equatable {
+    var mid: CGFloat
+    var height: CGFloat
+    var length: CGFloat
 }
 
-struct Silhouette: PreferenceKey {
-    static let defaultValue: [SilhouettePiece] = []
-    static func reduce(value: inout [SilhouettePiece], nextValue: () -> [SilhouettePiece]) { value += nextValue() }
-}
-
-/// The alert wave as one blurred layer around the whole outline: up and down the strip from its middle,
-/// and out along each bubble or drawer from the strip.
-private struct OutlineGlow: View {
+/// The whole black outline as one path: the strip glued to the screen edge plus the extension grown out of it.
+/// Every measure animates, so the extension slides out of the strip and morphs between bubbles and drawers.
+struct NotchOutline: Shape {
     let edge: Edge
+    let taper: CGFloat
+    let fillet: CGFloat
+    var stripWidth: CGFloat
+    var stripHeight: CGFloat
+    var ext: NotchExt
+
+    var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>>> {
+        get { .init(.init(stripWidth, stripHeight), .init(ext.mid, .init(ext.height, ext.length))) }
+        set {
+            stripWidth = newValue.first.first
+            stripHeight = newValue.first.second
+            ext = NotchExt(mid: newValue.second.first, height: newValue.second.second.first, length: newValue.second.second.second)
+        }
+    }
+
+    func path(in r: CGRect) -> Path {
+        let strip = CGRect(x: edge == .left ? r.minX : r.maxX - stripWidth, y: r.midY - stripHeight / 2, width: stripWidth, height: stripHeight)
+        let path = SideNotchShape(edge: edge, taper: taper).path(in: strip)
+        guard ext.length > fillet + 1, ext.height > 2 * fillet + 2 else { return path }
+        let top = r.midY + ext.mid - ext.height / 2
+        let body = CGRect(x: edge == .left ? strip.maxX : strip.minX - ext.length, y: top, width: ext.length, height: ext.height)
+        // Reaches a little into the strip between the fillets, so the two never show a hairline between them.
+        let join = CGRect(x: edge == .left ? strip.maxX - 3 : strip.minX - 1, y: top + fillet, width: 4, height: ext.height - 2 * fillet)
+        return path.union(DrawerShape(edge: edge, fillet: fillet).path(in: body)).union(Path(join))
+    }
+}
+
+/// The alert wave as one blurred layer under the whole outline, spreading up and down from its middle.
+private struct OutlineGlow: View {
     let style: StripGlowStyle
-    let pieces: [(strip: Bool, frame: CGRect)]
+    let outline: NotchOutline
 
     var body: some View {
         TimelineView(.animation) { context in
             let (waving, spread, fade) = StripGlow.wave(style, at: context.date)
             if waving {
-                ZStack(alignment: .topLeading) {
-                    ForEach(pieces.indices, id: \.self) { i in
-                        let piece = pieces[i]
-                        glowShape(strip: piece.strip, spread: spread)
-                            .frame(width: piece.frame.width, height: piece.frame.height)
-                            .offset(x: piece.frame.minX, y: piece.frame.minY)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .compositingGroup()   // overlapping pieces do not add up
-                .opacity(fade)
-                .blur(radius: 7)
+                outline.fill(style.color)
+                    .mask { StripGlow.band(spread).frame(height: outline.stripHeight) }
+                    .opacity(fade)
+                    .blur(radius: 7)
             }
         }
         .allowsHitTesting(false)
-    }
-
-    @ViewBuilder private func glowShape(strip: Bool, spread: Double) -> some View {
-        if strip {
-            SideNotchShape(edge: edge, taper: BumpView.taper).fill(style.color)
-                .mask { StripGlow.band(spread) }
-        } else {
-            DrawerShape(edge: edge, fillet: BumpView.fillet).fill(style.color)
-                .mask {
-                    LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: spread),
-                                           .init(color: .clear, location: min(1, spread + 0.2))],
-                                   startPoint: edge == .left ? .leading : .trailing, endPoint: edge == .left ? .trailing : .leading)
-                }
-        }
     }
 }
 
@@ -631,7 +666,7 @@ struct DrawerShape: Shape {
 
     func path(in r: CGRect) -> Path {
         let top = r.minY + fillet, bottom = r.maxY - fillet
-        let radius = min(14, (bottom - top) / 2)
+        let radius = min(14, (bottom - top) / 2, max(0, r.width - fillet))   // short while it slides out
         var p = Path()
         p.move(to: CGPoint(x: r.minX, y: r.minY))
         p.addQuadCurve(to: CGPoint(x: r.minX + fillet, y: top), control: CGPoint(x: r.minX, y: top))
