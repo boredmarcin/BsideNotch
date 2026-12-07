@@ -1,7 +1,14 @@
 import SwiftUI
 
+/// Level shown by the hardware-key HUD.
+struct HUD: Equatable {
+    var symbol: String
+    var level: Float
+}
+
 @Observable final class BumpState {
     var expanded = false
+    var hud: HUD?
 }
 
 struct BumpItem: Identifiable {
@@ -11,11 +18,9 @@ struct BumpItem: Identifiable {
 }
 
 extension BumpItem {
-    // shortcut: placeholder items, real controls in stage 2 and real agents in stage 5.
+    // shortcut: placeholder items, real Focus/Silent toggles and real agents come in later stages.
     static let controls = [
-        BumpItem(id: "Volume", symbol: "speaker.wave.2.fill", initials: ""),
-        BumpItem(id: "Brightness", symbol: "sun.max.fill", initials: ""),
-        BumpItem(id: "Now Playing", symbol: "play.fill", initials: ""),
+        BumpItem(id: "Silent", symbol: "bell.slash.fill", initials: ""),
         BumpItem(id: "Focus", symbol: "moon.fill", initials: ""),
     ]
     static let agents = [
@@ -52,10 +57,12 @@ struct BumpView: View {
     static let spacing: CGFloat = 10
     static let taper: CGFloat = 64
     static let bubbleRoom: CGFloat = 220
+    static let minContentHeight: CGFloat = 120
 
     static func stripSize(count: Int) -> CGSize {
         let n = CGFloat(count)
-        return CGSize(width: stripWidth, height: n * itemSize + (n - 1) * spacing + 2 * (taper + 4))
+        let content = max(n * itemSize + (n - 1) * spacing, minContentHeight)
+        return CGSize(width: stripWidth, height: content + 2 * (taper + 4))
     }
     static func panelSize(count: Int) -> CGSize {
         CGSize(width: stripWidth + bubbleRoom, height: stripSize(count: count).height)
@@ -79,6 +86,41 @@ struct BumpView: View {
     }
 
     private var strip: some View {
+        let open = state.expanded || state.hud != nil
+        return ZStack {
+            if state.expanded { icons } else if let hud = state.hud { hudView(hud) }
+        }
+        .frame(width: open ? Self.stripWidth : Self.collapsedWidth,
+               height: Self.stripSize(count: items.count).height)
+        .clipped()
+        .foregroundStyle(.white)
+        .background(.black, in: SideNotchShape(edge: edge, taper: Self.taper))
+        .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
+    }
+
+    /// Vertical level bar filled from the bottom, symbol underneath.
+    private func hudView(_ hud: HUD) -> some View {
+        VStack(spacing: 8) {
+            Capsule()
+                .fill(.white.opacity(0.2))
+                .overlay(alignment: .bottom) {
+                    GeometryReader { g in
+                        Capsule().fill(.white)
+                            .frame(height: g.size.height * CGFloat(hud.level))
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                    }
+                }
+                .frame(width: 4)
+            Image(systemName: hud.symbol)
+                .font(.system(size: 10, weight: .semibold))
+                .frame(height: 12)
+        }
+        .frame(height: Self.minContentHeight)
+        .accessibilityElement()
+        .accessibilityLabel("\(Int(hud.level * 100))%")
+    }
+
+    private var icons: some View {
         VStack(spacing: Self.spacing) {
             ForEach(items) { item in
                 icon(item)
@@ -92,13 +134,6 @@ struct BumpView: View {
                     .accessibilityLabel(item.id)
             }
         }
-        .opacity(state.expanded ? 1 : 0)
-        .frame(width: state.expanded ? Self.stripWidth : Self.collapsedWidth,
-               height: Self.stripSize(count: items.count).height)
-        .clipped()
-        .foregroundStyle(.white)
-        .background(.black, in: SideNotchShape(edge: edge, taper: Self.taper))
-        .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
     }
 
     @ViewBuilder private func icon(_ item: BumpItem) -> some View {

@@ -10,6 +10,8 @@ struct BsideNotchApp: App {
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     private var edges: [EdgeController] = []
     private var monitors: [Any] = []
+    private var keyTap: MediaKeyTap?
+    private var tapRetry: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
@@ -24,8 +26,52 @@ struct BsideNotchApp: App {
                 return event
             } as Any,
         ]
+        startKeyTap()
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.edges.forEach { $0.reposition() } }
+        }
+    }
+
+    /// Asks for Accessibility once, then retries until granted; without it keys keep the system HUD.
+    private func startKeyTap() {
+        let tap = MediaKeyTap { [weak self] key, down, fine in self?.handleKey(key, down: down, fine: fine) ?? false }
+        keyTap = tap
+        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        if tap.start() { return }
+        tapRetry = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.keyTap?.start() ?? true else { return }
+                self.tapRetry?.invalidate()
+            }
+        }
+    }
+
+    private func handleKey(_ key: MediaKey, down: Bool, fine: Bool) -> Bool {
+        guard let hudEdge = edges.first(where: { $0.edge == .left }) else { return false }
+        switch key {
+        case .volumeUp, .volumeDown, .mute:
+            guard var level = Volume.level else { return false }
+            if down {
+                var muted = Volume.muted
+                if key == .mute {
+                    muted.toggle()
+                } else {
+                    level = stepped(level, up: key == .volumeUp, fine: fine)
+                    Volume.setLevel(level)
+                    muted = level == 0
+                }
+                Volume.setMuted(muted)
+                hudEdge.showHUD(HUD(symbol: muted ? "speaker.slash.fill" : "speaker.wave.2.fill", level: muted ? 0 : level))
+            }
+            return true
+        case .brightnessUp, .brightnessDown:
+            guard var level = Brightness.level else { return false }
+            if down {
+                level = stepped(level, up: key == .brightnessUp, fine: fine)
+                Brightness.setLevel(level)
+                hudEdge.showHUD(HUD(symbol: "sun.max.fill", level: level))
+            }
+            return true
         }
     }
 

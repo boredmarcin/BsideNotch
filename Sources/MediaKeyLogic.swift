@@ -1,0 +1,20 @@
+enum MediaKey { case volumeUp, volumeDown, mute, brightnessUp, brightnessDown }
+
+/// Decodes `data1` of an NX_SYSDEFINED (subtype 8) event into a media key and its down state.
+func mediaKey(data1: Int) -> (key: MediaKey, down: Bool)? {
+    let down = (data1 & 0xFF00) >> 8 == 0x0A
+    switch (data1 & 0xFFFF0000) >> 16 {
+    case 0: return (.volumeUp, down)       // NX_KEYTYPE_SOUND_UP
+    case 1: return (.volumeDown, down)     // NX_KEYTYPE_SOUND_DOWN
+    case 2: return (.brightnessUp, down)   // NX_KEYTYPE_BRIGHTNESS_UP
+    case 3: return (.brightnessDown, down) // NX_KEYTYPE_BRIGHTNESS_DOWN
+    case 7: return (.mute, down)           // NX_KEYTYPE_MUTE
+    default: return nil
+    }
+}
+
+/// Next level on the same grid macOS uses: 16 steps, 64 with Shift+Option.
+func stepped(_ level: Float, up: Bool, fine: Bool) -> Float {
+    let step: Float = fine ? 1 / 64 : 1 / 16
+    return min(1, max(0, ((level / step).rounded() + (up ? 1 : -1)) * step))
+}

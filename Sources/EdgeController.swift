@@ -51,6 +51,23 @@ import SwiftUI
 
     private func setExpanded(_ expanded: Bool) {
         panel.ignoresMouseEvents = !expanded
-        withAnimation(.spring(duration: 0.3, bounce: 0.2)) { state.expanded = expanded }
+        withAnimation(.spring(duration: 0.3, bounce: 0.2)) {
+            state.expanded = expanded
+            if expanded { state.hud = nil }
+        }
+    }
+
+    private var hudHide: Task<Void, Never>?
+
+    /// Slides the strip out with a level bar (no mouse interaction) and hides it after a moment.
+    func showHUD(_ hud: HUD) {
+        guard !state.expanded else { return }
+        withAnimation(.spring(duration: 0.25, bounce: 0.15)) { state.hud = hud }
+        hudHide?.cancel()
+        hudHide = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            withAnimation(.spring(duration: 0.3)) { self?.state.hud = nil }
+        }
     }
 }
