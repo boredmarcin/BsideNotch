@@ -1,3 +1,4 @@
+import QuickLookThumbnailing
 import SwiftUI
 
 /// Level shown by the hardware-key HUD.
@@ -306,7 +307,7 @@ struct BumpView: View {
         let symbol = state.active.contains(item.id) ? item.activeSymbol ?? item.symbol : item.symbol
         let glyph = Group {
             if let file = item.file {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: file.path)).resizable().scaledToFit()
+                FileThumbnail(url: file, size: Self.itemSize)
             } else if let logo = item.logo {
                 Image(logo).resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(item.logoStyle)
             } else if let symbol {
@@ -545,6 +546,34 @@ struct DrawerShape: Shape {
         p.closeSubpath()
         guard edge == .right else { return p }
         return p.applying(CGAffineTransform(scaleX: -1, y: 1).translatedBy(x: -(2 * r.minX + r.width), y: 0))
+    }
+}
+
+/// Quick Look preview of a tray file (image, PDF, video frame...), the Finder icon until it is ready or when there is none.
+private struct FileThumbnail: View {
+    let url: URL
+    let size: CGFloat
+    @State private var preview: NSImage?
+
+    var body: some View {
+        Group {
+            if let preview {
+                Image(nsImage: preview).resizable().scaledToFill()
+                    .frame(width: size, height: size)
+                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(.white.opacity(0.25), lineWidth: 0.5))
+                    .transition(.opacity)
+            } else {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().scaledToFit()
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: preview != nil)
+        .task(id: url) {
+            let scale = NSScreen.main?.backingScaleFactor ?? 2
+            let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: size, height: size), scale: scale,
+                                                       representationTypes: .thumbnail)
+            preview = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).nsImage
+        }
     }
 }
 
