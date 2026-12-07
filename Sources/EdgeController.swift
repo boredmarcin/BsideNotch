@@ -26,7 +26,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
                                                     onRemove: { [weak self] id in self?.removeFile(id) }))
         host.sizingOptions = []
         panel.contentView = host
-        state.cards = edge == .left ? leftCards() : [rightItems()]
+        state.cards = edge == .left ? leftCards() : rightCards()
         reposition()
         if enabled {
             panel.orderFrontRegardless()
@@ -47,26 +47,30 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     private var calendar: CalendarSummary?   // nil = no calendar access yet
 
-    /// Right strip: AI agents, then the calendar.
-    private func rightItems() -> [BumpItem] {
+    /// Right strip cards: AI agents (with the tray and pomodoro), then the calendar one scroll down.
+    private func rightCards() -> [[BumpItem]] {
         let hidden = Prefs.list(Prefs.hiddenAgents)
         var items = Prefs.agentOrderList.filter { !hidden.contains($0) }.compactMap { id in BumpItem.agents.first { $0.id == id } }
         if Prefs.bool(Prefs.fileTray), !trayFiles.isEmpty {
             items.append(BumpItem(id: BumpItem.tray, symbol: "tray.full.fill", title: "Tray\n\(trayFiles.count) file\(trayFiles.count == 1 ? "" : "s")"))
         }
         if Prefs.string(Prefs.pomodoroEdge) == "right" { items.append(BumpItem(id: BumpItem.pomodoro, symbol: "timer", ring: true)) }
+        var cards = [Array(items.prefix(BumpView.maxItems))]
         if Prefs.bool(Prefs.calendar) {
             let lines = calendar?.lines ?? ["Click to allow calendar access"]
-            items.append(BumpItem(id: BumpItem.calendar, symbol: "calendar", title: (["Today"] + lines).joined(separator: "\n"), dot: calendar?.dot ?? false))
+            cards.append([BumpItem(id: BumpItem.calendar, symbol: "calendar", title: (["Today"] + lines).joined(separator: "\n"), dot: calendar?.dot ?? false)])
         }
-        return Array(items.prefix(BumpView.maxItems))
+        return cards
     }
 
     private func updateRightCards() {
-        let items = rightItems()
-        let look = { (items: [BumpItem]) in items.map { "\($0.id)|\($0.dot)|\($0.title ?? "")" } }
-        guard look(items) != look(state.cards[0]) else { return }
-        withAnimation(BumpView.spring) { state.cards = [items] }
+        let cards = rightCards()
+        let look = { (cards: [[BumpItem]]) in cards.map { $0.map { "\($0.id)|\($0.dot)|\($0.title ?? "")" } } }
+        guard look(cards) != look(state.cards) else { return }
+        withAnimation(BumpView.spring) {
+            state.cards = cards
+            state.card = min(state.card, cards.count - 1)
+        }
     }
 
     func setCalendar(_ summary: CalendarSummary?) {
@@ -308,7 +312,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if let old = state.usage[agent], limitRenewed(old: old, new: windows) { mark(agent, .renewed) }
         state.usage[agent] = ringOrder(windows, mode: Prefs.string(Prefs.ringWindow))
         let near = nearLimit(windows, limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek))
-        if near && state.items.contains(where: { $0.id == agent }) { state.low.insert(agent) } else { state.low.remove(agent) }
+        if near && state.cards.first?.contains(where: { $0.id == agent }) == true { state.low.insert(agent) } else { state.low.remove(agent) }
         updateAlert()
     }
 
