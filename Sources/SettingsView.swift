@@ -8,7 +8,7 @@ extension Notification.Name {
 }
 
 private enum Pane: String, CaseIterable, Identifiable {
-    case agents = "AI Agents", statistics = "Statistics", alerts = "Alerts", leftEdge = "Left Edge", rightEdge = "Right Edge", general = "General", about = "About"
+    case general = "General", leftEdge = "Left Edge", rightEdge = "Right Edge", agents = "AI Agents", statistics = "Statistics", alerts = "Alerts", about = "About"
     var id: Self { self }
     var symbol: String {
         switch self {
@@ -35,7 +35,7 @@ private enum Pane: String, CaseIterable, Identifiable {
 }
 
 struct SettingsView: View {
-    @State private var pane: Pane? = .agents
+    @State private var pane: Pane? = .general
     @State private var columns = NavigationSplitViewVisibility.all
 
     var body: some View {
