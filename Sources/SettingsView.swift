@@ -340,6 +340,7 @@ private func dayDate(_ key: String) -> Date? {
 /// One cell per scanned day, oldest first, shaded by API value, with streaks and per-session averages.
 private struct ActivityCard: View {
     let entries: [TokenEntry]
+    @State private var pointed: Date?
 
     var body: some View {
         let calendar = Calendar.current
@@ -360,17 +361,26 @@ private struct ActivityCard: View {
                                                : AnyShapeStyle(Color.accentColor.opacity(0.25 + 0.75 * (top > 0 ? (count!.cost / top).squareRoot() : 1))))
                             .frame(maxWidth: .infinity)
                             .frame(height: 34)
-                            .help(date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
-                                  + (count.map { " · \(money($0.cost)) · \(compact($0.total)) tokens" } ?? " · no activity"))
+                            .overlay { if pointed == date { RoundedRectangle(cornerRadius: 4).strokeBorder(.primary, lineWidth: 1.5) } }
+                            .onHover { inside in
+                                if inside { pointed = date } else if pointed == date { pointed = nil }
+                            }
                             .accessibilityLabel(date.formatted(date: .abbreviated, time: .omitted) + (count.map { ", \(money($0.cost))" } ?? ", no activity"))
                     }
                 }
                 HStack {
                     Text(dates.first?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
                     Spacer()
+                    if let pointed {
+                        let count = perDay[dayKey(pointed)]
+                        Text(pointed.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
+                             + (count.map { " · \(money($0.cost)) · \(compact($0.total)) tokens" } ?? " · no activity"))
+                            .foregroundStyle(.primary).monospacedDigit()
+                        Spacer()
+                    }
                     Text("Today")
                 }
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(.secondary)
             }
             HStack(alignment: .top, spacing: 12) {
                 figure("\(perDay.count)", "active days of \(dates.count)")
