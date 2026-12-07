@@ -266,6 +266,10 @@ struct BumpView: View {
             .padding(.vertical, Self.drawerPad + Self.fillet)
             .foregroundStyle(.white)
             .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
+            // Overlaps the strip a little: while the drawer resizes, the join never shows a hairline gap.
+            .background(alignment: edge == .left ? .leading : .trailing) {
+                Rectangle().fill(.black).frame(width: 8).padding(.vertical, Self.fillet).offset(x: edge == .left ? -4 : 4)
+            }
             .offset(y: (CGFloat(row) - middle) * (Self.itemSize + Self.spacing))
             .transition(.scale(scale: 0.2, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
         }

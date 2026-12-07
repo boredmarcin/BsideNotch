@@ -202,7 +202,8 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         }
         let drawer = id.map(drawerItems) ?? []
         guard id != state.hovered || inDrawer != state.drawerHovered || drawer.map(\.id) != state.drawer.map(\.id) else { return }
-        withAnimation(.spring(duration: 0.25, bounce: 0.3)) {
+        // No bounce while a drawer resizes: an overshoot would pull it away from the strip.
+        withAnimation(.spring(duration: 0.25, bounce: state.drawerOwner == nil ? 0.3 : 0)) {
             state.hovered = id
             state.drawerHovered = inDrawer
             state.drawer = drawer
