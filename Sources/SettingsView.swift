@@ -456,7 +456,7 @@ private struct DailyChart: View {
                         if !picked.isEmpty {
                             RuleMark(x: .value("Day", day, unit: .day))
                                 .foregroundStyle(.secondary.opacity(0.25))
-                                .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                                .annotation(position: .trailing, alignment: .top, spacing: 8, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
                                     dayTip(day, picked)
                                 }
                         }
@@ -566,7 +566,7 @@ private struct AgentChart: View {
                         RuleMark(x: .value("Time", hover))
                             .foregroundStyle(.secondary)
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
-                            .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                            .annotation(position: .trailing, alignment: .top, spacing: 8, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
                                 tip(hover, samples)
                             }
                     }
