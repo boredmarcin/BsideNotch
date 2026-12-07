@@ -320,9 +320,9 @@ private struct LaunchGlow: View {
     var body: some View {
         SideNotchShape(edge: edge, taper: BumpView.taper)
             .fill(.white)
-            .frame(width: 26)
+            .frame(width: 5)
             .scaleEffect(x: 1, y: lit ? 1 : 0.1)
-            .blur(radius: lit ? 14 : 3)
+            .blur(radius: 2)
             .opacity(gone ? 0 : lit ? 0.9 : 0)
             .allowsHitTesting(false)
             .task {
