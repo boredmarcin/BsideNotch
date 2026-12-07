@@ -198,7 +198,10 @@ struct BumpView: View {
             onDrop(files)
             return true
         } isTargeted: { on in
-            withAnimation(.spring(duration: 0.3, bounce: 0.3)) { state.dropTargeted = on }
+            withAnimation(.spring(duration: 0.3, bounce: 0.3)) {
+                state.dropTargeted = on
+                if on { state.hovered = nil; state.drawer = []; state.drawerOwner = nil; state.drawerHovered = nil }
+            }
         }
     }
 

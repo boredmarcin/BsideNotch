@@ -151,7 +151,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     /// Hover from our own mouse tracking: SwiftUI onHover in this non-activating panel fired late or not at all.
     private func updateHover(_ point: CGPoint, strip: CGRect) {
-        let index = state.expanded
+        let index = state.expanded && !state.dropTargeted   // no bubbles while a file is dragged over the strip
             ? itemIndex(at: point, strip: strip, count: state.items.count, item: BumpView.itemSize, spacing: BumpView.spacing)
             : nil
         var id = index.map { state.items[$0].id }
@@ -184,6 +184,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     /// Files dropped on the strip: the right edge keeps them in the tray, the left one sends them with AirDrop.
     private func drop(_ urls: [URL]) {
+        log.notice("drop \(urls.count) file(s) on \(self.edge == .left ? "left" : "right", privacy: .public)")
         if edge == .left {
             guard Prefs.bool(Prefs.airDrop), let airDrop = NSSharingService(named: .sendViaAirDrop) else { return }
             NSApp.activate()
