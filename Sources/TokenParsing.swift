@@ -6,6 +6,39 @@ struct TokenCount: Codable, Equatable {
     var cost = 0.0   // US dollars at API list prices; 0 for models without a known price
 }
 
+extension TokenCount {
+    mutating func add(_ other: TokenCount) {
+        total += other.total
+        output += other.output
+        cost += other.cost
+    }
+}
+
+/// One session's tokens of one model on one local day.
+struct TokenEntry: Equatable {
+    var day: String       // "yyyy-MM-dd"
+    var agent: String
+    var model: String
+    var project: String   // name of the folder the session ran in
+    var session: String   // log file path
+    var count: TokenCount
+}
+
+/// Entries summed per key, largest first (by cost, then by tokens).
+func tokenTotals(_ entries: [TokenEntry], by key: (TokenEntry) -> String) -> [(key: String, count: TokenCount)] {
+    var sums: [String: TokenCount] = [:]
+    for entry in entries { sums[key(entry), default: TokenCount()].add(entry.count) }
+    return sums.map { (key: $0.key, count: $0.value) }
+        .sorted { ($0.count.cost, $0.count.total, $1.key) > ($1.count.cost, $1.count.total, $0.key) }
+}
+
+/// Name of the folder a session ran in, from a log line that carries `cwd`.
+func logProject(line: Data) -> String? {
+    guard let obj = try? JSONSerialization.jsonObject(with: line), let cwd = find("cwd", in: obj) as? String else { return nil }
+    let name = URL(fileURLWithPath: cwd).lastPathComponent
+    return name.isEmpty || name == "/" ? nil : name
+}
+
 /// API list prices in US dollars per million tokens: input, 5-minute cache write, cache read, output.
 /// Claude: platform.claude.com pricing; GPT-6.x Sol: third-party price lists (OpenAI's own page not checked).
 func tokenPrice(model: String) -> (input: Double, write: Double, read: Double, output: Double)? {
@@ -23,9 +56,9 @@ func tokenPrice(model: String) -> (input: Double, write: Double, read: Double, o
     }
 }
 
-/// Claude Code transcript line with an assistant message's usage -> message id (lines repeat it), time, tokens.
+/// Claude Code transcript line with an assistant message's usage -> message id (lines repeat it), time, model, tokens.
 /// Total = input + cache writes + cache reads + output.
-func claudeTokens(line: Data) -> (id: String?, at: Date, tokens: TokenCount)? {
+func claudeTokens(line: Data) -> (id: String?, at: Date, model: String, tokens: TokenCount)? {
     guard let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
           obj["type"] as? String == "assistant",
           let message = obj["message"] as? [String: Any], let u = message["usage"] as? [String: Any],
@@ -34,7 +67,8 @@ func claudeTokens(line: Data) -> (id: String?, at: Date, tokens: TokenCount)? {
     let output = n("output_tokens"), input = n("input_tokens"), write = n("cache_creation_input_tokens"), read = n("cache_read_input_tokens")
     let total = input + write + read + output
     var cost = 0.0
-    if let p = tokenPrice(model: message["model"] as? String ?? "") {
+    let model = message["model"] as? String ?? ""
+    if let p = tokenPrice(model: model) {
         // 1-hour cache writes cost 2x input instead of the 5-minute 1.25x.
         let hour = ((u["cache_creation"] as? [String: Any])?["ephemeral_1h_input_tokens"] as? NSNumber)?.intValue ?? 0
         let fresh: Double = Double(input) * p.input
@@ -42,7 +76,7 @@ func claudeTokens(line: Data) -> (id: String?, at: Date, tokens: TokenCount)? {
         let rest: Double = Double(read) * p.read + Double(output) * p.output
         cost = (fresh + writes + rest) / 1_000_000
     }
-    return (message["id"] as? String, at, TokenCount(total: total, output: output, cost: cost))
+    return (message["id"] as? String, at, model, TokenCount(total: total, output: output, cost: cost))
 }
 
 /// Codex `token_count` event -> time and the session's cumulative totals (repeated events carry the same totals).

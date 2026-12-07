@@ -16,7 +16,7 @@ struct UsageSample: Codable, Equatable {
     var updatedAt: [String: Date] = [:]
     var batteries: [DeviceBattery] = []      // before hiding, so settings can list every device
     var history: [UsageSample] = []
-    var tokens: [String: TokenSummary]?      // nil until the first scan finishes
+    var tokens: [TokenEntry]?                // nil until the first scan finishes
     var scanningTokens = false
     var update: (version: String, page: URL)?   // newer release on GitHub, nil when up to date
 
@@ -30,7 +30,7 @@ struct UsageSample: Codable, Equatable {
         history = (try? JSONDecoder().decode([UsageSample].self, from: Data(contentsOf: historyURL))) ?? []
     }
 
-    /// Stores a sample when a window changes, and at least every 10 min while it stays flat; keeps 8 days.
+    /// Stores a sample when a window changes, and at least every 10 min while it stays flat; keeps 31 days.
     func record(_ agent: String, _ windows: [UsageWindow], now: Date = Date()) {
         usage[agent] = windows
         updatedAt[agent] = now
@@ -39,7 +39,7 @@ struct UsageSample: Codable, Equatable {
             if let last, last.percent == w.percent, now.timeIntervalSince(last.at) < 600 { continue }
             history.append(UsageSample(at: now, agent: agent, window: w.label, percent: w.percent))
         }
-        history.removeAll { now.timeIntervalSince($0.at) > 8 * 86400 }
+        history.removeAll { now.timeIntervalSince($0.at) > 31 * 86400 }
         try? JSONEncoder().encode(history).write(to: historyURL, options: .atomic)
     }
 

@@ -257,30 +257,55 @@ private struct ActivitySection: View {
 // MARK: - Statistics
 
 private struct StatisticsPane: View {
-    @State private var range = 1.0   // days
-    @AppStorage(Prefs.limit5h) private var limit5h = 90.0
+    @State private var range = 7   // days
+    @State private var byCost = true
     private var model: AppModel { .shared }
+    private static let palette: [Color] = [.orange, .mint, .indigo, .pink, .teal, .yellow, .gray]
 
     var body: some View {
+        let days = Set((0..<range).map { dayKey(Date().addingTimeInterval(-Double($0) * 86400)) })
+        let entries = (model.tokens ?? []).filter { days.contains($0.day) }
+        let models = tokenTotals(entries) { $0.model }
+        let colors = models.indices.map { Self.palette[$0 % Self.palette.count] }
         Form {
             Section {
                 Picker("Range", selection: $range) {
-                    Text("24 hours").tag(1.0)
-                    Text("7 days").tag(7.0)
+                    Text("24 hours").tag(1)
+                    Text("7 days").tag(7)
+                    Text("30 days").tag(30)
                 }
                 .pickerStyle(.segmented)
             } footer: {
                 Text("History is kept on this Mac only, starting from when BsideNotch first ran.").foregroundStyle(.secondary)
             }
-            ForEach(Prefs.agentOrderList, id: \.self) { agent in
-                Section(agent) { AgentChart(agent: agent, days: range) }
+            if model.tokens == nil {
+                Section {
+                    HStack(spacing: 10) {
+                        ProgressView().controlSize(.small)
+                        Text("Counting tokens - the first run reads the last 30 days of logs…").foregroundStyle(.secondary)
+                    }
+                }
+            } else {
+                Section("Summary") { SummaryTiles(entries: entries, today: range == 1) }
             }
-            Section {
-                TokenTable()
-            } header: {
-                Text("Tokens and sessions")
-            } footer: {
-                Text("Counted from the agents' own logs on this Mac. Includes cached input. $ = what the same tokens would cost at API list prices - with a subscription you don't pay per token.").foregroundStyle(.secondary)
+            ForEach(Prefs.agentOrderList, id: \.self) { agent in
+                Section(agent) { AgentChart(agent: agent, days: Double(range)) }
+            }
+            if model.tokens != nil {
+                Section("Day by day, by model") {
+                    DailyChart(entries: entries, models: models.map(\.key), colors: colors, byCost: $byCost)
+                }
+                Section("Models") {
+                    TotalsTable(rows: models, colors: colors, sessions: nil)
+                }
+                Section {
+                    TotalsTable(rows: tokenTotals(entries) { $0.project }, colors: nil,
+                                sessions: Dictionary(grouping: entries, by: \.project).mapValues { Set($0.map(\.session)).count })
+                } header: {
+                    Text("Projects")
+                } footer: {
+                    Text("Counted from the agents' own logs on this Mac; a project is the folder the agent ran in. Tokens include cached input. $ = what the same tokens would cost at API list prices - with a subscription you don't pay per token.").foregroundStyle(.secondary)
+                }
             }
         }
         .task {
@@ -292,10 +317,174 @@ private struct StatisticsPane: View {
     }
 }
 
+private func money(_ value: Double) -> String {
+    value.formatted(.currency(code: "USD").precision(.fractionLength(value < 10 ? 2 : 0)))
+}
+
+private func compact(_ value: Int) -> String {
+    value.formatted(.number.notation(.compactName))
+}
+
+/// "yyyy-MM-dd" -> start of that local day.
+private func dayDate(_ key: String) -> Date? {
+    let parts = key.split(separator: "-").compactMap { Int($0) }
+    guard parts.count == 3 else { return nil }
+    return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+}
+
+private struct SummaryTiles: View {
+    let entries: [TokenEntry]
+    let today: Bool
+
+    var body: some View {
+        let total = entries.reduce(into: TokenCount()) { $0.add($1.count) }
+        let busiest = tokenTotals(entries) { $0.day }.first
+        HStack(spacing: 10) {
+            tile(money(total.cost), "API value")
+            tile(compact(total.total), "tokens")
+            tile("\(Set(entries.map(\.session)).count)", "sessions")
+            if today {
+                tile(compact(total.output), "output tokens")
+            } else {
+                tile(busiest.flatMap { dayDate($0.key) }?.formatted(.dateTime.weekday(.abbreviated).day()) ?? "-",
+                     busiest.map { "busiest day · \(money($0.count.cost))" } ?? "busiest day")
+            }
+        }
+    }
+
+    private func tile(_ value: String, _ caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(.title2.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
+            Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Stacked bar per day, one segment per model; pointing at a day shows its breakdown.
+private struct DailyChart: View {
+    let entries: [TokenEntry]
+    let models: [String]
+    let colors: [Color]
+    @Binding var byCost: Bool
+    @State private var hover: Date?
+
+    var body: some View {
+        let bars = tokenTotals(entries) { $0.day + "|" + $0.model }.compactMap { row -> (date: Date, model: String, count: TokenCount)? in
+            let parts = row.key.split(separator: "|", maxSplits: 1).map(String.init)
+            guard parts.count == 2, let date = dayDate(parts[0]) else { return nil }
+            return (date, parts[1], row.count)
+        }
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Show", selection: $byCost) {
+                Text("API value").tag(true)
+                Text("Tokens").tag(false)
+            }
+            .pickerStyle(.segmented).labelsHidden().frame(width: 180)
+            if bars.isEmpty {
+                ContentUnavailableView("Nothing in this range", systemImage: "chart.bar")
+                    .frame(height: 150)
+            } else {
+                Chart {
+                    ForEach(bars.indices, id: \.self) { i in
+                        BarMark(x: .value("Day", bars[i].date, unit: .day),
+                                y: .value(byCost ? "API value" : "Tokens", byCost ? bars[i].count.cost : Double(bars[i].count.total)))
+                            .foregroundStyle(by: .value("Model", bars[i].model))
+                    }
+                    if let hover, let day = dayDate(dayKey(hover)) {
+                        let picked = entries.filter { $0.day == dayKey(hover) }
+                        if !picked.isEmpty {
+                            RuleMark(x: .value("Day", day, unit: .day))
+                                .foregroundStyle(.secondary.opacity(0.25))
+                                .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                                    dayTip(day, picked)
+                                }
+                        }
+                    }
+                }
+                .chartForegroundStyleScale(domain: models, range: colors)
+                .chartXSelection(value: $hover)
+                .chartLegend(.hidden)
+                .frame(height: 170)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func dayTip(_ day: Date, _ picked: [TokenEntry]) -> some View {
+        let total = picked.reduce(into: TokenCount()) { $0.add($1.count) }
+        return VStack(alignment: .leading, spacing: 3) {
+            Text("\(day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))) · \(money(total.cost)) · \(compact(total.total)) tokens")
+                .fontWeight(.semibold)
+            ForEach(tokenTotals(picked) { $0.model }, id: \.key) { row in
+                HStack(spacing: 6) {
+                    Circle().fill(models.firstIndex(of: row.key).map { colors[$0] } ?? .gray).frame(width: 7, height: 7)
+                    Text(row.key)
+                    Spacer(minLength: 12)
+                    Text(byCost ? money(row.count.cost) : compact(row.count.total)).monospacedDigit()
+                }
+            }
+            Text("\(Set(picked.map(\.session)).count) sessions").foregroundStyle(.secondary)
+        }
+        .font(.caption)
+        .padding(8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+        .fixedSize()
+    }
+}
+
+/// Rows of totals with their share: models (coloured dot) or projects (session count).
+private struct TotalsTable: View {
+    let rows: [(key: String, count: TokenCount)]
+    let colors: [Color]?
+    let sessions: [String: Int]?
+
+    var body: some View {
+        let cost = rows.reduce(0) { $0 + $1.count.cost }
+        let tokens = rows.reduce(0) { $0 + $1.count.total }
+        if rows.isEmpty {
+            Text("Nothing in this range").foregroundStyle(.secondary)
+        } else {
+            Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 8) {
+                GridRow {
+                    Text(colors == nil ? "Project" : "Model").gridColumnAlignment(.leading)
+                    Text("Share")
+                    if sessions != nil { Text("Sessions") }
+                    Text("Tokens"); Text("Output"); Text("API value")
+                }
+                .font(.caption).foregroundStyle(.secondary)
+                ForEach(rows.indices, id: \.self) { i in
+                    let row = rows[i]
+                    let share = cost > 0 ? row.count.cost / cost : (tokens > 0 ? Double(row.count.total) / Double(tokens) : 0)
+                    GridRow {
+                        HStack(spacing: 6) {
+                            if let colors { Circle().fill(colors[i]).frame(width: 8, height: 8) }
+                            Text(row.key).lineLimit(1).truncationMode(.middle)
+                        }
+                        HStack(spacing: 6) {
+                            ProgressView(value: share).tint(colors?[i] ?? .accentColor).frame(width: 70)
+                            Text("\(Int((share * 100).rounded()))%").monospacedDigit().frame(width: 36, alignment: .trailing)
+                        }
+                        if let sessions { Text("\(sessions[row.key] ?? 0)").monospacedDigit() }
+                        Text(compact(row.count.total)).monospacedDigit()
+                        Text(compact(row.count.output)).monospacedDigit().foregroundStyle(.secondary)
+                        Text(row.count.cost > 0 ? money(row.count.cost) : "-").monospacedDigit()
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
 private struct AgentChart: View {
     let agent: String
     let days: Double
     @AppStorage(Prefs.limit5h) private var limit5h = 90.0
+    @State private var hover: Date?
     private var model: AppModel { .shared }
 
     var body: some View {
@@ -316,6 +505,14 @@ private struct AgentChart: View {
                     RuleMark(y: .value("Alert", limit5h))
                         .foregroundStyle(.red.opacity(0.6))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    if let hover {
+                        RuleMark(x: .value("Time", hover))
+                            .foregroundStyle(.secondary)
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                            .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                                tip(hover, samples)
+                            }
+                    }
                 }
                 .chartYScale(domain: 0...100)
                 .chartYAxis {
@@ -325,6 +522,7 @@ private struct AgentChart: View {
                     }
                 }
                 .chartForegroundStyleScale(["5-hour": Color.mint, "Weekly": Color.indigo])
+                .chartXSelection(value: $hover)
                 .frame(height: 150)
             }
             ForEach(model.usage[agent] ?? [], id: \.label) { window in
@@ -332,6 +530,25 @@ private struct AgentChart: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    /// Latest reading of each window at or before the pointed time.
+    private func tip(_ at: Date, _ samples: [UsageSample]) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(at.formatted(.dateTime.weekday(.abbreviated).hour().minute())).fontWeight(.semibold)
+            ForEach(["5h", "Week"], id: \.self) { window in
+                if let s = samples.last(where: { $0.window == window && $0.at <= at }) ?? samples.first(where: { $0.window == window }) {
+                    HStack(spacing: 6) {
+                        Circle().fill(window == "Week" ? Color.indigo : .mint).frame(width: 7, height: 7)
+                        Text("\(window == "Week" ? "Weekly" : "5-hour") \(Int(s.percent.rounded()))%").monospacedDigit()
+                    }
+                }
+            }
+        }
+        .font(.caption)
+        .padding(8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+        .fixedSize()
     }
 }
 
@@ -365,50 +582,6 @@ private struct ForecastLine: View {
                                              : date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
     }
 }
-
-private struct TokenTable: View {
-    private var model: AppModel { .shared }
-
-    var body: some View {
-        if let tokens = model.tokens {
-            Grid(alignment: .trailing, horizontalSpacing: 18, verticalSpacing: 8) {
-                GridRow {
-                    Text("").gridColumnAlignment(.leading)
-                    Text("Today"); Text("7 days"); Text("Sessions today"); Text("Sessions 7 days")
-                }
-                .font(.caption).foregroundStyle(.secondary)
-                ForEach(["Claude Code", "Codex"], id: \.self) { agent in
-                    let t = tokens[agent] ?? TokenSummary()
-                    GridRow {
-                        Text(agent).fontWeight(.medium)
-                        count(t.today); count(t.week)
-                        Text("\(t.sessionsToday)").monospacedDigit()
-                        Text("\(t.sessionsWeek)").monospacedDigit()
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity)
-        } else {
-            HStack(spacing: 10) {
-                ProgressView().controlSize(.small)
-                Text("Counting tokens - the first run reads the last 7 days of logs…").foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func count(_ c: TokenCount) -> some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            Text(c.total.formatted(.number.notation(.compactName))).monospacedDigit()
-            Text("\(c.output.formatted(.number.notation(.compactName))) out").font(.caption2).foregroundStyle(.tertiary)
-            if c.cost > 0 {
-                Text("≈ \(c.cost.formatted(.currency(code: "USD").precision(.fractionLength(c.cost < 10 ? 2 : 0))))")
-                    .font(.caption2).foregroundStyle(.secondary)
-            }
-        }
-    }
-}
-
-// MARK: - Alerts
 
 private struct AlertsPane: View {
     @AppStorage(Prefs.limit5h) private var limit5h = 90.0

@@ -158,6 +158,18 @@ let claudeLine = Data(#"{"type":"assistant","timestamp":"2026-12-07T09:19:41.356
 let ct = claudeTokens(line: claudeLine)!
 assert(ct.id == "msg_1" && ct.tokens == TokenCount(total: 117, output: 5))
 assert(claudeTokens(line: Data(#"{"type":"user","timestamp":"2026-12-07T09:19:41Z"}"#.utf8)) == nil)
+assert(logProject(line: Data(#"{"type":"user","cwd":"/Users/x/Code/my-app"}"#.utf8)) == "my-app")
+assert(logProject(line: Data(#"{"type":"session_meta","payload":{"cwd":"/tmp/demo/"}}"#.utf8)) == "demo")
+assert(logProject(line: Data(#"{"type":"user"}"#.utf8)) == nil)
+let tokenEntries = [
+    TokenEntry(day: "2026-12-07", agent: "Claude Code", model: "a", project: "p1", session: "s1", count: TokenCount(total: 10, output: 1, cost: 1)),
+    TokenEntry(day: "2026-12-08", agent: "Claude Code", model: "a", project: "p2", session: "s2", count: TokenCount(total: 5, output: 1, cost: 0.5)),
+    TokenEntry(day: "2026-12-08", agent: "Codex", model: "b", project: "p1", session: "s3", count: TokenCount(total: 100, output: 2, cost: 2)),
+]
+let byModel = tokenTotals(tokenEntries) { $0.model }
+assert(byModel.map(\.key) == ["b", "a"] && byModel[1].count == TokenCount(total: 15, output: 2, cost: 1.5))
+assert(tokenTotals(tokenEntries) { $0.project }.first?.count.total == 110)
+print("Token totals OK")
 let codexLine = Data(#"{"timestamp":"2026-12-07T09:00:00.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":43407,"output_tokens":622}}}}"#.utf8)
 assert(codexTokens(line: codexLine)?.cumulative == TokenCount(total: 43407, output: 622))
 assert(codexTokens(line: Data(#"{"timestamp":"2026-12-07T09:00:00Z","payload":{"type":"token_count","info":null}}"#.utf8)) == nil)

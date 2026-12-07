@@ -1,25 +1,21 @@
 import Foundation
 
-struct TokenSummary: Equatable {
-    var today = TokenCount()
-    var week = TokenCount()
-    var sessionsToday = 0
-    var sessionsWeek = 0
-}
-
-/// Token totals from the agents' own logs (Claude Code transcripts, Codex sessions) for the last 7 days.
-/// Logs are large, so each file is read once and then only from where the last scan stopped.
+/// Tokens from the agents' own logs (Claude Code transcripts, Codex sessions) for the last 30 days,
+/// per session, day and model. Logs are large, so each file is read once and then only from where the last scan stopped.
 enum TokenStats {
+    static let days = 30
+
     private struct FileState: Codable {
         var offset: UInt64 = 0
-        var days: [String: TokenCount] = [:]
+        var days: [String: [String: TokenCount]] = [:]   // day -> model -> tokens
         var last: TokenCount?   // Codex: last cumulative totals of the session
         var model: String?      // Codex: model of the latest turn
+        var project: String?
     }
 
-    private static let cacheURL = URL.applicationSupportDirectory.appending(path: "BsideNotch/token-cache-2.json")
+    private static let cacheURL = URL.applicationSupportDirectory.appending(path: "BsideNotch/token-cache-3.json")
 
-    @concurrent nonisolated static func scan() async -> [String: TokenSummary] {
+    @concurrent nonisolated static func scan() async -> [TokenEntry] {
         var cache = (try? JSONDecoder().decode([String: FileState].self, from: Data(contentsOf: cacheURL))) ?? [:]
         let home = FileManager.default.homeDirectoryForCurrentUser
         let codexHome = ProcessInfo.processInfo.environment["CODEX_HOME"].map { URL(fileURLWithPath: $0) } ?? home.appending(path: ".codex")
@@ -28,25 +24,23 @@ enum TokenStats {
             ("Codex", codexHome.appending(path: "sessions"), #""token_count""#),
         ]
         let now = Date()
-        let week = (0..<7).map { dayKey(now.addingTimeInterval(-Double($0) * 86400)) }
-        var result: [String: TokenSummary] = [:]
+        let window = Set((0..<days).map { dayKey(now.addingTimeInterval(-Double($0) * 86400)) })
+        var result: [TokenEntry] = []
         var seen: [String: FileState] = [:]
         for source in sources {
-            var summary = TokenSummary()
-            for file in recentLogs(in: source.root, since: now.addingTimeInterval(-7 * 86400)) {
+            for file in recentLogs(in: source.root, since: now.addingTimeInterval(-Double(days) * 86400)) {
                 var state = cache[file.path] ?? FileState()
                 read(file, from: &state, needle: Data(source.needle.utf8), claude: source.agent == "Claude Code")
                 seen[file.path] = state
-                for (day, count) in state.days where week.contains(day) {
-                    summary.week.add(count)
-                    if day == week[0] { summary.today.add(count) }
+                for (day, models) in state.days where window.contains(day) {
+                    for (model, count) in models {
+                        result.append(TokenEntry(day: day, agent: source.agent, model: model, project: state.project ?? "Unknown",
+                                                 session: file.path, count: count))
+                    }
                 }
-                if state.days[week[0]] != nil { summary.sessionsToday += 1 }
-                if state.days.keys.contains(where: week.contains) { summary.sessionsWeek += 1 }
             }
-            result[source.agent] = summary
         }
-        cache = seen   // files that left the 7-day window are dropped
+        cache = seen   // files that left the window are dropped
         try? JSONEncoder().encode(cache).write(to: cacheURL, options: .atomic)
         return result
     }
@@ -62,6 +56,7 @@ enum TokenStats {
 
     /// Adds complete lines after `state.offset`; a half-written last line waits for the next scan.
     nonisolated private static let turnContext = Data(#""turn_context""#.utf8)
+    nonisolated private static let cwd = Data(#""cwd""#.utf8)
 
     nonisolated private static func read(_ url: URL, from state: inout FileState, needle: Data, claude: Bool) {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return }
@@ -78,6 +73,7 @@ enum TokenStats {
             while let newline = pending[start...].firstIndex(of: 10) {
                 let line = pending[start..<newline]
                 start = newline + 1
+                if state.project == nil, line.firstRange(of: cwd) != nil { state.project = logProject(line: Data(line)) }
                 if !claude, line.firstRange(of: turnContext) != nil {
                     state.model = codexModel(line: Data(line)) ?? state.model
                     continue
@@ -86,7 +82,8 @@ enum TokenStats {
                 if claude {
                     guard let entry = claudeTokens(line: Data(line)) else { continue }
                     if let id = entry.id, !ids.insert(id).inserted { continue }
-                    state.days[dayKey(entry.at), default: TokenCount()].add(entry.tokens)
+                    guard entry.tokens.total > 0 else { continue }
+                    state.days[dayKey(entry.at), default: [:]][entry.model.isEmpty ? "unknown" : entry.model, default: TokenCount()].add(entry.tokens)
                 } else {
                     guard let entry = codexTokens(line: Data(line), model: state.model ?? "") else { continue }
                     let previous = state.last ?? TokenCount()
@@ -96,19 +93,11 @@ enum TokenStats {
                                                                      cost: max(0, entry.cumulative.cost - previous.cost))
                     state.last = entry.cumulative
                     guard add.total > 0 else { continue }
-                    state.days[dayKey(entry.at), default: TokenCount()].add(add)
+                    state.days[dayKey(entry.at), default: [:]][state.model ?? "unknown", default: TokenCount()].add(add)
                 }
             }
             state.offset += UInt64(start - pending.startIndex)
             pending = Data(pending[start...])
         }
-    }
-}
-
-extension TokenCount {
-    mutating func add(_ other: TokenCount) {
-        total += other.total
-        output += other.output
-        cost += other.cost
     }
 }
