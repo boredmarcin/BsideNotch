@@ -78,7 +78,23 @@ assert(nextCard(0, count: 1, delta: -20) == 0)
 let bt = #"{"SPBluetoothDataType":[{"device_connected":[{"AirPods Max (M)":{"device_minorType":"Headphones"}},{"Ulanzi Dial":{"device_batteryLevelMain":"100%","device_minorType":"Keyboard"}},{"AirPods Pro":{"device_batteryLevelLeft":"80%","device_batteryLevelRight":"65%","device_batteryLevelCase":"20%"}}],"device_not_connected":[{"KOSS":{"device_batteryLevelMain":"50%"}}]}]}"#
 let batteries = bluetoothBatteries(json: Data(bt.utf8))
 assert(batteries.map(\.name) == ["Ulanzi Dial", "AirPods Pro"])
-assert(batteries[1].percent == 65 && batteries[1].symbol == "airpods")
+assert(batteries[1].percent == 65 && batteries[1].symbol == "airpods.pro")
 assert(batterySymbol(name: "Magic Trackpad (M)", kind: "") == "rectangle.and.hand.point.up.left.fill")
 assert(batterySymbol(name: "Thing", kind: "") == "battery.75percent")
 print("Cards and BatteryParsing OK")
+
+let accessories: [[String: Any]] = [
+    ["Type": "InternalBattery", "Name": "InternalBattery-0", "Current Capacity": 80, "Max Capacity": 100],
+    ["Type": "Accessory Source", "Name": "AirPods Max (M)", "Accessory Category": "Headset", "Current Capacity": 71, "Max Capacity": 100, "Part Identifier": "Single", "Group Identifier": "G1", "Is Present": true],
+    ["Type": "Accessory Source", "Name": "AirPods Pro", "Part Identifier": "Left", "Group Identifier": "G2", "Current Capacity": 60, "Max Capacity": 100],
+    ["Type": "Accessory Source", "Name": "AirPods Pro", "Part Identifier": "Right", "Group Identifier": "G2", "Current Capacity": 55, "Max Capacity": 100, "Is Charging": true],
+    ["Type": "Accessory Source", "Name": "AirPods Pro", "Part Identifier": "Case", "Group Identifier": "G2", "Current Capacity": 10, "Max Capacity": 100],
+    ["Type": "Accessory Source", "Name": "Ulanzi Dial", "Accessory Category": "Mouse", "Current Capacity": 100, "Max Capacity": 100],
+    ["Type": "Accessory Source", "Name": "Gone", "Current Capacity": 5, "Max Capacity": 100, "Is Present": false],
+]
+let acc = accessoryBatteries(accessories)
+assert(acc.map(\.name) == ["AirPods Max (M)", "AirPods Pro", "Ulanzi Dial"])
+assert(acc[0].percent == 71 && acc[0].symbol == "airpods.max")
+assert(acc[1].percent == 55 && acc[1].charging && acc[1].symbol == "airpods.pro") // lower bud, case ignored
+assert(acc[2].symbol == "dial.medium.fill")
+print("AccessoryBatteries OK")

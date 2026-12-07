@@ -1,12 +1,12 @@
 import AppKit
-import IOKit
 import IOKit.ps
 
-/// Battery levels of this Mac, Apple Bluetooth accessories (IOKit) and other connected Bluetooth devices.
+/// Battery levels of this Mac, every accessory macOS tracks as a power source (Bluetooth / BLE headphones,
+/// trackpads, keyboards, mice, controllers...) and, as a fallback, Bluetooth devices only system_profiler knows.
 enum BatteryReader {
     @concurrent nonisolated static func read() async -> [DeviceBattery] {
         var list = macBattery().map { [$0] } ?? []
-        list += appleAccessories()
+        list += accessoryBatteries(accessorySources())
         list += otherBluetooth().filter { other in !list.contains { $0.name == other.name } }
         // Symbols missing on this macOS version fall back to a generic battery.
         return list.map { b in
@@ -24,24 +24,21 @@ enum BatteryReader {
                   d[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
                   let current = d[kIOPSCurrentCapacityKey] as? Int, let max = d[kIOPSMaxCapacityKey] as? Int, max > 0
             else { continue }
-            return DeviceBattery(name: "Mac", percent: Double(current * 100 / max), symbol: "laptopcomputer")
+            return DeviceBattery(name: "Mac", percent: Double(current * 100 / max), symbol: "laptopcomputer",
+                                 charging: d[kIOPSIsChargingKey] as? Bool == true)
         }
         return nil
     }
 
-    nonisolated private static func appleAccessories() -> [DeviceBattery] {
-        var iterator = io_iterator_t()
-        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("AppleDeviceManagementHIDEventService"), &iterator) == KERN_SUCCESS
-        else { return [] }
-        defer { IOObjectRelease(iterator) }
-        var list: [DeviceBattery] = []
-        while case let service = IOIteratorNext(iterator), service != 0 {
-            defer { IOObjectRelease(service) }
-            func property(_ key: String) -> Any? { IORegistryEntryCreateCFProperty(service, key as CFString, nil, 0)?.takeRetainedValue() }
-            guard let percent = property("BatteryPercent") as? Int, let name = property("Product") as? String else { continue }
-            list.append(DeviceBattery(name: name, percent: Double(percent), symbol: batterySymbol(name: name, kind: "")))
-        }
-        return list
+    private typealias SourcesByType = @convention(c) (Int32) -> Unmanaged<CFTypeRef>?
+    private static let sourcesByType = dlsym(dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_LAZY), "IOPSCopyPowerSourcesByType")
+        .map { unsafeBitCast($0, to: SourcesByType.self) }
+
+    /// Private IOKit call behind `pmset -g accps`; type 4 (kIOPSSourceAll) includes accessories. Missing = empty list.
+    nonisolated private static func accessorySources() -> [[String: Any]] {
+        guard let sourcesByType, let info = sourcesByType(4)?.takeRetainedValue(),
+              let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return [] }
+        return list.compactMap { IOPSGetPowerSourceDescription(info, $0)?.takeUnretainedValue() as? [String: Any] }
     }
 
     nonisolated private static func otherBluetooth() -> [DeviceBattery] {

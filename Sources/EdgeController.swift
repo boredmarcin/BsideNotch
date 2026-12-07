@@ -89,7 +89,7 @@ import SwiftUI
     /// Second card of the left strip: one ring per device battery.
     func setBatteries(_ batteries: [DeviceBattery]) {
         let items = batteries.prefix(BumpView.maxItems).map { BumpItem(id: $0.name, symbol: $0.symbol, ring: true) }
-        for b in batteries { state.usage[b.name] = [UsageWindow(label: "", percent: b.percent, resetsAt: nil)] }
+        for b in batteries { state.usage[b.name] = [UsageWindow(label: b.charging ? "Charging" : "", percent: b.percent, resetsAt: nil)] }
         let cards = items.isEmpty ? [BumpItem.controls] : [BumpItem.controls, Array(items)]
         guard cards.map({ $0.map(\.id) }) != state.cards.map({ $0.map(\.id) }) else { return }
         withAnimation(BumpView.spring) {
