@@ -47,7 +47,7 @@ struct SideNotchShape: Shape {
 
 struct BumpView: View {
     static let stripWidth: CGFloat = 38
-    static let collapsedWidth: CGFloat = 4
+    static let collapsedWidth: CGFloat = 2
     static let itemSize: CGFloat = 28
     static let spacing: CGFloat = 10
     static let taper: CGFloat = 64
