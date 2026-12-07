@@ -147,11 +147,18 @@ import SwiftUI
         scheduleHide(after: 0.8)
     }
 
-    /// Saves where macOS keeps screenshots (Desktop unless changed), named like the system does.
+    /// Folder chosen in settings, else where macOS saves screenshots (Desktop unless changed there).
+    static var saveFolder: URL {
+        let chosen = Prefs.string(Prefs.screenshotFolder)
+        if !chosen.isEmpty { return URL(fileURLWithPath: chosen) }
+        return (UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location"))
+            .map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) } ?? URL.desktopDirectory
+    }
+
+    /// Saves to `saveFolder`, named like the system does.
     private func save() {
         guard let file = model.file else { return }
-        let folder = (UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location"))
-            .map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) } ?? URL.desktopDirectory
+        let folder = Self.saveFolder
         let target = folder.appending(path: "Screenshot \(Self.stamp()).png")
         do {
             try FileManager.default.copyItem(at: file, to: target)

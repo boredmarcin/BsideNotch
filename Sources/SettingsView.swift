@@ -688,6 +688,7 @@ private struct RightEdgePane: View {
     @AppStorage(Prefs.fileTray) private var fileTray = true
     @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
     @AppStorage(Prefs.screenshots) private var screenshots = false
+    @AppStorage(Prefs.screenshotFolder) private var screenshotFolder = ""
 
     var body: some View {
         Form {
@@ -728,10 +729,30 @@ private struct RightEdgePane: View {
             Section {
                 Toggle("Screenshot with ⌘⇧2", isOn: $screenshots)
                     .onChange(of: screenshots) { ScreenshotTool.shared.apply() }
+                LabeledContent("Save to") {
+                    HStack(spacing: 8) {
+                        Text(screenshotFolder.isEmpty ? "\(ScreenshotTool.saveFolder.lastPathComponent) (as macOS)" : URL(fileURLWithPath: screenshotFolder).lastPathComponent)
+                            .foregroundStyle(.secondary)
+                            .help(ScreenshotTool.saveFolder.path)
+                        Button("Choose…") {
+                            let open = NSOpenPanel()
+                            open.canChooseDirectories = true
+                            open.canChooseFiles = false
+                            open.canCreateDirectories = true
+                            open.directoryURL = ScreenshotTool.saveFolder
+                            open.prompt = "Choose"
+                            if open.runModal() == .OK, let url = open.url { screenshotFolder = url.path }
+                        }
+                        if !screenshotFolder.isEmpty {
+                            Button("Reset") { screenshotFolder = "" }
+                        }
+                    }
+                }
+                .disabled(!screenshots)
             } header: {
                 Text("Screenshots")
             } footer: {
-                Text("Select an area, then pick Copy or Save on the card at the right edge (or drag the shot out). Left alone, it stays on the clipboard. macOS may ask to allow screen recording.")
+                Text("Select an area, then pick Copy or Save in the drawer at the right edge, or drag the shot out. Left alone, it is copied when the bar runs out; the x throws it away. Shots also wait in the tray. macOS may ask to allow screen recording.")
                     .foregroundStyle(.secondary)
             }
             PomodoroSection(edge: "right")
