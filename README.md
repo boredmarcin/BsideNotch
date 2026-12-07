@@ -78,6 +78,14 @@ open BsideNotch.xcodeproj
 
 The Xcode project is generated from `project.yml` and is not committed. Sign with your own team in Xcode - the Accessibility permission is tied to the signature.
 
+## Download
+
+Get the latest `BsideNotch-x.y.z.dmg` from [Releases](https://github.com/boredmarcin/BsideNotch/releases), open it and drag BsideNotch to Applications. Signed with Developer ID and notarized by Apple.
+
 ## Credits
 
 Agent logos come from [Simple Icons](https://simpleicons.org) (CC0). The logos are trademarks of their respective owners and are used only to identify each tool.
+
+## License
+
+[MIT](LICENSE)
