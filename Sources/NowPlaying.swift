@@ -26,10 +26,21 @@ enum NowPlaying {
     }
 }
 
-/// Track line from a player's reply; empty or bare separator means nothing is loaded.
-func trackText(_ reply: String) -> String? {
-    let t = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !t.isEmpty, t != "-" else { return nil }
-    if t.hasPrefix("- ") { return String(t.dropFirst(2)) }   // no artist (e.g. a podcast)
-    return t
+extension NowPlaying {
+    /// Sends the button straight to Spotify or Music (the one playing, else the first running), so a video
+    /// in a browser is left alone. Falls back to the media key when neither player is running.
+    static func control(_ key: PlaybackKey) {
+        let running = players.filter { p in NSRunningApplication.runningApplications(withBundleIdentifier: p.0).isEmpty == false }.map(\.1)
+        guard !running.isEmpty else { Playback.press(key); return }
+        let command = switch key { case .play: "playpause"; case .next: "next track"; case .previous: "previous track" }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let target = running.first { name in
+                var error: NSDictionary?
+                return NSAppleScript(source: "tell application \"\(name)\" to return (player state as text)")?
+                    .executeAndReturnError(&error).stringValue == "playing"
+            } ?? running[0]
+            var error: NSDictionary?
+            NSAppleScript(source: "tell application \"\(target)\" to \(command)")?.executeAndReturnError(&error)
+        }
+    }
 }

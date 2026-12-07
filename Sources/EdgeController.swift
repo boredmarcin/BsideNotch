@@ -294,9 +294,9 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case BumpItem.silent:
             Volume.setMuted(!Volume.muted)
             refreshToggles()
-        case "Previous": Playback.press(.previous); refreshTrack(after: 0.6)
-        case "Play / Pause": Playback.press(.play); refreshTrack(after: 0.6)
-        case "Next": Playback.press(.next); refreshTrack(after: 0.6)
+        case "Previous": NowPlaying.control(.previous); refreshTrack(after: 0.6)
+        case "Play / Pause": NowPlaying.control(.play); refreshTrack(after: 0.6)
+        case "Next": NowPlaying.control(.next); refreshTrack(after: 0.6)
         case BumpItem.calendar: onCalendarTap()
         case BumpItem.awake:
             KeepAwake.set(!KeepAwake.on)

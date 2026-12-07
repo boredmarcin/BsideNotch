@@ -35,3 +35,11 @@ func outputSymbol(name: String, kind: String) -> String {
     default: return "hifispeaker.fill"
     }
 }
+
+/// Track line from a player's reply; empty or bare separator means nothing is loaded.
+func trackText(_ reply: String) -> String? {
+    let t = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !t.isEmpty, t != "-" else { return nil }
+    if t.hasPrefix("- ") { return String(t.dropFirst(2)) }   // no artist (e.g. a podcast)
+    return t
+}
