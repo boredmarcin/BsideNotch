@@ -4,12 +4,13 @@ struct UsageWindow: Equatable {
     var label: String
     var percent: Double
     var resetsAt: Date?
+    var model = false   // weekly limit of one model (label = its name), next to the overall ones
 }
 
 /// An agent is about to hit a limit when any of its windows is at or above its threshold
 /// (the weekly one has its own, every shorter window uses the 5-hour one).
 func nearLimit(_ windows: [UsageWindow], limit5h: Double = 90, limitWeek: Double = 90) -> Bool {
-    windows.contains { $0.percent >= ($0.label == "Week" ? limitWeek : limit5h) }
+    windows.contains { $0.percent >= ($0.label == "Week" || $0.model ? limitWeek : limit5h) }
 }
 
 /// A limit window started over: the same window dropped by at least 10 points (a 3% window resetting is no news).
@@ -93,14 +94,23 @@ func claudeUsage(cliOutput: Data, now: Date) -> [UsageWindow]? {
     return nil
 }
 
-/// Claude usage limits: {"five_hour": {"utilization": 34.0, "resets_at": "<ISO 8601>"}, "seven_day": {...}}.
+/// Claude usage limits: {"five_hour": {"utilization": 34.0, "resets_at": "<ISO 8601>"}, "seven_day": {...}},
+/// plus per-model weekly limits from `limits` entries of kind `weekly_scoped` (scope.model.display_name).
 func claudeUsage(json: Data, now: Date) -> [UsageWindow]? {
     guard let dict = try? JSONSerialization.jsonObject(with: json) as? [String: Any] else { return nil }
     let windows = [("five_hour", "5h"), ("seven_day", "Week")].compactMap { key, label -> UsageWindow? in
         guard let w = dict[key] as? [String: Any], let used = (w["utilization"] as? NSNumber)?.doubleValue else { return nil }
         return window(label, used, (w["resets_at"] as? String).flatMap(parseISO8601), now: now)
     }
-    return windows.isEmpty ? nil : windows
+    let scoped = (dict["limits"] as? [[String: Any]] ?? []).compactMap { limit -> UsageWindow? in
+        guard limit["kind"] as? String == "weekly_scoped",
+              let name = ((limit["scope"] as? [String: Any])?["model"] as? [String: Any])?["display_name"] as? String, !name.isEmpty,
+              let used = ((limit["percent_precise"] ?? limit["percent"]) as? NSNumber)?.doubleValue else { return nil }
+        var scopedWindow = window(name, used, (limit["resets_at"] as? String).flatMap(parseISO8601), now: now)
+        scopedWindow.model = true
+        return scopedWindow
+    }
+    return windows.isEmpty ? nil : windows + scoped
 }
 
 func parseISO8601(_ string: String) -> Date? {

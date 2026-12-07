@@ -501,7 +501,7 @@ struct BumpView: View {
                                 Text("\(Int(window.percent.rounded()))%")
                                     .font(.system(size: 26, weight: .semibold).monospacedDigit())
                                     .foregroundStyle(nearLimit([window], limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek)) ? Color.red : .white)
-                                Text(window.label.lowercased() + (window.resetsAt.map { " · ↻ \(resetText($0))" } ?? ""))
+                                Text((window.model ? window.label : window.label.lowercased()) + (window.resetsAt.map { " · ↻ \(resetText($0))" } ?? ""))
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(.white.opacity(0.55))
                             }

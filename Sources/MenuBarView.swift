@@ -4,7 +4,6 @@ import SwiftUI
 /// device batteries as rings, Settings and Quit.
 struct MenuBarView: View {
     var close: () -> Void = {}
-    var arrowX: CGFloat = 160   // where the arrow on the top edge points, from the leading edge
     @Environment(\.openSettings) private var openSettings
     @AppStorage(Prefs.hiddenAgents) private var hiddenAgents = ""
     @AppStorage(Prefs.limit5h) private var limit5h = 90.0
@@ -61,36 +60,13 @@ struct MenuBarView: View {
         }
         .padding(16)
         .frame(width: 320)
-        .padding(.top, MenuBarShape.arrow)
-        .glassEffect(.regular, in: MenuBarShape(arrowX: arrowX))
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var agents: [BumpItem] {
         let hidden = hiddenAgents.split(separator: "\n").map(String.init)
         return Prefs.agentOrderList.filter { !hidden.contains($0) }
             .compactMap { id in BumpItem.agents.first { $0.id == id } }
-    }
-}
-
-/// Rounded panel with a small arrow on its top edge, pointing at the menu bar icon.
-struct MenuBarShape: Shape {
-    static let arrow: CGFloat = 8
-    var arrowX: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        let radius: CGFloat = 16, half: CGFloat = 9
-        let top = rect.minY + Self.arrow
-        let x = min(max(arrowX, rect.minX + radius + half), rect.maxX - radius - half)
-        var path = Path(roundedRect: CGRect(x: rect.minX, y: top, width: rect.width, height: rect.height - Self.arrow),
-                        cornerRadius: radius, style: .continuous)
-        var tip = Path()
-        tip.move(to: CGPoint(x: x - half, y: top + 0.5))
-        tip.addLine(to: CGPoint(x: x - 1.5, y: rect.minY + 1.5))
-        tip.addQuadCurve(to: CGPoint(x: x + 1.5, y: rect.minY + 1.5), control: CGPoint(x: x, y: rect.minY))
-        tip.addLine(to: CGPoint(x: x + half, y: top + 0.5))
-        tip.closeSubpath()
-        path = path.union(tip)
-        return path
     }
 }
 
@@ -128,11 +104,11 @@ private struct AgentLimits: View {
                 Text("No data yet").font(.caption).foregroundStyle(.secondary).padding(.leading, 24)
             }
             ForEach(windows, id: \.label) { w in
-                let near = w.percent >= (w.label == "Week" ? limitWeek : limit5h)
+                let near = nearLimit([w], limit5h: limit5h, limitWeek: limitWeek)
                 HStack(spacing: 10) {
                     Text(w.label == "Week" ? "W" : w.label)
                         .font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                        .frame(width: 18, alignment: .leading)
+                        .lineLimit(1).frame(width: 36, alignment: .leading)
                     LimitBar(percent: w.percent, style: near ? AnyShapeStyle(.red) : tint)
                     Text("\(Int(w.percent.rounded()))%")
                         .font(.callout.monospacedDigit().weight(.medium))

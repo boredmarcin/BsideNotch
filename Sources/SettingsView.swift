@@ -546,7 +546,7 @@ private struct AgentChart: View {
 
     var body: some View {
         let since = Date().addingTimeInterval(-days * 86400)
-        let samples = model.history.filter { $0.agent == agent && $0.at >= since }
+        let samples = model.history.filter { $0.agent == agent && $0.at >= since && ["5h", "Week"].contains($0.window) }
         VStack(alignment: .leading, spacing: 10) {
             if samples.isEmpty {
                 ContentUnavailableView("No history yet", systemImage: "chart.xyaxis.line",
@@ -616,7 +616,7 @@ private struct ForecastLine: View {
 
     var body: some View {
         let samples = model.history.filter { $0.agent == agent && $0.window == window.label }.map { (at: $0.at, percent: $0.percent) }
-        let lookback: TimeInterval = window.label == "Week" ? 86400 : 3600
+        let lookback: TimeInterval = window.label == "Week" || window.model ? 86400 : 3600
         let eta = limitForecast(samples, resetsAt: window.resetsAt, lookback: lookback, now: Date())
         HStack(spacing: 8) {
             Image(systemName: eta == nil ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
