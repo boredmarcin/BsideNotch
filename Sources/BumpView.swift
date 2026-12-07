@@ -195,8 +195,12 @@ struct BumpView: View {
     private var grown: some View {
         let active = live ?? lastKind
         return ZStack(alignment: alignment) {
-            bubble.opacity(active == .bubble ? 1 : 0)
-            drawer.opacity(active == .drawer ? 1 : 0).allowsHitTesting(live == .drawer)
+            // One replaces the other at once (no cross-fade of two contents); only the mask around them animates.
+            bubble.opacity(active == .bubble ? 1 : 0).animation(nil, value: active)
+                .modifier(Revealed(edge: edge, shown: shown))
+            drawer.opacity(active == .drawer ? 1 : 0).animation(nil, value: active)
+                .modifier(Revealed(edge: edge, shown: shown))
+                .allowsHitTesting(live == .drawer)
             if live == .mirror { mirror }
         }
         .onChange(of: live) { _, new in if let new { lastKind = new } }
@@ -352,7 +356,6 @@ struct BumpView: View {
             .padding(.horizontal, Self.drawerPad)
             .padding(.vertical, Self.drawerPad + Self.fillet)
             .foregroundStyle(.white)
-            .modifier(Revealed(edge: edge, shown: shown))
         }
     }
 
@@ -470,7 +473,6 @@ struct BumpView: View {
         if !text.isEmpty {
             bubbleText(text)
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { bubbleSize = $0 }
-                .modifier(Revealed(edge: edge, shown: shown))
                 .onChange(of: hoveredLabel, initial: true) { _, new in if let new { lastLabel = new } }
                 .accessibilityHidden(hoveredLabel == nil)
         }
