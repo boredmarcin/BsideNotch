@@ -14,9 +14,10 @@ enum TokenStats {
         var offset: UInt64 = 0
         var days: [String: TokenCount] = [:]
         var last: TokenCount?   // Codex: last cumulative totals of the session
+        var model: String?      // Codex: model of the latest turn
     }
 
-    private static let cacheURL = URL.applicationSupportDirectory.appending(path: "BsideNotch/token-cache.json")
+    private static let cacheURL = URL.applicationSupportDirectory.appending(path: "BsideNotch/token-cache-2.json")
 
     @concurrent nonisolated static func scan() async -> [String: TokenSummary] {
         var cache = (try? JSONDecoder().decode([String: FileState].self, from: Data(contentsOf: cacheURL))) ?? [:]
@@ -37,9 +38,8 @@ enum TokenStats {
                 read(file, from: &state, needle: Data(source.needle.utf8), claude: source.agent == "Claude Code")
                 seen[file.path] = state
                 for (day, count) in state.days where week.contains(day) {
-                    summary.week.total += count.total
-                    summary.week.output += count.output
-                    if day == week[0] { summary.today.total += count.total; summary.today.output += count.output }
+                    summary.week.add(count)
+                    if day == week[0] { summary.today.add(count) }
                 }
                 if state.days[week[0]] != nil { summary.sessionsToday += 1 }
                 if state.days.keys.contains(where: week.contains) { summary.sessionsWeek += 1 }
@@ -61,6 +61,8 @@ enum TokenStats {
     }
 
     /// Adds complete lines after `state.offset`; a half-written last line waits for the next scan.
+    nonisolated private static let turnContext = Data(#""turn_context""#.utf8)
+
     nonisolated private static func read(_ url: URL, from state: inout FileState, needle: Data, claude: Bool) {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return }
         defer { try? handle.close() }
@@ -76,26 +78,37 @@ enum TokenStats {
             while let newline = pending[start...].firstIndex(of: 10) {
                 let line = pending[start..<newline]
                 start = newline + 1
+                if !claude, line.firstRange(of: turnContext) != nil {
+                    state.model = codexModel(line: Data(line)) ?? state.model
+                    continue
+                }
                 guard line.firstRange(of: needle) != nil else { continue }
                 if claude {
                     guard let entry = claudeTokens(line: Data(line)) else { continue }
                     if let id = entry.id, !ids.insert(id).inserted { continue }
-                    state.days[dayKey(entry.at), default: TokenCount()].total += entry.tokens.total
-                    state.days[dayKey(entry.at), default: TokenCount()].output += entry.tokens.output
+                    state.days[dayKey(entry.at), default: TokenCount()].add(entry.tokens)
                 } else {
-                    guard let entry = codexTokens(line: Data(line)) else { continue }
+                    guard let entry = codexTokens(line: Data(line), model: state.model ?? "") else { continue }
                     let previous = state.last ?? TokenCount()
                     let reset = entry.cumulative.total < previous.total
                     let add = reset ? entry.cumulative : TokenCount(total: entry.cumulative.total - previous.total,
-                                                                     output: entry.cumulative.output - previous.output)
+                                                                     output: entry.cumulative.output - previous.output,
+                                                                     cost: max(0, entry.cumulative.cost - previous.cost))
                     state.last = entry.cumulative
                     guard add.total > 0 else { continue }
-                    state.days[dayKey(entry.at), default: TokenCount()].total += add.total
-                    state.days[dayKey(entry.at), default: TokenCount()].output += add.output
+                    state.days[dayKey(entry.at), default: TokenCount()].add(add)
                 }
             }
             state.offset += UInt64(start - pending.startIndex)
             pending = Data(pending[start...])
         }
+    }
+}
+
+extension TokenCount {
+    mutating func add(_ other: TokenCount) {
+        total += other.total
+        output += other.output
+        cost += other.cost
     }
 }

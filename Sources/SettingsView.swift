@@ -280,7 +280,7 @@ private struct StatisticsPane: View {
             } header: {
                 Text("Tokens and sessions")
             } footer: {
-                Text("Counted from the agents' own logs on this Mac. Includes cached input.").foregroundStyle(.secondary)
+                Text("Counted from the agents' own logs on this Mac. Includes cached input. $ = what the same tokens would cost at API list prices - with a subscription you don't pay per token.").foregroundStyle(.secondary)
             }
         }
         .task {
@@ -400,6 +400,10 @@ private struct TokenTable: View {
         VStack(alignment: .trailing, spacing: 0) {
             Text(c.total.formatted(.number.notation(.compactName))).monospacedDigit()
             Text("\(c.output.formatted(.number.notation(.compactName))) out").font(.caption2).foregroundStyle(.tertiary)
+            if c.cost > 0 {
+                Text("≈ \(c.cost.formatted(.currency(code: "USD").precision(.fractionLength(c.cost < 10 ? 2 : 0))))")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
         }
     }
 }

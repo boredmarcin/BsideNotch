@@ -315,3 +315,15 @@ assert(st.sessionText(agent: "Claude Code", now: s0.addingTimeInterval(ActivityT
 assert(codexCwd(line: Data(#"{"type":"turn_context","payload":{"cwd":"/a/b"}}"#.utf8)) == "/a/b")
 assert(claudeHookEvent(line: Data(#"{"hook_event_name":"Stop","session_id":"s","cwd":"/a/c"}"#.utf8))?.cwd == "/a/c")
 print("Agent sessions OK")
+
+// Cost at API list prices
+let opusLine = Data(#"{"type":"assistant","timestamp":"2026-12-07T09:00:00Z","message":{"id":"m","model":"claude-opus-5-5","usage":{"input_tokens":1000000,"cache_creation_input_tokens":1000000,"cache_read_input_tokens":1000000,"output_tokens":1000000,"cache_creation":{"ephemeral_1h_input_tokens":0}}}}"#.utf8)
+assert(abs(claudeTokens(line: opusLine)!.tokens.cost - (4 + 5 + 0.20 + 20)) < 1e-9)
+let hourLine = Data(#"{"type":"assistant","timestamp":"2026-12-07T09:00:00Z","message":{"model":"claude-opus-5-5[1m]","usage":{"cache_creation_input_tokens":1000000,"cache_creation":{"ephemeral_1h_input_tokens":1000000}}}}"#.utf8)
+assert(abs(claudeTokens(line: hourLine)!.tokens.cost - 8) < 1e-9)
+let unknown = Data(#"{"type":"assistant","timestamp":"2026-12-07T09:00:00Z","message":{"model":"<synthetic>","usage":{"output_tokens":5}}}"#.utf8)
+assert(claudeTokens(line: unknown)!.tokens.cost == 0)
+let solLine = Data(#"{"timestamp":"2026-12-07T09:00:00Z","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":2000000,"cached_input_tokens":1000000,"output_tokens":1000000,"total_tokens":3000000}}}}"#.utf8)
+assert(abs(codexTokens(line: solLine, model: "gpt-6.2-sol")!.cumulative.cost - (2 + 0.10 + 10)) < 1e-9)
+assert(codexModel(line: Data(#"{"type":"turn_context","payload":{"model":"gpt-6.1-sol"}}"#.utf8)) == "gpt-6.1-sol")
+print("Token cost OK")
