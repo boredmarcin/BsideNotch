@@ -25,6 +25,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
+        NSCalendarsFullAccessUsageDescription: BsideNotch shows a dot when you have events today and lists them when you hover the calendar icon.
         NSBluetoothAlwaysUsageDescription: BsideNotch shows a short notice when a Bluetooth device connects or disconnects.
     settings:
       base:

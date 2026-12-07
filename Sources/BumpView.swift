@@ -65,10 +65,12 @@ struct BumpItem: Identifiable {
     var ring = false                  // progress ring from `BumpState.usage`
     var title: String? = nil          // bubble text when the id is not readable
     var choice = false                // one of several (audio outputs): dimmed unless active
+    var dot = false                   // small dot at the icon's corner (e.g. events left today)
 }
 
 extension BumpItem {
     static let silent = "Silent"
+    static let calendar = "Calendar"
     static let output = "Output"
     static let controls = [
         BumpItem(id: silent, symbol: "speaker.wave.2.fill", activeSymbol: "speaker.slash.fill"),
@@ -289,6 +291,12 @@ struct BumpView: View {
             .opacity(percent == nil && state.agentStatus[item.id] == nil ? 0.4 : 1)
         } else {
             glyph.opacity(item.choice && !state.active.contains(item.id) && state.drawerHovered != item.id ? 0.4 : 1)
+                .overlay(alignment: .topTrailing) {
+                    if item.dot {
+                        Circle().fill(.white).frame(width: 5, height: 5).offset(x: 3, y: -2)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
         }
     }
 

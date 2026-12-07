@@ -23,7 +23,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         let host = NSHostingView(rootView: BumpView(edge: edge, state: state, onTap: { [weak self] id in self?.tap(id) }))
         host.sizingOptions = []
         panel.contentView = host
-        state.cards = edge == .left ? leftCards() : [Self.agentItems()]
+        state.cards = edge == .left ? leftCards() : [rightItems()]
         reposition()
         if enabled {
             panel.orderFrontRegardless()
@@ -42,15 +42,36 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     private var enabled: Bool { Prefs.bool(edge == .left ? Prefs.leftEnabled : Prefs.rightEnabled) }
 
-    private static func agentItems() -> [BumpItem] {
+    private var calendar: CalendarSummary?   // nil = no calendar access yet
+
+    /// Right strip: AI agents, then the calendar.
+    private func rightItems() -> [BumpItem] {
         let hidden = Prefs.list(Prefs.hiddenAgents)
-        return Prefs.agentOrderList.filter { !hidden.contains($0) }.compactMap { id in BumpItem.agents.first { $0.id == id } }
+        var items = Prefs.agentOrderList.filter { !hidden.contains($0) }.compactMap { id in BumpItem.agents.first { $0.id == id } }
+        if Prefs.bool(Prefs.calendar) {
+            let lines = calendar?.lines ?? ["Click to allow calendar access"]
+            items.append(BumpItem(id: BumpItem.calendar, symbol: "calendar", title: (["Today"] + lines).joined(separator: "\n"), dot: calendar?.dot ?? false))
+        }
+        return Array(items.prefix(BumpView.maxItems))
     }
+
+    private func updateRightCards() {
+        let items = rightItems()
+        let look = { (items: [BumpItem]) in items.map { "\($0.id)|\($0.dot)|\($0.title ?? "")" } }
+        guard look(items) != look(state.cards[0]) else { return }
+        withAnimation(BumpView.spring) { state.cards = [items] }
+    }
+
+    func setCalendar(_ summary: CalendarSummary?) {
+        calendar = summary
+        updateRightCards()
+    }
+
+    var onCalendarTap: () -> Void = {}
 
     func applyPrefs() {
         if edge == .right {
-            let items = Self.agentItems()
-            if items.map(\.id) != state.cards[0].map(\.id) { withAnimation(BumpView.spring) { state.cards = [items] } }
+            updateRightCards()
         } else {
             updateLeftCards()
         }
@@ -177,6 +198,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case "Previous": Playback.press(.previous)
         case "Play / Pause": Playback.press(.play)
         case "Next": Playback.press(.next)
+        case BumpItem.calendar: onCalendarTap()
         case let id where id.hasPrefix("output-"):
             if let device = UInt32(id.dropFirst("output-".count)) { AudioOutputs.select(device) }
             refreshToggles()

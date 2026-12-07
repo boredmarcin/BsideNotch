@@ -556,6 +556,7 @@ private struct GeneralPane: View {
     @AppStorage(Prefs.rightEnabled) private var rightEnabled = true
     @AppStorage(Prefs.stripPosition) private var position = "center"
     @AppStorage(Prefs.stripDisplay) private var display = "outer"
+    @AppStorage(Prefs.calendar) private var calendar = true
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -588,6 +589,14 @@ private struct GeneralPane: View {
                     Text("Lower").tag("lower")
                 }
                 .pickerStyle(.segmented)
+            }
+            Section {
+                Toggle("Calendar on the right edge", isOn: $calendar)
+            } header: {
+                Text("Extras")
+            } footer: {
+                Text("A dot on the calendar icon while you have events left today; hover it for the list. Click it to allow access or to open Calendar.")
+                    .foregroundStyle(.secondary)
             }
             Section {
                 Picker("With several displays", selection: $display) {

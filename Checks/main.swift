@@ -274,3 +274,15 @@ assert(drawerIndex(at: CGPoint(x: 100, y: 600), drawer: drawerRect, count: 3, it
 let rDrawer = sideDrawerFrame(strip: CGRect(x: 1762, y: 400, width: 38, height: 256), edge: .right, row: 0, rows: 2, count: 3, item: 28, spacing: 10, pad: 6)
 assert(rDrawer.maxX == 1762)
 print("Output drawer OK")
+
+// Calendar summary: past events dropped, all-day first, dot while something is left
+let noon = Date(timeIntervalSince1970: 1_800_000_000)
+let evs = [TodayEvent(title: "Past", start: noon - 7200, end: noon - 3600, allDay: false),
+           TodayEvent(title: "Call", start: noon + 3600, end: noon + 5400, allDay: false),
+           TodayEvent(title: "Holiday", start: noon - 40000, end: noon + 40000, allDay: true),
+           TodayEvent(title: "Standup", start: noon - 600, end: noon + 600, allDay: false)]
+let cal = calendarSummary(evs, now: noon)
+assert(cal.dot && cal.lines.count == 3)
+assert(cal.lines[0] == "All day  Holiday" && cal.lines[1] == "Now  Standup" && cal.lines[2].hasSuffix("Call"))
+assert(calendarSummary([evs[0]], now: noon) == CalendarSummary(dot: false, lines: ["Nothing more today"]))
+print("Calendar OK")

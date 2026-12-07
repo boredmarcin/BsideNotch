@@ -29,6 +29,7 @@ struct BsideNotchApp: App {
     private var powerTokens: [Int32] = []
     private var bluetooth: BluetoothWatcher?
     private var activity: AgentActivityMonitor?
+    private var calendar: CalendarMonitor?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
@@ -62,6 +63,15 @@ struct BsideNotchApp: App {
             agents?.setActivity(waiting: waiting, signal: signal)
         }
         activity?.start()
+        calendar = CalendarMonitor { summary in agents?.setCalendar(summary) }
+        calendar?.start()
+        agents?.onCalendarTap = { [weak self] in
+            if CalendarMonitor.authorized {
+                NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Calendar.app"))
+            } else {
+                self?.calendar?.requestAccess()
+            }
+        }
         readBatteries()
         bluetooth = BluetoothWatcher { [weak self] name, symbol, connected in
             self?.edges.first { $0.edge == .left }?.announceDevice(name: name, symbol: symbol, connected: connected)
