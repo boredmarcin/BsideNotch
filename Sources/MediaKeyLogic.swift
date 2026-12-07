@@ -21,3 +21,17 @@ func stepped(_ level: Float, up: Bool, fine: Bool) -> Float {
     let step: Float = fine ? 1 / 64 : 1 / 16
     return min(1, max(0, ((level / step).rounded() + (up ? 1 : -1)) * step))
 }
+
+/// SF Symbol for an audio output, from its name and connection kind ("builtin", "bluetooth", "display", "airplay", other).
+func outputSymbol(name: String, kind: String) -> String {
+    let n = name.lowercased()
+    if n.contains("airpods") { return n.contains("max") ? "airpods.max" : n.contains("pro") ? "airpods.pro" : "airpods" }
+    if n.contains("beats") || n.contains("headphone") || n.contains("buds") { return "headphones" }
+    switch kind {
+    case "builtin": return "laptopcomputer"
+    case "display": return "display"
+    case "airplay": return "airplay.audio"
+    case "bluetooth": return "headphones"
+    default: return "hifispeaker.fill"
+    }
+}

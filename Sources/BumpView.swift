@@ -61,6 +61,8 @@ struct BumpItem: Identifiable {
     var logo: String? = nil           // asset name, preferred over the symbol
     var logoStyle = AnyShapeStyle(.white)
     var ring = false                  // progress ring from `BumpState.usage`
+    var title: String? = nil          // bubble text when the id is not readable
+    var choice = false                // one of several (audio outputs): dimmed unless active
 }
 
 extension BumpItem {
@@ -257,7 +259,7 @@ struct BumpView: View {
             .padding(2)
             .opacity(percent == nil && state.agentStatus[item.id] == nil ? 0.4 : 1)
         } else {
-            glyph
+            glyph.opacity(item.choice && !state.active.contains(item.id) ? 0.4 : 1)
         }
     }
 
@@ -271,7 +273,8 @@ struct BumpView: View {
                 return "\(w.label)  \(pct)" + (w.resetsAt.map { " · resets \(resetText($0))" } ?? "")
             }).joined(separator: "\n")
         }
-        guard item.activeSymbol != nil else { return item.id }
+        if item.choice { return (item.title ?? item.id) + (state.active.contains(item.id) ? "\nCurrent output" : "") }
+        guard item.activeSymbol != nil else { return item.title ?? item.id }
         return "\(item.id) \(state.active.contains(item.id) ? "on" : "off")"
     }
 

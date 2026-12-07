@@ -12,7 +12,6 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     init(edge: Edge) {
         self.edge = edge
-        state.cards = edge == .left ? Self.leftCards(batteries: []) : [Self.agentItems()]
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .statusBar
         panel.isOpaque = false
@@ -24,6 +23,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         let host = NSHostingView(rootView: BumpView(edge: edge, state: state, onTap: { [weak self] id in self?.tap(id) }))
         host.sizingOptions = []
         panel.contentView = host
+        state.cards = edge == .left ? leftCards() : [Self.agentItems()]
         reposition()
         if enabled {
             panel.orderFrontRegardless()
@@ -51,6 +51,8 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if edge == .right {
             let items = Self.agentItems()
             if items.map(\.id) != state.cards[0].map(\.id) { withAnimation(BumpView.spring) { state.cards = [items] } }
+        } else {
+            updateLeftCards()
         }
         if enabled {
             reposition()
@@ -70,10 +72,12 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     /// New place (display change, position setting): close first, the pointer is reconciled on its next move.
     func reposition() {
+        guard let screen = screenFrame else { return }
+        let frame = panelFrame(edge: edge, size: BumpView.panelSize, screen: screen, position: Prefs.string(Prefs.stripPosition))
+        guard frame != panel.frame else { return }   // any setting change lands here; only a real move closes the strip
         if state.expanded { setExpanded(false) }
         state.approach = 0
-        guard let screen = screenFrame else { return }
-        panel.setFrame(panelFrame(edge: edge, size: BumpView.panelSize, screen: screen, position: Prefs.string(Prefs.stripPosition)), display: true)
+        panel.setFrame(frame, display: true)
     }
 
     /// Visible strip in screen coordinates; hover is measured against it, not the wider panel.
@@ -129,7 +133,10 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private func refreshToggles() {
-        state.active = Volume.muted ? [BumpItem.silent] : []
+        if edge == .left { updateLeftCards() }   // outputs come and go (headphones, displays)
+        var active: Set<String> = Volume.muted ? [BumpItem.silent] : []
+        if let current = AudioOutputs.current { active.insert("output-\(current)") }
+        state.active = active
     }
 
     private func tap(_ id: String) {
@@ -140,16 +147,34 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case "Previous": Playback.press(.previous)
         case "Play / Pause": Playback.press(.play)
         case "Next": Playback.press(.next)
+        case let id where id.hasPrefix("output-"):
+            if let device = UInt32(id.dropFirst("output-".count)) { AudioOutputs.select(device) }
+            refreshToggles()
         default: break
         }
     }
 
-    /// Left strip cards: silent, music, device batteries - each card can be turned off in Settings.
-    private static func leftCards(batteries: [BumpItem]) -> [[BumpItem]] {
+    private var batteryItems: [BumpItem] = []
+
+    /// Left strip cards: silent, audio outputs (2+), music, device batteries - each but silent can be turned off in Settings.
+    private func leftCards() -> [[BumpItem]] {
         var cards = [BumpItem.controls]
+        let outputs = Prefs.bool(Prefs.audioCard) ? AudioOutputs.list() : []
+        if outputs.count > 1 {
+            cards.append(outputs.map { BumpItem(id: "output-\($0.id)", symbol: $0.symbol, title: $0.name, choice: true) })
+        }
         if Prefs.bool(Prefs.musicCard) { cards.append(BumpItem.music) }
-        if Prefs.bool(Prefs.batteryCard), !batteries.isEmpty { cards.append(batteries) }
+        if Prefs.bool(Prefs.batteryCard), !batteryItems.isEmpty { cards.append(batteryItems) }
         return cards
+    }
+
+    private func updateLeftCards() {
+        let cards = leftCards()
+        guard cards.map({ $0.map(\.id) }) != state.cards.map({ $0.map(\.id) }) else { return }
+        withAnimation(BumpView.spring) {
+            state.cards = cards
+            state.card = min(state.card, cards.count - 1)
+        }
     }
 
     private var scrollGate = ScrollGate()
@@ -289,12 +314,8 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if let event = state.event, !event.item.ring, state.usage[event.item.id] != nil, !event.leaving {
             state.event?.item.ring = true   // battery level arrived while the notice is still showing
         }
-        let cards = Self.leftCards(batteries: Array(items))
-        guard cards.map({ $0.map(\.id) }) != state.cards.map({ $0.map(\.id) }) else { return }
-        withAnimation(BumpView.spring) {
-            state.cards = cards
-            state.card = min(state.card, cards.count - 1)
-        }
+        batteryItems = Array(items)
+        updateLeftCards()
     }
 
     private var eventHide: Task<Void, Never>?

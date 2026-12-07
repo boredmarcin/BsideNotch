@@ -73,3 +73,48 @@ enum Playback {
         }
     }
 }
+
+/// Audio output devices and switching the default one (like the Sound menu). Virtual and aggregate devices are left out.
+enum AudioOutputs {
+    struct Device: Equatable { let id: AudioObjectID; let name: String; let symbol: String }
+
+    private static func address(_ selector: AudioObjectPropertySelector, _ scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
+    }
+
+    static var current: AudioObjectID? {
+        var id = AudioObjectID(), size = UInt32(MemoryLayout<AudioObjectID>.size)
+        var addr = address(kAudioHardwarePropertyDefaultOutputDevice)
+        return AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &id) == noErr ? id : nil
+    }
+
+    static func select(_ id: AudioObjectID) {
+        var addr = address(kAudioHardwarePropertyDefaultOutputDevice), id = id
+        AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, UInt32(MemoryLayout<AudioObjectID>.size), &id)
+    }
+
+    static func list() -> [Device] {
+        var addr = address(kAudioHardwarePropertyDevices), size: UInt32 = 0
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        guard AudioObjectGetPropertyDataSize(system, &addr, 0, nil, &size) == noErr else { return [] }
+        var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(system, &addr, 0, nil, &size, &ids) == noErr else { return [] }
+        return ids.compactMap { id in
+            var streams = address(kAudioDevicePropertyStreams, kAudioDevicePropertyScopeOutput), streamSize: UInt32 = 0
+            guard AudioObjectGetPropertyDataSize(id, &streams, 0, nil, &streamSize) == noErr, streamSize > 0 else { return nil }
+            var transport = address(kAudioDevicePropertyTransportType), kindValue: UInt32 = 0, kindSize = UInt32(MemoryLayout<UInt32>.size)
+            AudioObjectGetPropertyData(id, &transport, 0, nil, &kindSize, &kindValue)
+            if kindValue == kAudioDeviceTransportTypeVirtual || kindValue == kAudioDeviceTransportTypeAggregate { return nil }
+            var nameAddr = address(kAudioObjectPropertyName), name: Unmanaged<CFString>?, nameSize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+            guard AudioObjectGetPropertyData(id, &nameAddr, 0, nil, &nameSize, &name) == noErr, let cf = name?.takeRetainedValue() else { return nil }
+            let kind = switch kindValue {
+            case kAudioDeviceTransportTypeBuiltIn: "builtin"
+            case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: "bluetooth"
+            case kAudioDeviceTransportTypeDisplayPort, kAudioDeviceTransportTypeHDMI: "display"
+            case kAudioDeviceTransportTypeAirPlay: "airplay"
+            default: "other"
+            }
+            return Device(id: id, name: cf as String, symbol: outputSymbol(name: cf as String, kind: kind))
+        }
+    }
+}

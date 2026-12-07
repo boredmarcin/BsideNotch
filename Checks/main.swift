@@ -255,3 +255,10 @@ let before = [UsageWindow(label: "5h", percent: 3, resetsAt: nil), UsageWindow(l
 assert(limitRenewed(old: before, new: [UsageWindow(label: "5h", percent: 0, resetsAt: nil), UsageWindow(label: "Week", percent: 0, resetsAt: nil)]))
 assert(!limitRenewed(old: before, new: [UsageWindow(label: "5h", percent: 0, resetsAt: nil), UsageWindow(label: "Week", percent: 75, resetsAt: nil)]))
 print("Limit renewal OK")
+
+// Audio output symbols
+assert(outputSymbol(name: "AirPods Max (Marcin)", kind: "bluetooth") == "airpods.max")
+assert(outputSymbol(name: "MacBook Pro Speakers", kind: "builtin") == "laptopcomputer")
+assert(outputSymbol(name: "LG UltraFine", kind: "display") == "display")
+assert(outputSymbol(name: "JBL Flip", kind: "bluetooth") == "headphones")
+print("Output symbols OK")

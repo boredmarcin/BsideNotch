@@ -462,6 +462,7 @@ private struct LeftEdgePane: View {
     @AppStorage(Prefs.replaceHUD) private var replaceHUD = true
     @AppStorage(Prefs.batteryCard) private var batteryCard = true
     @AppStorage(Prefs.musicCard) private var musicCard = true
+    @AppStorage(Prefs.audioCard) private var audioCard = true
     @AppStorage(Prefs.hiddenDevices) private var hiddenDevices = ""
     @State private var trusted = AXIsProcessTrusted()
     @State private var bluetooth = CBManager.authorization
@@ -486,11 +487,12 @@ private struct LeftEdgePane: View {
                 Text("Reading the volume and brightness keys needs Accessibility access.").foregroundStyle(.secondary)
             }
             Section {
+                Toggle("Audio output card", isOn: $audioCard)
                 Toggle("Music controls card", isOn: $musicCard)
             } header: {
-                Text("Music")
+                Text("Sound")
             } footer: {
-                Text("Previous, play / pause and next - work with any player, like the keyboard's media keys.").foregroundStyle(.secondary)
+                Text("Audio output: click a device to play sound through it (shown with two or more outputs). Music: previous, play / pause and next - work with any player, like the keyboard's media keys.").foregroundStyle(.secondary)
             }
             Section {
                 Toggle("Device batteries card", isOn: $batteryCard)
