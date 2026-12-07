@@ -1,4 +1,5 @@
 import AppKit
+import IOBluetooth
 import IOKit.ps
 
 /// Battery levels of this Mac, every accessory macOS tracks as a power source (Bluetooth / BLE headphones,
@@ -6,7 +7,15 @@ import IOKit.ps
 enum BatteryReader {
     /// Mac and accessory power sources: cheap IOKit calls, fine to poll every few seconds.
     @concurrent nonisolated static func powerSources() async -> [DeviceBattery] {
-        validSymbols((macBattery().map { [$0] } ?? []) + accessoryBatteries(accessorySources()))
+        let gone = disconnectedPaired()
+        return validSymbols((macBattery().map { [$0] } ?? []) + accessoryBatteries(accessorySources()).filter { !gone.contains($0.name) })
+    }
+
+    /// Paired Bluetooth devices that are not connected: macOS keeps their last power source around
+    /// (AirPods in the case, headphones switched to the iPhone), so they would show a stale level.
+    nonisolated private static func disconnectedPaired() -> Set<String> {
+        let paired = (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice]) ?? []
+        return Set(paired.filter { !$0.isConnected() }.compactMap(\.name))
     }
 
     /// Bluetooth devices from system_profiler (spawns a process), for those power sources do not list.
