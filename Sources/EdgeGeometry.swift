@@ -43,19 +43,29 @@ func itemIndex(at point: CGPoint, strip: CGRect, count: Int, item: CGFloat, spac
 }
 
 /// Side drawer attached to row `row` of the strip, growing from its inner edge into the screen (screen coordinates, y up).
-func sideDrawerFrame(strip: CGRect, edge: Edge, row: Int, rows: Int, count: Int, item: CGFloat, spacing: CGFloat, pad: CGFloat) -> CGRect {
+/// `big`: one icon drawn larger (a hovered tray preview); the drawer grows around it.
+func sideDrawerFrame(strip: CGRect, edge: Edge, row: Int, rows: Int, count: Int, item: CGFloat, spacing: CGFloat, pad: CGFloat,
+                     big: (index: Int, size: CGFloat)? = nil) -> CGRect {
     let pitch = item + spacing
     let midY = strip.midY + CGFloat(rows - 1) * pitch / 2 - CGFloat(row) * pitch
-    let width = CGFloat(count) * pitch - spacing + 2 * pad
+    let grow = big.map { $0.index < count ? $0.size - item : 0 } ?? 0
+    let width = CGFloat(count) * pitch - spacing + 2 * pad + grow
+    let tall = item + grow
     let x = edge == .left ? strip.maxX : strip.minX - width
-    return CGRect(x: x, y: midY - item / 2 - pad, width: width, height: item + 2 * pad)
+    return CGRect(x: x, y: midY - tall / 2 - pad, width: width, height: tall + 2 * pad)
 }
 
 /// Icon under the pointer in a side drawer (icons laid out left to right), nil when outside it.
-func drawerIndex(at point: CGPoint, drawer: CGRect, count: Int, item: CGFloat, spacing: CGFloat, pad: CGFloat) -> Int? {
+func drawerIndex(at point: CGPoint, drawer: CGRect, count: Int, item: CGFloat, spacing: CGFloat, pad: CGFloat,
+                 big: (index: Int, size: CGFloat)? = nil) -> Int? {
     guard count > 0, point.x >= drawer.minX, point.x <= drawer.maxX, point.y >= drawer.minY, point.y <= drawer.maxY else { return nil }
-    let index = Int(floor((point.x - drawer.minX - pad + spacing / 2) / (item + spacing)))
-    return min(max(index, 0), count - 1)
+    var x = drawer.minX + pad
+    for i in 0..<count {
+        x += (big?.index == i ? big!.size : item) + spacing / 2
+        if point.x < x { return i }
+        x += spacing / 2
+    }
+    return count - 1
 }
 
 /// Turns scroll events into card steps: one step per trackpad gesture (its momentum is ignored),

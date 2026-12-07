@@ -127,6 +127,7 @@ struct BumpView: View {
     static let taper: CGFloat = 64
     static let bubbleRoom: CGFloat = 420   // drawer + bubble; clicks outside the strip and drawer pass through
     static let drawerPad: CGFloat = 10
+    static let previewSize: CGFloat = 64   // hovered tray file
     static let mirrorSize: CGFloat = 140
     static let fillet: CGFloat = 8
     static let minContentHeight: CGFloat = 120
@@ -240,11 +241,13 @@ struct BumpView: View {
             let middle = CGFloat(state.items.count - 1) / 2
             HStack(spacing: Self.spacing) {
                 ForEach(state.drawer) { item in
+                    let hovered = state.drawerHovered == item.id
+                    let big = hovered && item.file != nil
                     icon(item)
-                        .frame(width: Self.itemSize, height: Self.itemSize)
+                        .frame(width: big ? Self.previewSize : Self.itemSize, height: big ? Self.previewSize : Self.itemSize)
                         .contentShape(Rectangle())
-                        .background(Circle().fill(.white.opacity(state.drawerHovered == item.id ? 0.16 : 0)).padding(-1))
-                        .scaleEffect(state.drawerHovered == item.id ? 1.12 : 1)
+                        .background(Circle().fill(.white.opacity(hovered && item.file == nil ? 0.16 : 0)).padding(-1))
+                        .scaleEffect(hovered && item.file == nil ? 1.12 : 1)
                         .animation(.spring(duration: 0.25), value: state.drawerHovered)
                         .onTapGesture { onTap(item.id) }
                         .modifier(FileDrag(url: item.file, remove: { onRemove(item.id) }))
@@ -307,7 +310,7 @@ struct BumpView: View {
         let symbol = state.active.contains(item.id) ? item.activeSymbol ?? item.symbol : item.symbol
         let glyph = Group {
             if let file = item.file {
-                FileThumbnail(url: file, size: Self.itemSize)
+                FileThumbnail(url: file)
             } else if let logo = item.logo {
                 Image(logo).resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(item.logoStyle)
             } else if let symbol {
@@ -552,17 +555,19 @@ struct DrawerShape: Shape {
 /// Quick Look preview of a tray file (image, PDF, video frame...), the Finder icon until it is ready or when there is none.
 private struct FileThumbnail: View {
     let url: URL
-    let size: CGFloat
     @State private var preview: NSImage?
 
     var body: some View {
         Group {
             if let preview {
-                Image(nsImage: preview).resizable().scaledToFill()
-                    .frame(width: size, height: size)
-                    .clipShape(RoundedRectangle(cornerRadius: 5))
-                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(.white.opacity(0.25), lineWidth: 0.5))
-                    .transition(.opacity)
+                GeometryReader { g in
+                    let corner = g.size.width * 0.16
+                    Image(nsImage: preview).resizable().scaledToFill()
+                        .frame(width: g.size.width, height: g.size.height)
+                        .clipShape(RoundedRectangle(cornerRadius: corner))
+                        .overlay(RoundedRectangle(cornerRadius: corner).stroke(.white.opacity(0.25), lineWidth: 0.5))
+                }
+                .transition(.opacity)
             } else {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().scaledToFit()
             }
@@ -570,7 +575,8 @@ private struct FileThumbnail: View {
         .animation(.easeOut(duration: 0.2), value: preview != nil)
         .task(id: url) {
             let scale = NSScreen.main?.backingScaleFactor ?? 2
-            let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: size, height: size), scale: scale,
+            let side = BumpView.previewSize   // rendered for the large hover size, scaled down otherwise
+            let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: side, height: side), scale: scale,
                                                        representationTypes: .thumbnail)
             preview = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).nsImage
         }

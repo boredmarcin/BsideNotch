@@ -346,3 +346,11 @@ assert(!isNewer("v0.1.1", than: "0.1.1"))
 assert(!isNewer("0.1.0", than: "0.1.1"))
 assert(!isNewer("0.1", than: "0.1.0"))
 print("Update version OK")
+
+// Hovered tray preview: 3 icons of 28, the middle one 64; the drawer grows and hit areas follow.
+let bigDrawer = sideDrawerFrame(strip: dStrip, edge: .left, row: 0, rows: 2, count: 3, item: 28, spacing: 10, pad: 6, big: (1, 64))
+assert(bigDrawer.width == drawerRect.width + 36 && bigDrawer.height == drawerRect.height + 36)
+assert(drawerIndex(at: CGPoint(x: bigDrawer.minX + 6 + 28 + 4, y: bigDrawer.midY), drawer: bigDrawer, count: 3, item: 28, spacing: 10, pad: 6, big: (1, 64)) == 0)
+assert(drawerIndex(at: CGPoint(x: bigDrawer.minX + 6 + 38 + 60, y: bigDrawer.midY), drawer: bigDrawer, count: 3, item: 28, spacing: 10, pad: 6, big: (1, 64)) == 1)
+assert(drawerIndex(at: CGPoint(x: bigDrawer.maxX - 10, y: bigDrawer.midY), drawer: bigDrawer, count: 3, item: 28, spacing: 10, pad: 6, big: (1, 64)) == 2)
+print("Big drawer item OK")

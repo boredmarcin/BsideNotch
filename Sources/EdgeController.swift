@@ -198,7 +198,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if let drawer = drawerFrame(strip), drawer.insetBy(dx: 0, dy: -4).contains(point) {
             id = state.drawerOwner   // the drawer stays open while the pointer is in it
             if state.drawerOwner != BumpItem.mirror { inDrawer = drawerIndex(at: point, drawer: drawer.insetBy(dx: 0, dy: -4), count: state.drawer.count,
-                                   item: BumpView.itemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad).map { state.drawer[$0].id } }
+                                   item: BumpView.itemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad, big: bigDrawerItem).map { state.drawer[$0].id } }
         }
         let drawer = id.map(drawerItems) ?? []
         guard id != state.hovered || inDrawer != state.drawerHovered || drawer.map(\.id) != state.drawer.map(\.id) else { return }
@@ -267,7 +267,13 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         }
         guard !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) else { return nil }
         return sideDrawerFrame(strip: strip, edge: edge, row: row, rows: state.items.count, count: state.drawer.count,
-                               item: BumpView.itemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad)
+                               item: BumpView.itemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad, big: bigDrawerItem)
+    }
+
+    /// A hovered tray file is drawn as a large preview; the drawer and its hit areas grow with it.
+    private var bigDrawerItem: (index: Int, size: CGFloat)? {
+        guard let index = state.drawer.firstIndex(where: { $0.id == state.drawerHovered }), state.drawer[index].file != nil else { return nil }
+        return (index, BumpView.previewSize)
     }
 
     private func setExpanded(_ expanded: Bool) {
