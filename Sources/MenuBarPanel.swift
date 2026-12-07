@@ -33,13 +33,14 @@ import SwiftUI
         if panel != nil { close(); return }
         // A click on the icon first takes key from the open panel (closing it); that same click must not reopen it.
         guard Date().timeIntervalSince(closedAt) > 0.25, let anchor = item.button?.window?.frame else { return }
-        let host = NSHostingView(rootView: MenuBarView(close: { [weak self] in self?.close() }))
-        host.safeAreaRegions = []   // no inset for the menu bar: the glass starts at the panel's top edge
-        let size = host.fittingSize
         let display = item.button?.window?.screen ?? NSScreen.main
         let screen = display?.frame ?? .zero
         let top = display.map { $0.visibleFrame.maxY } ?? anchor.minY   // bottom edge of the menu bar
-        let x = min(max(anchor.midX - size.width / 2, screen.minX + 8), screen.maxX - size.width - 8)
+        let width = NSHostingView(rootView: MenuBarView()).fittingSize.width
+        let x = min(max(anchor.midX - width / 2, screen.minX + 8), screen.maxX - width - 8)
+        let host = NSHostingView(rootView: MenuBarView(close: { [weak self] in self?.close() }, arrowX: anchor.midX - x))
+        host.safeAreaRegions = []   // no inset for the menu bar: the arrow starts at the panel's top edge
+        let size = host.fittingSize
         let panel = Panel(contentRect: NSRect(x: x, y: top - size.height, width: size.width, height: size.height),
                           styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
