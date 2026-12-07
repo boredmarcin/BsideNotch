@@ -32,6 +32,7 @@ struct BsideNotchApp: App {
     private var calendar: CalendarMonitor?
     private var pomodoroEnds: Date?
     private var pomodoroTimer: Timer?
+    private var dragTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
@@ -54,6 +55,11 @@ struct BsideNotchApp: App {
                 return event
             } as Any,
         ]
+        // While a button is held (dragging a file towards an edge) the pointer is followed even if
+        // the drag session keeps the move events to itself.
+        dragTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { if NSEvent.pressedMouseButtons & 1 != 0 { self?.trackMouse() } }
+        }
         startKeyTap()
         let agents = edges.first { $0.edge == .right }
         usage = UsageMonitor { agent, windows in

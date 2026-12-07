@@ -22,6 +22,8 @@ enum Prefs {
     static let audioCard = "audioCard"
     static let calendar = "calendar"
     static let pomodoroEdge = "pomodoroEdge"
+    static let fileTray = "fileTray"
+    static let airDrop = "airDrop"
     static let pomodoroMinutes = "pomodoroMinutes"
     static let hiddenDevices = "hiddenDevices"     // "\n"-joined device names
 
@@ -31,7 +33,7 @@ enum Prefs {
             ringWindow: "5h", limit5h: 90.0, limitWeek: 90.0, batteryLow: defaultLowBattery, useDeviceLevel: true,
             alertWave: true, announceConnect: true, announceDisconnect: true,
             leftEnabled: true, rightEnabled: true, stripPosition: "center", stripDisplay: "outer",
-            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", pomodoroMinutes: 25.0, hiddenDevices: "",
+            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, airDrop: true, pomodoroMinutes: 25.0, hiddenDevices: "",
         ])
     }
 

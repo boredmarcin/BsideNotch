@@ -559,6 +559,8 @@ private struct GeneralPane: View {
     @AppStorage(Prefs.calendar) private var calendar = true
     @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
     @AppStorage(Prefs.pomodoroMinutes) private var pomodoroMinutes = 25.0
+    @AppStorage(Prefs.fileTray) private var fileTray = true
+    @AppStorage(Prefs.airDrop) private var airDrop = true
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -612,6 +614,13 @@ private struct GeneralPane: View {
                 }
             } footer: {
                 Text("Click the timer to start or stop. The ring fills as the session runs; at the end the strip waves orange.")
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("File tray on the right edge", isOn: $fileTray)
+                Toggle("AirDrop on the left edge", isOn: $airDrop)
+            } footer: {
+                Text("Drag files to an edge: the right one keeps them in a tray until you drag them out, the left one sends them with AirDrop.")
                     .foregroundStyle(.secondary)
             }
             Section {

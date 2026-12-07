@@ -23,7 +23,9 @@ struct HUD: Equatable {
     var waiting = false         // an agent waits for a decision: blue glow
     var flash: StripGlowStyle?  // one-off signal, e.g. an agent finished: green waves, then a green hairline
     var agentStatus: [String: AgentStatus] = [:]   // outline around an agent's logo on the open strip
-    var drawer: [BumpItem] = []      // side drawer next to the audio output icon (empty = closed)
+    var drawer: [BumpItem] = []      // side drawer next to its owner icon (empty = closed)
+    var drawerOwner: String?          // icon the drawer grows from (audio output, tray)
+    var dropTargeted = false          // a file is dragged over the strip
     var drawerHovered: String?
 
     /// Red limit / battery alert first, then an agent waiting, then a finished signal.
@@ -66,12 +68,14 @@ struct BumpItem: Identifiable {
     var title: String? = nil          // bubble text when the id is not readable
     var choice = false                // one of several (audio outputs): dimmed unless active
     var dot = false                   // small dot at the icon's corner (e.g. events left today)
+    var file: URL? = nil              // file in the tray: its Finder icon, draggable out
 }
 
 extension BumpItem {
     static let silent = "Silent"
     static let calendar = "Calendar"
     static let pomodoro = "Pomodoro"
+    static let tray = "Tray"
     static let output = "Output"
     static let controls = [
         BumpItem(id: silent, symbol: "speaker.wave.2.fill", activeSymbol: "speaker.slash.fill"),
@@ -138,6 +142,8 @@ struct BumpView: View {
     let edge: Edge
     let state: BumpState
     var onTap: (String) -> Void = { _ in }
+    var onDrop: ([URL]) -> Void = { _ in }
+    var onRemove: (String) -> Void = { _ in }
 
     private var alignment: Alignment { edge == .left ? .leading : .trailing }
     private var outward: HorizontalEdge { edge == .left ? .leading : .trailing }
@@ -154,7 +160,11 @@ struct BumpView: View {
     private var strip: some View {
         let open = state.expanded || state.hud != nil || state.event != nil
         return ZStack {
-            if state.expanded {
+            if state.dropTargeted {
+                Image(systemName: edge == .left ? "dot.radiowaves.up.forward" : "tray.and.arrow.down.fill")
+                    .font(.system(size: 15, weight: .medium))
+                    .transition(.scale(scale: 0.5).combined(with: .opacity))
+            } else if state.expanded {
                 page.id(state.card)
                     .transition(.asymmetric(
                         insertion: .move(edge: state.cardStep > 0 ? .bottom : .top).combined(with: .opacity),
@@ -182,6 +192,14 @@ struct BumpView: View {
         .background(alignment: alignment) { if state.greeting { LaunchGlow(edge: edge) } }
         .animation(.easeInOut(duration: 0.6), value: state.glow)
         .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
+        .dropDestination(for: URL.self) { urls, _ in
+            let files = urls.filter(\.isFileURL)
+            guard !files.isEmpty else { return false }
+            onDrop(files)
+            return true
+        } isTargeted: { on in
+            withAnimation(.spring(duration: 0.3, bounce: 0.3)) { state.dropTargeted = on }
+        }
     }
 
     /// Current card: its icons.
@@ -202,7 +220,7 @@ struct BumpView: View {
 
     /// Row of choices growing sideways out of the strip at the audio output icon, joined to it by soft fillets.
     @ViewBuilder private var drawer: some View {
-        if state.expanded, !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == BumpItem.output }) {
+        if state.expanded, !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) {
             let middle = CGFloat(state.items.count - 1) / 2
             HStack(spacing: Self.spacing) {
                 ForEach(state.drawer) { item in
@@ -211,6 +229,7 @@ struct BumpView: View {
                         .contentShape(Rectangle())
                         .scaleEffect(state.drawerHovered == item.id ? 1.12 : 1)
                         .onTapGesture { onTap(item.id) }
+                        .modifier(FileDrag(url: item.file, remove: { onRemove(item.id) }))
                         .accessibilityLabel(label(item))
                         .accessibilityAddTraits(.isButton)
                 }
@@ -262,7 +281,9 @@ struct BumpView: View {
     @ViewBuilder private func icon(_ item: BumpItem) -> some View {
         let symbol = state.active.contains(item.id) ? item.activeSymbol ?? item.symbol : item.symbol
         let glyph = Group {
-            if let logo = item.logo {
+            if let file = item.file {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: file.path)).resizable().scaledToFit()
+            } else if let logo = item.logo {
                 Image(logo).resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(item.logoStyle)
             } else if let symbol {
                 Image(systemName: symbol)
@@ -332,7 +353,7 @@ struct BumpView: View {
         if !state.expanded, let event = state.event {
             bubbleText(event.text).id(event.id)
         } else if let id = state.drawerHovered, let device = state.drawer.first(where: { $0.id == id }),
-                  let row = items.firstIndex(where: { $0.id == BumpItem.output }) {
+                  let row = items.firstIndex(where: { $0.id == state.drawerOwner }) {
             let middle = CGFloat(items.count - 1) / 2
             bubbleText(label(device))
                 .offset(y: (CGFloat(row) - middle) * (Self.itemSize + Self.spacing))
@@ -475,5 +496,24 @@ struct DrawerShape: Shape {
         p.closeSubpath()
         guard edge == .right else { return p }
         return p.applying(CGAffineTransform(scaleX: -1, y: 1).translatedBy(x: -(2 * r.minX + r.width), y: 0))
+    }
+}
+
+/// Tray files: drag one out to drop it anywhere, right-click to take it out of the tray.
+private struct FileDrag: ViewModifier {
+    let url: URL?
+    let remove: () -> Void
+
+    func body(content: Content) -> some View {
+        if let url {
+            content
+                .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
+                .contextMenu {
+                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                    Button("Remove from Tray", action: remove)
+                }
+        } else {
+            content
+        }
     }
 }
