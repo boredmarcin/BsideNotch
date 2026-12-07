@@ -120,16 +120,19 @@ private struct PageLayout<Art: View, Controls: View>: View {
     }
 }
 
-private struct BigSymbol: View {
-    let symbol: String
-    let tint: Color
+/// Step artwork in the app icon's style; floats in gently.
+private struct StepArt: View {
+    let name: String
+    @State private var shown = false
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 54, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 116, height: 116)
-            .background(tint.gradient, in: .rect(cornerRadius: 28))
-            .shadow(color: tint.opacity(0.4), radius: 18, y: 8)
+        Image(name)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 170, height: 170)
+            .shadow(color: .black.opacity(0.25), radius: 18, y: 10)
+            .scaleEffect(shown ? 1 : 0.85)
+            .opacity(shown ? 1 : 0)
+            .onAppear { withAnimation(.spring(duration: 0.6, bounce: 0.3).delay(0.1)) { shown = true } }
     }
 }
 
@@ -220,7 +223,7 @@ private struct AccessibilityPage: View {
     var body: some View {
         PageLayout(title: "Volume and brightness keys",
                    text: "To show the level on the left edge instead of the system indicator, BsideNotch reads the media keys. macOS asks for Accessibility access for that.") {
-            BigSymbol(symbol: "keyboard", tint: .orange)
+            StepArt(name: "step-keys")
         } controls: {
             VStack(spacing: 14) {
                 StatusPill(ok: trusted, okText: "Accessibility access granted", waitingText: "Not granted yet")
@@ -248,7 +251,7 @@ private struct BluetoothPage: View {
     var body: some View {
         PageLayout(title: "Devices",
                    text: "BsideNotch shows the battery of your trackpad, headphones and other accessories, and greets them the moment they connect. Instant notices need Bluetooth access.") {
-            BigSymbol(symbol: "airpods.max", tint: .blue)
+            StepArt(name: "step-devices")
         } controls: {
             VStack(spacing: 14) {
                 StatusPill(ok: status == .allowedAlways, okText: "Bluetooth access granted",
@@ -335,7 +338,7 @@ private struct DonePage: View {
     var body: some View {
         PageLayout(title: "You're all set",
                    text: "Push the cursor against the right edge to try it. Settings and this guide are in the menu bar icon.") {
-            BigSymbol(symbol: "checkmark", tint: .green)
+            StepArt(name: "step-done")
         } controls: {
             Toggle("Open BsideNotch at login", isOn: $launchAtLogin)
                 .toggleStyle(.switch)
