@@ -138,7 +138,11 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     func reposition() {
         guard let screen = screenFrame else { return }
         let frame = panelFrame(edge: edge, size: BumpView.panelSize, screen: screen, position: Prefs.string(Prefs.stripPosition))
-        guard frame != panel.frame else { return }   // any setting change lands here; only a real move closes the strip
+        // Any setting change lands here, and the camera turning on reports new screen parameters that shift
+        // the frame by half a point; only a real move closes the strip.
+        let old = panel.frame
+        guard abs(frame.minX - old.minX) >= 2 || abs(frame.minY - old.minY) >= 2
+              || abs(frame.width - old.width) >= 2 || abs(frame.height - old.height) >= 2 else { return }
         if state.expanded { log.notice("close: panel moved \(self.panel.frame.debugDescription, privacy: .public) -> \(frame.debugDescription, privacy: .public)"); setExpanded(false) }
         state.approach = 0
         panel.setFrame(frame, display: true)
