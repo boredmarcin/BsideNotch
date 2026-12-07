@@ -300,7 +300,7 @@ private struct AlertGlow: View {
             ZStack {
                 if core { shape.fill(.red).opacity(0.35) }   // stays visible between waves
                 shape.fill(.red)
-                    .mask { Rectangle().scaleEffect(x: 1, y: max(spread, 0.001)).blur(radius: 12) }
+                    .mask { wave(spread) }
                     .opacity(fade)
             }
             .frame(width: core ? BumpView.collapsedWidth + 1 : nil)
@@ -308,6 +308,15 @@ private struct AlertGlow: View {
             .blur(radius: core ? 0 : 7)
         }
         .allowsHitTesting(false)
+    }
+
+    /// Vertical band centred on the strip, `spread` = 0...1 of its height, with soft ends.
+    private func wave(_ spread: Double) -> LinearGradient {
+        let lo = 0.5 - spread / 2, hi = 0.5 + spread / 2, soft = 0.12
+        return LinearGradient(stops: [
+            .init(color: .clear, location: max(0, lo - soft)), .init(color: .white, location: lo),
+            .init(color: .white, location: hi), .init(color: .clear, location: min(1, hi + soft)),
+        ], startPoint: .top, endPoint: .bottom)
     }
 }
 
