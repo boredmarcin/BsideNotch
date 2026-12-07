@@ -238,6 +238,7 @@ struct ShotCard: View {
                 ShotButton(symbol: "doc.on.doc", help: "Copy", action: onCopy)
                 ShotButton(symbol: "square.and.arrow.down", help: "Save", action: onSave)
             }
+            .frame(height: 96)   // centred on the shot
             .disabled(model.status != nil)
             VStack(spacing: 8) {
                 if let image = model.image {
