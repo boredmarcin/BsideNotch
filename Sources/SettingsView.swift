@@ -932,6 +932,7 @@ private struct RightEdgePane: View {
     @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
     @AppStorage(Prefs.screenshots) private var screenshots = false
     @AppStorage(Prefs.screenshotFolder) private var screenshotFolder = ""
+    @AppStorage(Prefs.screenshotFreeze) private var screenshotFreeze = false
 
     var body: some View {
         Form {
@@ -972,6 +973,19 @@ private struct RightEdgePane: View {
             Section {
                 Toggle("Screenshot with ⌘⇧2", isOn: $screenshots)
                     .onChange(of: screenshots) { ScreenshotTool.shared.apply() }
+                Toggle("Freeze the screen while selecting", isOn: $screenshotFreeze)
+                    .onChange(of: screenshotFreeze) { if screenshotFreeze, !ScreenFreeze.allowed { CGRequestScreenCaptureAccess() } }
+                    .disabled(!screenshots)
+                if screenshots, screenshotFreeze, !ScreenFreeze.allowed {
+                    LabeledContent {
+                        Button("Open System Settings") {
+                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
+                        }
+                    } label: {
+                        Label("Needs Screen Recording - until it is allowed, the system picker is used", systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 LabeledContent("Save to") {
                     HStack(spacing: 8) {
                         Text(screenshotFolder.isEmpty ? "\(ScreenshotTool.saveFolder.lastPathComponent) (as macOS)" : URL(fileURLWithPath: screenshotFolder).lastPathComponent)
@@ -995,7 +1009,7 @@ private struct RightEdgePane: View {
             } header: {
                 Text("Screenshots")
             } footer: {
-                Text("Select an area, then pick Copy or Save in the drawer at the right edge, or drag the shot out. Left alone, it is copied when the bar runs out; the x throws it away. Shots also wait in the tray. macOS may ask to allow screen recording.")
+                Text("Select an area, then pick Copy or Save in the drawer at the right edge, or drag the shot out. Left alone, it is copied when the bar runs out; the x throws it away. Shots also wait in the tray. With the screen frozen, whatever is open - a slid-out strip, a menu - stays in the shot; Esc cancels.")
                     .foregroundStyle(.secondary)
             }
             PomodoroSection(edge: "right")

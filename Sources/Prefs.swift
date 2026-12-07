@@ -32,6 +32,7 @@ enum Prefs {
     static let hiddenDevices = "hiddenDevices"     // "\n"-joined device names
     static let checkUpdates = "checkUpdates"
     static let screenshots = "screenshots"
+    static let screenshotFreeze = "screenshotFreeze"   // still image of the screen while the area is selected
     static let screenshotFolder = "screenshotFolder"   // path; "" = where macOS saves screenshots
 
     static func register() {

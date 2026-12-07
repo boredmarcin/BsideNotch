@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-/// Cmd-Shift-2: the system area picker, then a drawer slides out of the right screen edge with the shot,
+/// Cmd-Shift-2: an area picked on the frozen screen (or with the system picker), then a drawer slides out of the right screen edge with the shot,
 /// Copy, Save and a close button. Left alone, it copies the shot and closes (a thin bar counts down, hover pauses it).
 @MainActor final class ScreenshotTool {
     static let shared = ScreenshotTool()
@@ -22,9 +22,12 @@ import SwiftUI
     private let model = ShotModel()
     private var hide: Task<Void, Never>?
     private var capturing = false
+    private let freeze = ScreenFreeze()
+    private var askedForScreen = false
 
     /// The drawer is on screen and the point is on it (with a margin up to the screen edge).
     func covers(_ point: CGPoint) -> Bool {
+        if freeze.active { return true }   // the strips stay shut under the frozen screen
         guard model.shown, let panel, panel.isVisible else { return false }
         return panel.frame.insetBy(dx: -8, dy: -8).contains(point)
     }
@@ -38,8 +41,14 @@ import SwiftUI
     private func register() {
         guard hotKey == nil else { return }
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
-            MainActor.assumeIsolated { ScreenshotTool.shared.capture() }
+        InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
+            var id = EventHotKeyID()
+            GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+                              MemoryLayout<EventHotKeyID>.size, nil, &id)
+            let key = id.id
+            MainActor.assumeIsolated {
+                if key == 2 { ScreenshotTool.shared.freeze.cancel() } else { ScreenshotTool.shared.capture() }
+            }
             return noErr
         }, 1, &spec, nil, &handler)
         let id = EventHotKeyID(signature: OSType(0x4253_4e53), id: 1)   // "BSNS"
@@ -59,6 +68,18 @@ import SwiftUI
         capturing = true
         let file = FileManager.default.temporaryDirectory.appending(path: "BsideNotch-\(UUID().uuidString).png")
         Task {
+            if Prefs.bool(Prefs.screenshotFreeze) {
+                // First shot without the permission: macOS shows its prompt once; this shot uses the system picker.
+                if !ScreenFreeze.allowed, !askedForScreen {
+                    askedForScreen = true
+                    CGRequestScreenCaptureAccess()
+                }
+                let started = await freeze.start { shot in
+                    self.capturing = false
+                    if let shot { self.show(image: shot.0, file: shot.1) }
+                }
+                if started { return }
+            }
             await Self.runPicker(to: file)
             capturing = false
             guard let image = NSImage(contentsOf: file) else { return }   // Esc in the picker leaves no file

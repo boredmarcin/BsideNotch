@@ -46,6 +46,13 @@ func itemIndex(at point: CGPoint, strip: CGRect, count: Int, item: CGFloat, spac
 /// Offset of a drawer's centre from the strip's centre, kept where the strip's side is straight:
 /// a drawer reaching into the S-curves would leave a notch where its fillet meets the curving strip.
 /// `half` is the drawer's half height including its fillets, `straight` the length of the strip's straight side.
+/// Selection in view points (origin bottom-left) -> the same area in image pixels (origin top-left), whole pixels, inside the image.
+func pixelCrop(_ rect: CGRect, view: CGSize, image: CGSize) -> CGRect {
+    let sx = image.width / view.width, sy = image.height / view.height
+    let scaled = CGRect(x: rect.minX * sx, y: (view.height - rect.maxY) * sy, width: rect.width * sx, height: rect.height * sy)
+    return scaled.integral.intersection(CGRect(origin: .zero, size: image))
+}
+
 func drawerShift(_ wanted: CGFloat, half: CGFloat, straight: CGFloat) -> CGFloat {
     let room = max(0, straight / 2 - half)
     return min(max(wanted, -room), room)

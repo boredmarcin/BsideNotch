@@ -4,13 +4,20 @@
 
 ### Added
 - Screenshots with ⌘⇧2 (off by default, Settings > Right Edge): the system area picker, then a drawer at the right edge with Copy, Save and a close button. Left alone, the shot is copied after 8 seconds. Every shot lands in the tray, and the save folder can be chosen.
+- Screenshots can freeze the screen while the area is selected (Settings > Right Edge, needs Screen Recording): a slid-out strip, an open menu or a tooltip stays in the shot. Esc or a right click cancels.
 - Tray files show Quick Look previews; the hovered file grows into a large preview and has a close button.
+- Statistics: summary tiles, a 30-day activity row with streaks, values under the pointer on the charts, day-by-day bars per model and a table of models; 30-day range.
+- Claude Code limits of single models (such as the weekly Fable limit) next to the 5-hour and weekly ones.
+- Menu bar window: agent status, sessions and today's tokens and value.
 - Daily update check against GitHub releases: a dot on the menu bar icon and a Download row (Settings > General to turn it off).
 
 ### Changed
 - The strip and whatever grows out of it (labels, tray, audio outputs, camera mirror) are drawn as one outline. Labels and drawers slide out of the strip, morph from one icon to the next and slide back in, with their content cut to the outline.
 - Alert colours (low battery, agent limit, agent status) glow around that whole outline, open label or drawer included.
 - The camera mirror gives way to the label of another icon as soon as the pointer is on it.
+
+- The agent label shows its limits as large figures with reset times.
+- The menu bar window is a glass panel that hangs off the menu bar.
 
 ### Fixed
 - Labels and drawers near the ends of the strip no longer run into its curved ends.

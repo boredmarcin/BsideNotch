@@ -377,4 +377,8 @@ print("Big drawer item OK")
 assert(drawerShift(-60, half: 50, straight: 136) == -18)   // pulled back onto the straight side
 assert(drawerShift(-10, half: 20, straight: 136) == -10)   // already fits
 assert(drawerShift(30, half: 80, straight: 136) == 0)      // taller than the straight side: centred
+assert(pixelCrop(CGRect(x: 10, y: 20, width: 100, height: 50), view: CGSize(width: 1800, height: 1169), image: CGSize(width: 3600, height: 2338))
+       == CGRect(x: 20, y: 2198, width: 200, height: 100))
+assert(pixelCrop(CGRect(x: 1750, y: 1100, width: 100, height: 100), view: CGSize(width: 1800, height: 1169), image: CGSize(width: 3600, height: 2338))
+       == CGRect(x: 3500, y: 0, width: 100, height: 138))
 print("Drawer shift OK")
