@@ -19,7 +19,7 @@ import SwiftUI
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.ignoresMouseEvents = true
         panel.acceptsMouseMovedEvents = true
-        let host = NSHostingView(rootView: BumpView(edge: edge, items: items, state: state))
+        let host = NSHostingView(rootView: BumpView(edge: edge, items: items, state: state, onTap: { [weak self] id in self?.tap(id) }))
         host.sizingOptions = []
         panel.contentView = host
         reposition()
@@ -55,13 +55,24 @@ import SwiftUI
             state.expanded = expanded
             if expanded { state.hud = nil }
         }
+        if expanded { refreshToggles() }
+    }
+
+    private func refreshToggles() {
+        state.active = Volume.muted ? [BumpItem.silent] : []
+    }
+
+    private func tap(_ id: String) {
+        guard id == BumpItem.silent else { return }
+        Volume.setMuted(!Volume.muted)
+        refreshToggles()
     }
 
     private var hudHide: Task<Void, Never>?
 
     /// Slides the strip out with a level bar (no mouse interaction) and hides it after a moment.
     func showHUD(_ hud: HUD) {
-        guard !state.expanded else { return }
+        guard !state.expanded else { return refreshToggles() }
         withAnimation(.spring(duration: 0.25, bounce: 0.15)) { state.hud = hud }
         hudHide?.cancel()
         hudHide = Task { [weak self] in

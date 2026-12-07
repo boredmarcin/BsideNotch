@@ -9,20 +9,22 @@ struct HUD: Equatable {
 @Observable final class BumpState {
     var expanded = false
     var hud: HUD?
+    var active: Set<String> = []   // ids of toggles that are on
 }
 
 struct BumpItem: Identifiable {
     let id: String
-    let symbol: String?   // SF Symbol; nil = agent ring with initials
-    let initials: String
+    var symbol: String?   // SF Symbol; nil = agent ring with initials
+    var activeSymbol: String? = nil   // set = toggle, shown when on
+    var initials = ""
 }
 
 extension BumpItem {
-    // shortcut: placeholder items, real Focus/Silent toggles and real agents come in later stages.
+    static let silent = "Silent"
     static let controls = [
-        BumpItem(id: "Silent", symbol: "bell.slash.fill", initials: ""),
-        BumpItem(id: "Focus", symbol: "moon.fill", initials: ""),
+        BumpItem(id: silent, symbol: "speaker.wave.2.fill", activeSymbol: "speaker.slash.fill"),
     ]
+    // shortcut: placeholder agents, real usage comes in a later stage.
     static let agents = [
         BumpItem(id: "Claude Code", symbol: nil, initials: "Cl"),
         BumpItem(id: "Codex", symbol: nil, initials: "Cx"),
@@ -71,6 +73,7 @@ struct BumpView: View {
     let edge: Edge
     let items: [BumpItem]
     let state: BumpState
+    var onTap: (String) -> Void = { _ in }
     @State private var hovered: String?
 
     private var alignment: Alignment { edge == .left ? .leading : .trailing }
@@ -131,14 +134,16 @@ struct BumpView: View {
                             if inside { hovered = item.id } else if hovered == item.id { hovered = nil }
                         }
                     }
-                    .accessibilityLabel(item.id)
+                    .onTapGesture { onTap(item.id) }
+                    .accessibilityLabel(label(item))
+                    .accessibilityAddTraits(item.activeSymbol == nil ? [] : .isButton)
             }
         }
     }
 
     @ViewBuilder private func icon(_ item: BumpItem) -> some View {
         if let symbol = item.symbol {
-            Image(systemName: symbol)
+            Image(systemName: state.active.contains(item.id) ? item.activeSymbol ?? symbol : symbol)
                 .font(.system(size: 13, weight: .medium))
         } else {
             ZStack {
@@ -149,11 +154,16 @@ struct BumpView: View {
         }
     }
 
+    private func label(_ item: BumpItem) -> String {
+        guard item.activeSymbol != nil else { return item.id }
+        return "\(item.id) \(state.active.contains(item.id) ? "on" : "off")"
+    }
+
     /// Label next to the hovered icon, shifted to that icon's row.
     @ViewBuilder private var bubble: some View {
         if let index = items.firstIndex(where: { $0.id == hovered }) {
             let middle = CGFloat(items.count - 1) / 2
-            Text(items[index].id)
+            Text(label(items[index]))
                 .font(.callout)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
