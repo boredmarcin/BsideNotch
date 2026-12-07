@@ -88,7 +88,8 @@ struct BumpView: View {
         }
         .frame(width: Self.stripWidth)
         .padding(.vertical, Self.spacing)
-        .glassEffect(.regular, in: shape)
+        .foregroundStyle(.white)
+        .background(.black, in: shape)
         .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
     }
 
@@ -98,7 +99,7 @@ struct BumpView: View {
                 .font(.system(size: 13, weight: .medium))
         } else {
             ZStack {
-                Circle().stroke(.secondary.opacity(0.4), lineWidth: 2)
+                Circle().stroke(.white.opacity(0.3), lineWidth: 2)
                 Text(item.initials).font(.system(size: 10, weight: .semibold))
             }
             .padding(2)
@@ -113,7 +114,8 @@ struct BumpView: View {
                 .font(.callout)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .glassEffect(.regular, in: Capsule())
+                .foregroundStyle(.white)
+                .background(.black, in: Capsule())
                 .offset(y: (CGFloat(index) - middle) * (Self.itemSize + Self.spacing))
                 .transition(.opacity)
         }
