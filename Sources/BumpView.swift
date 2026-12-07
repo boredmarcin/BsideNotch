@@ -26,16 +26,36 @@ extension BumpItem {
     ]
 }
 
+/// Strip glued to a screen edge whose ends blend into the edge with S-curves (no corners).
+struct SideNotchShape: Shape {
+    let edge: Edge
+    let taper: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height, t = min(taper, h / 2)
+        var p = Path()
+        p.move(to: CGPoint(x: 0, y: 0))
+        p.addCurve(to: CGPoint(x: w, y: t), control1: CGPoint(x: 0, y: t / 2), control2: CGPoint(x: w, y: t / 2))
+        p.addLine(to: CGPoint(x: w, y: h - t))
+        p.addCurve(to: CGPoint(x: 0, y: h), control1: CGPoint(x: w, y: h - t / 2), control2: CGPoint(x: 0, y: h - t / 2))
+        p.closeSubpath()
+        // Drawn for the left edge; mirrored for the right one.
+        let flip = edge == .left ? CGAffineTransform.identity : CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: w, ty: 0)
+        return p.applying(flip).offsetBy(dx: rect.minX, dy: rect.minY)
+    }
+}
+
 struct BumpView: View {
     static let stripWidth: CGFloat = 38
+    static let collapsedWidth: CGFloat = 4
     static let itemSize: CGFloat = 28
     static let spacing: CGFloat = 10
+    static let taper: CGFloat = 64
     static let bubbleRoom: CGFloat = 220
-    static let hairline = CGSize(width: 2, height: 80)
 
     static func stripSize(count: Int) -> CGSize {
         let n = CGFloat(count)
-        return CGSize(width: stripWidth, height: n * itemSize + (n + 1) * spacing)
+        return CGSize(width: stripWidth, height: n * itemSize + (n - 1) * spacing + 2 * (taper + 4))
     }
     static func panelSize(count: Int) -> CGSize {
         CGSize(width: stripWidth + bubbleRoom, height: stripSize(count: count).height)
@@ -49,31 +69,17 @@ struct BumpView: View {
     private var alignment: Alignment { edge == .left ? .leading : .trailing }
 
     var body: some View {
-        ZStack(alignment: alignment) {
-            if state.expanded {
-                HStack(spacing: 8) {
-                    if edge == .right { bubble }
-                    strip
-                    if edge == .left { bubble }
-                }
-                .transition(.move(edge: edge == .left ? .leading : .trailing).combined(with: .opacity))
-            } else {
-                Capsule()
-                    .fill(.white.opacity(0.35))
-                    .frame(width: Self.hairline.width, height: Self.hairline.height)
-                    .transition(.opacity)
-            }
+        HStack(spacing: 8) {
+            if edge == .right { bubble }
+            strip
+            if edge == .left { bubble }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
         .onChange(of: state.expanded) { if !state.expanded { hovered = nil } }
     }
 
     private var strip: some View {
-        let r = Self.stripWidth / 2
-        let shape = edge == .left
-            ? UnevenRoundedRectangle(bottomTrailingRadius: r, topTrailingRadius: r)
-            : UnevenRoundedRectangle(topLeadingRadius: r, bottomLeadingRadius: r)
-        return VStack(spacing: Self.spacing) {
+        VStack(spacing: Self.spacing) {
             ForEach(items) { item in
                 icon(item)
                     .frame(width: Self.itemSize, height: Self.itemSize)
@@ -86,10 +92,12 @@ struct BumpView: View {
                     .accessibilityLabel(item.id)
             }
         }
-        .frame(width: Self.stripWidth)
-        .padding(.vertical, Self.spacing)
+        .opacity(state.expanded ? 1 : 0)
+        .frame(width: state.expanded ? Self.stripWidth : Self.collapsedWidth,
+               height: Self.stripSize(count: items.count).height)
+        .clipped()
         .foregroundStyle(.white)
-        .background(.black, in: shape)
+        .background(.black, in: SideNotchShape(edge: edge, taper: Self.taper))
         .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
     }
 
