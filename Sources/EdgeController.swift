@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor final class EdgeController {
     let edge: Edge
     private let items: [BumpItem]
-    private let state = BumpState()
+    let state = BumpState()
     private let panel: NSPanel
 
     init(edge: Edge) {

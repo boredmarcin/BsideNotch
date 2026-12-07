@@ -10,6 +10,7 @@ struct HUD: Equatable {
     var expanded = false
     var hud: HUD?
     var active: Set<String> = []   // ids of toggles that are on
+    var usage: [String: [UsageWindow]] = [:]   // agent id -> windows, first one drives the ring
 }
 
 struct BumpItem: Identifiable {
@@ -24,7 +25,7 @@ extension BumpItem {
     static let controls = [
         BumpItem(id: silent, symbol: "speaker.wave.2.fill", activeSymbol: "speaker.slash.fill"),
     ]
-    // shortcut: placeholder agents, real usage comes in a later stage.
+    // shortcut: Gemini CLI and Cursor have no usage source yet (stage 6), they stay dimmed.
     static let agents = [
         BumpItem(id: "Claude Code", symbol: nil, initials: "Cl"),
         BumpItem(id: "Codex", symbol: nil, initials: "Cx"),
@@ -146,17 +147,35 @@ struct BumpView: View {
             Image(systemName: state.active.contains(item.id) ? item.activeSymbol ?? symbol : symbol)
                 .font(.system(size: 13, weight: .medium))
         } else {
+            let ring = state.usage[item.id]?.first
             ZStack {
-                Circle().stroke(.white.opacity(0.3), lineWidth: 2)
+                Circle().stroke(.white.opacity(0.25), lineWidth: 2)
+                Circle()
+                    .trim(from: 0, to: min(1, (ring?.percent ?? 0) / 100))
+                    .stroke(.white, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
                 Text(item.initials).font(.system(size: 10, weight: .semibold))
             }
             .padding(2)
+            .opacity(ring == nil ? 0.4 : 1)
         }
     }
 
     private func label(_ item: BumpItem) -> String {
+        if item.symbol == nil {
+            guard let windows = state.usage[item.id] else { return "\(item.id)\nNo data" }
+            return ([item.id] + windows.map { w in
+                "\(w.label)  \(Int(w.percent.rounded()))%" + (w.resetsAt.map { " · resets \(resetText($0))" } ?? "")
+            }).joined(separator: "\n")
+        }
         guard item.activeSymbol != nil else { return item.id }
         return "\(item.id) \(state.active.contains(item.id) ? "on" : "off")"
+    }
+
+    private func resetText(_ date: Date) -> String {
+        date.timeIntervalSinceNow < 86_400
+            ? date.formatted(.dateTime.hour().minute())
+            : date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
     }
 
     /// Label next to the hovered icon, shifted to that icon's row.
@@ -164,11 +183,12 @@ struct BumpView: View {
         if let index = items.firstIndex(where: { $0.id == hovered }) {
             let middle = CGFloat(items.count - 1) / 2
             Text(label(items[index]))
-                .font(.callout)
+                .font(.callout.monospacedDigit())
+                .fixedSize()
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .foregroundStyle(.white)
-                .background(.black, in: Capsule())
+                .background(.black, in: RoundedRectangle(cornerRadius: 14))
                 .offset(y: (CGFloat(index) - middle) * (Self.itemSize + Self.spacing))
                 .transition(.opacity)
         }

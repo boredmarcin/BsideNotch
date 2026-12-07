@@ -1,5 +1,6 @@
-// Self-check for EdgeGeometry: swiftc Sources/EdgeGeometry.swift Checks/main.swift
+// Self-checks for pure logic; built and run by verify.sh with the files they test.
 import CoreGraphics
+import Foundation
 
 let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
 let size = CGSize(width: 300, height: 380)
@@ -34,3 +35,25 @@ assert(stepped(1, up: true, fine: false) == 1)
 assert(stepped(0, up: false, fine: true) == 0)
 assert(stepped(0.5, up: true, fine: true) == 0.5 + 1 / 64)
 print("MediaKeyLogic OK")
+
+// UsageParsing
+let now = Date(timeIntervalSince1970: 1_796_640_000)
+let codexLog = """
+{"type":"event_msg","payload":{"type":"token_count","rate_limits":{"primary":{"used_percent":10.0,"window_minutes":300,"resets_at":1796648809}}}}
+{"type":"event_msg","payload":{"type":"token_count","info":null,"rate_limits":{"limit_id":"codex","primary":{"used_percent":34.0,"window_minutes":300,"resets_at":1796648809},"secondary":{"used_percent":9.0,"window_minutes":10080,"resets_at":1796000000}}}}
+{"type":"response_item","payload":{}}
+{"partial line without end
+"""
+let codex = codexUsage(jsonl: codexLog, now: now)!
+assert(codex.map(\.label) == ["5h", "Week"])
+assert(codex[0].percent == 34)          // newest entry wins
+assert(codex[1].percent == 0)           // reset time already passed
+assert(codexUsage(jsonl: "{}\n", now: now) == nil)
+assert(windowLabel(minutes: 1440) == "1d")
+
+let claudeJSON = #"{"five_hour":{"utilization":62.5,"resets_at":"2026-12-07T12:00:00.123+00:00"},"seven_day":{"utilization":18,"resets_at":"2026-12-10T08:00:00Z"},"seven_day_opus":null}"#
+let claude = claudeUsage(json: Data(claudeJSON.utf8), now: Date(timeIntervalSince1970: 0))!
+assert(claude.map(\.label) == ["5h", "Week"] && claude[0].percent == 62.5 && claude[1].percent == 18)
+assert(claude[0].resetsAt != nil && claude[1].resetsAt != nil)
+assert(claudeUsage(json: Data("{}".utf8), now: now) == nil)
+print("UsageParsing OK")

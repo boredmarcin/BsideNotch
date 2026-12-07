@@ -12,6 +12,7 @@ struct BsideNotchApp: App {
     private var monitors: [Any] = []
     private var keyTap: MediaKeyTap?
     private var tapRetry: Timer?
+    private var usage: UsageMonitor?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
@@ -27,6 +28,9 @@ struct BsideNotchApp: App {
             } as Any,
         ]
         startKeyTap()
+        let agents = edges.first { $0.edge == .right }
+        usage = UsageMonitor { agent, windows in agents?.state.usage[agent] = windows }
+        usage?.start()
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.edges.forEach { $0.reposition() } }
         }
