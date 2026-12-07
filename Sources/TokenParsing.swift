@@ -32,6 +32,17 @@ func tokenTotals(_ entries: [TokenEntry], by key: (TokenEntry) -> String) -> [(k
         .sorted { ($0.count.cost, $0.count.total, $1.key) > ($1.count.cost, $1.count.total, $0.key) }
 }
 
+/// Runs of active days, oldest first: the run ending today (or yesterday, when today is still empty) and the longest one.
+func dayStreaks(_ active: [Bool]) -> (current: Int, longest: Int) {
+    var longest = 0, run = 0
+    for day in active {
+        run = day ? run + 1 : 0
+        longest = max(longest, run)
+    }
+    let current = (active.last == false ? active.dropLast() : active[...]).reversed().prefix { $0 }.count
+    return (current, longest)
+}
+
 /// Name of the folder a session ran in, from a log line that carries `cwd`.
 func logProject(line: Data) -> String? {
     guard let obj = try? JSONSerialization.jsonObject(with: line), let cwd = find("cwd", in: obj) as? String else { return nil }

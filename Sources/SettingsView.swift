@@ -288,6 +288,15 @@ private struct StatisticsPane: View {
             } else {
                 Section("Summary") { SummaryTiles(entries: entries, today: range == 1) }
             }
+            if let all = model.tokens {
+                Section {
+                    ActivityCard(entries: all)
+                } header: {
+                    Text("Activity")
+                } footer: {
+                    Text("API value per day, last \(TokenStats.days) days.").foregroundStyle(.secondary)
+                }
+            }
             ForEach(Prefs.agentOrderList, id: \.self) { agent in
                 Section(agent) { AgentChart(agent: agent, days: Double(range)) }
             }
@@ -330,6 +339,54 @@ private func dayDate(_ key: String) -> Date? {
     let parts = key.split(separator: "-").compactMap { Int($0) }
     guard parts.count == 3 else { return nil }
     return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+}
+
+/// Calendar of the scanned days (columns = weeks), shaded by API value, with streaks and per-session averages.
+private struct ActivityCard: View {
+    let entries: [TokenEntry]
+
+    var body: some View {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let dates = (0..<TokenStats.days).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+        let perDay = Dictionary(uniqueKeysWithValues: tokenTotals(entries) { $0.day }.map { ($0.key, $0.count) })
+        let top = perDay.values.map(\.cost).max() ?? 0
+        let streaks = dayStreaks(dates.map { perDay[dayKey($0)] != nil })
+        let sessions = Set(entries.map(\.session)).count
+        let total = entries.reduce(into: TokenCount()) { $0.add($1.count) }
+        let lead = dates.first.map { (calendar.component(.weekday, from: $0) - calendar.firstWeekday + 7) % 7 } ?? 0
+        VStack(alignment: .leading, spacing: 14) {
+            LazyHGrid(rows: Array(repeating: GridItem(.fixed(16), spacing: 4), count: 7), spacing: 4) {
+                ForEach(0..<lead, id: \.self) { _ in Color.clear.frame(width: 16, height: 16) }
+                ForEach(dates, id: \.self) { date in
+                    let count = perDay[dayKey(date)]
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(count == nil ? AnyShapeStyle(.quaternary.opacity(0.5))
+                                           : AnyShapeStyle(Color.accentColor.opacity(0.25 + 0.75 * (top > 0 ? (count!.cost / top).squareRoot() : 1))))
+                        .frame(width: 16, height: 16)
+                        .help(date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                              + (count.map { " · \(money($0.cost)) · \(compact($0.total)) tokens" } ?? " · no activity"))
+                        .accessibilityLabel(date.formatted(date: .abbreviated, time: .omitted) + (count.map { ", \(money($0.cost))" } ?? ", no activity"))
+                }
+            }
+            .frame(height: 7 * 16 + 6 * 4)
+            HStack(alignment: .top, spacing: 24) {
+                figure("\(perDay.count)", "active days of \(dates.count)")
+                figure("\(streaks.current) days", "streak · longest \(streaks.longest)")
+                figure(sessions > 0 ? money(total.cost / Double(sessions)) : "-", "average per session")
+                figure(sessions > 0 ? compact(total.total / sessions) : "-", "tokens per session")
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func figure(_ value: String, _ caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(.title3.weight(.semibold).monospacedDigit())
+            Text(caption).font(.caption).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
 }
 
 private struct SummaryTiles: View {

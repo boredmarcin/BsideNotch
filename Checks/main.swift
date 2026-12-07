@@ -169,6 +169,9 @@ let tokenEntries = [
 let byModel = tokenTotals(tokenEntries) { $0.model }
 assert(byModel.map(\.key) == ["b", "a"] && byModel[1].count == TokenCount(total: 15, output: 2, cost: 1.5))
 assert(tokenTotals(tokenEntries) { $0.project }.first?.count.total == 110)
+assert(dayStreaks([true, false, true, true, true]) == (3, 3))
+assert(dayStreaks([true, true, true, false, true, false]) == (1, 3))
+assert(dayStreaks([false, false]) == (0, 0) && dayStreaks([]) == (0, 0))
 print("Token totals OK")
 let codexLine = Data(#"{"timestamp":"2026-12-07T09:00:00.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":43407,"output_tokens":622}}}}"#.utf8)
 assert(codexTokens(line: codexLine)?.cumulative == TokenCount(total: 43407, output: 622))
