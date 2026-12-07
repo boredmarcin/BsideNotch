@@ -77,10 +77,19 @@ import SwiftUI
 
     static let autoCopy: Double = 8
 
+    /// No bounce: an overshoot would pull the drawer off the screen edge and show a gap.
+    static let slide = Animation.spring(duration: 0.35, bounce: 0)
+
     private func show(image: NSImage, file: URL) {
-        model.image = image
-        model.file = file
-        model.status = nil
+        // The new shot and reset buttons are in place before the slide, with no animation of their own.
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            model.image = image
+            model.file = file
+            model.status = nil
+            model.countdown = nil
+        }
         let panel = self.panel ?? makePanel()
         self.panel = panel
         // Same display as the right strip: the rightmost one, or the menu bar display when set so.
@@ -90,8 +99,10 @@ import SwiftUI
         let size = panel.frame.size
         panel.setFrame(CGRect(x: screen.frame.maxX - size.width, y: screen.frame.midY - size.height / 2,
                               width: size.width, height: size.height), display: false)
+        panel.contentView?.layoutSubtreeIfNeeded()
+        panel.displayIfNeeded()
         panel.orderFrontRegardless()
-        withAnimation(BumpView.spring) { model.shown = true }
+        withAnimation(Self.slide) { model.shown = true }
         startCountdown(Self.autoCopy)
     }
 
@@ -180,7 +191,7 @@ import SwiftUI
     private func close(keep: Bool = true) {
         hide?.cancel()
         model.countdown = nil
-        withAnimation(BumpView.spring) { model.shown = false }
+        withAnimation(Self.slide) { model.shown = false }
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(0.45))
             guard let self, !self.model.shown else { return }
@@ -254,6 +265,7 @@ struct ShotCard: View {
         .frame(width: Self.width, height: Self.height)
         .background(.black, in: DrawerShape(edge: .right, fillet: Self.fillet))
         .animation(.spring(duration: 0.3), value: model.status)
+        .compositingGroup()   // the drawer and everything on it move as one layer
         .offset(x: model.shown ? 0 : Self.width)
         .onHover(perform: onHover)
     }
