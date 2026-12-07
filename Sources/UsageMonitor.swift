@@ -18,9 +18,10 @@ import Foundation
     private func refresh() {
         let askClaude = tick % 5 == 0 // Claude CLI every 5 min, local logs every minute
         tick += 1
+        let hidden = Prefs.list(Prefs.hiddenAgents)
         Task {
-            if let codex = await Self.readCodex() { onUpdate("Codex", codex) }
-            guard askClaude else { return }
+            if !hidden.contains("Codex"), let codex = await Self.readCodex() { onUpdate("Codex", codex) }
+            guard askClaude, !hidden.contains("Claude Code") else { return }
             if let claude = await Self.fetchClaude() { onUpdate("Claude Code", claude) } // nil keeps the last value
         }
     }

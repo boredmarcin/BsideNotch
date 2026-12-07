@@ -12,7 +12,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     init(edge: Edge) {
         self.edge = edge
-        state.cards = [edge == .left ? BumpItem.controls : BumpItem.agents]
+        state.cards = [edge == .left ? BumpItem.controls : Self.agentItems()]
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .statusBar
         panel.isOpaque = false
@@ -25,7 +25,41 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         host.sizingOptions = []
         panel.contentView = host
         reposition()
-        panel.orderFrontRegardless()
+        if enabled {
+            panel.orderFrontRegardless()
+            greet()
+        }
+    }
+
+    /// Launch glow: shows that the app has started.
+    private func greet() {
+        state.greeting = true
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            self?.state.greeting = false
+        }
+    }
+
+    private var enabled: Bool { Prefs.bool(edge == .left ? Prefs.leftEnabled : Prefs.rightEnabled) }
+
+    private static func agentItems() -> [BumpItem] {
+        let hidden = Prefs.list(Prefs.hiddenAgents)
+        return Prefs.agentOrderList.filter { !hidden.contains($0) }.compactMap { id in BumpItem.agents.first { $0.id == id } }
+    }
+
+    func applyPrefs() {
+        if edge == .right {
+            let items = Self.agentItems()
+            if items.map(\.id) != state.cards[0].map(\.id) { withAnimation(BumpView.spring) { state.cards = [items] } }
+        }
+        if enabled {
+            reposition()
+            if !panel.isVisible { panel.orderFrontRegardless() }
+        } else if panel.isVisible {
+            setExpanded(false)
+            panel.orderOut(nil)
+        }
+        updateAlert()
     }
 
     // shortcut: primary screen only, multi-monitor support later.
@@ -33,16 +67,16 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     func reposition() {
         guard let screen = screenFrame else { return }
-        panel.setFrame(panelFrame(edge: edge, size: BumpView.panelSize, screen: screen), display: true)
+        panel.setFrame(panelFrame(edge: edge, size: BumpView.panelSize, screen: screen, position: Prefs.string(Prefs.stripPosition)), display: true)
     }
 
     /// Visible glass strip in screen coordinates; hover is measured against it, not the wider panel.
     private func stripFrame(_ screen: CGRect) -> CGRect {
-        panelFrame(edge: edge, size: BumpView.stripSize(count: state.items.count), screen: screen)
+        panelFrame(edge: edge, size: BumpView.stripSize(count: state.items.count), screen: screen, position: Prefs.string(Prefs.stripPosition))
     }
 
     func mouseMoved(to point: CGPoint) {
-        guard let screen = screenFrame else { return }
+        guard enabled, let screen = screenFrame else { return }
         let strip = stripFrame(screen)
         if !state.expanded, touchesEdge(point, edge: edge, panel: strip, screen: screen) {
             setExpanded(true)
@@ -103,16 +137,37 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     /// Right strip: agent usage; an agent near a limit gets a red ring and the strip the red alert wave.
     func setUsage(_ agent: String, _ windows: [UsageWindow]) {
-        state.usage[agent] = windows
-        if nearLimit(windows) { state.low.insert(agent) } else { state.low.remove(agent) }
-        state.alert = !state.low.isEmpty
+        state.usage[agent] = ringOrder(windows, mode: Prefs.string(Prefs.ringWindow))
+        let near = nearLimit(windows, limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek))
+        if near && state.items.contains(where: { $0.id == agent }) { state.low.insert(agent) } else { state.low.remove(agent) }
+        updateAlert()
+    }
+
+    private var previewing = false
+
+    private func updateAlert() {
+        let on = previewing || (enabled && Prefs.bool(Prefs.alertWave) && !state.low.isEmpty)
+        if state.alert != on { state.alert = on }
+    }
+
+    /// Settings "Preview Alert": the red wave for a few seconds.
+    func previewAlert() {
+        guard enabled else { return }
+        previewing = true
+        updateAlert()
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            self?.previewing = false
+            self?.updateAlert()
+        }
     }
 
     private var announcedAt: [String: Date] = [:]   // device name -> last notice, so the battery diff does not repeat it
 
     /// Connect/disconnect notice; the ring shows only once a battery level for the device is known.
     func announceDevice(name: String, symbol: String, connected: Bool) {
-        guard name != "Mac" else { return }
+        guard name != "Mac", enabled, Prefs.bool(connected ? Prefs.announceConnect : Prefs.announceDisconnect),
+              !Prefs.list(Prefs.hiddenDevices).contains(name) else { return }
         if let last = announcedAt[name], Date().timeIntervalSince(last) < 15, state.event?.item.id == name,
            state.event?.leaving == !connected { return }
         announcedAt[name] = Date()
@@ -133,7 +188,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     func setBatteries(_ batteries: [DeviceBattery]) {
         let items = batteries.prefix(BumpView.maxItems).map { BumpItem(id: $0.name, symbol: $0.symbol, ring: true) }
         state.low = Set(batteries.filter(\.low).map(\.name))
-        state.alert = !state.low.isEmpty
+        updateAlert()
         // A reconnect gets a new power source id, so it is announced even if no read saw the device gone.
         let key = { (b: DeviceBattery) in "\(b.name)#\(b.connection ?? "")" }
         // Fallback for devices Bluetooth notifications miss (BLE); skipped when already announced from there.
@@ -149,7 +204,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if let event = state.event, !event.item.ring, state.usage[event.item.id] != nil, !event.leaving {
             state.event?.item.ring = true   // battery level arrived while the notice is still showing
         }
-        let cards = items.isEmpty ? [BumpItem.controls] : [BumpItem.controls, Array(items)]
+        let cards = items.isEmpty || !Prefs.bool(Prefs.batteryCard) ? [BumpItem.controls] : [BumpItem.controls, Array(items)]
         guard cards.map({ $0.map(\.id) }) != state.cards.map({ $0.map(\.id) }) else { return }
         withAnimation(BumpView.spring) {
             state.cards = cards

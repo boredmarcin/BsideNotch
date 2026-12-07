@@ -1,0 +1,544 @@
+import Charts
+import ServiceManagement
+import SwiftUI
+
+extension Notification.Name {
+    static let previewAlert = Notification.Name("BsideNotchPreviewAlert")
+}
+
+private enum Pane: String, CaseIterable, Identifiable {
+    case agents = "AI Agents", statistics = "Statistics", alerts = "Alerts", leftEdge = "Left Edge", general = "General", about = "About"
+    var id: Self { self }
+    var symbol: String {
+        switch self {
+        case .agents: "circle.circle"
+        case .statistics: "chart.xyaxis.line"
+        case .alerts: "exclamationmark.triangle"
+        case .leftEdge: "rectangle.lefthalf.inset.filled"
+        case .general: "gearshape"
+        case .about: "info.circle"
+        }
+    }
+    var tint: Color {
+        switch self {
+        case .agents: .indigo
+        case .statistics: .teal
+        case .alerts: .red
+        case .leftEdge: .orange
+        case .general: .gray
+        case .about: .blue
+        }
+    }
+}
+
+struct SettingsView: View {
+    @State private var pane: Pane? = .agents
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $pane) {
+                ForEach(Pane.allCases) { pane in
+                    Label { Text(pane.rawValue) } icon: { PaneIcon(symbol: pane.symbol, tint: pane.tint) }
+                        .tag(pane)
+                }
+            }
+            .safeAreaInset(edge: .top) { SidebarHeader() }
+            .navigationSplitViewColumnWidth(210)
+        } detail: {
+            Group {
+                switch pane ?? .agents {
+                case .agents: AgentsPane()
+                case .statistics: StatisticsPane()
+                case .alerts: AlertsPane()
+                case .leftEdge: LeftEdgePane()
+                case .general: GeneralPane()
+                case .about: AboutPane()
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle((pane ?? .agents).rawValue)
+            .animation(.spring(duration: 0.35), value: pane)
+        }
+        .frame(minWidth: 760, minHeight: 540)
+    }
+}
+
+/// Coloured rounded square behind a white symbol, like System Settings.
+private struct PaneIcon: View {
+    let symbol: String
+    let tint: Color
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 22, height: 22)
+            .background(tint.gradient, in: .rect(cornerRadius: 6))
+    }
+}
+
+private struct SidebarHeader: View {
+    var body: some View {
+        HStack(spacing: 10) {
+            MascotImage().frame(width: 40, height: 40)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("BsideNotch").font(.headline)
+                Text("Version \(appVersion)").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+    }
+}
+
+/// The mascot when the asset is in the app, the app icon otherwise.
+struct MascotImage: View {
+    var body: some View {
+        if let mascot = NSImage(named: "Mascot") {
+            Image(nsImage: mascot).resizable().scaledToFit()
+        } else {
+            Image(nsImage: NSApp.applicationIconImage).resizable().scaledToFit()
+        }
+    }
+}
+
+let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "-"
+
+// MARK: - AI Agents
+
+private struct AgentsPane: View {
+    @AppStorage(Prefs.agentOrder) private var order = ""
+    @AppStorage(Prefs.hiddenAgents) private var hidden = ""
+    @AppStorage(Prefs.ringWindow) private var ringWindow = "5h"
+    private var model: AppModel { .shared }
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(Prefs.agentOrderList, id: \.self) { id in
+                    if let item = BumpItem.agents.first(where: { $0.id == id }) {
+                        AgentRow(item: item, hidden: hiddenBinding(id))
+                    }
+                }
+                .onMove { from, to in
+                    var list = Prefs.agentOrderList
+                    list.move(fromOffsets: from, toOffset: to)
+                    withAnimation(.spring(duration: 0.3)) { order = list.joined(separator: "\n") }
+                }
+            } header: {
+                Text("Agents on the right edge")
+            } footer: {
+                Text("Drag to reorder. Hidden agents are not checked at all.").foregroundStyle(.secondary)
+            }
+            Section("Ring") {
+                Picker("Ring shows", selection: $ringWindow) {
+                    Text("5-hour limit").tag("5h")
+                    Text("Weekly limit").tag("Week")
+                    Text("The fuller one").tag("max")
+                }
+                .pickerStyle(.segmented)
+            }
+        }
+    }
+
+    private func hiddenBinding(_ id: String) -> Binding<Bool> {
+        Binding {
+            hidden.split(separator: "\n").contains(Substring(id))
+        } set: { isHidden in
+            var list = hidden.split(separator: "\n").map(String.init).filter { $0 != id }
+            if isHidden { list.append(id) }
+            withAnimation(.spring(duration: 0.3)) { hidden = list.joined(separator: "\n") }
+        }
+    }
+}
+
+private struct AgentRow: View {
+    let item: BumpItem
+    @Binding var hidden: Bool
+    private var model: AppModel { .shared }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            AgentLogo(item: item, percent: model.usage[item.id]?.first?.percent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.id).font(.body.weight(.medium))
+                Text(status).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Toggle("Show", isOn: Binding { !hidden } set: { hidden = !$0 }).labelsHidden().toggleStyle(.switch)
+        }
+        .padding(.vertical, 3)
+        .opacity(hidden ? 0.5 : 1)
+    }
+
+    private var status: String {
+        if let windows = model.usage[item.id], !windows.isEmpty {
+            let parts = windows.map { "\($0.label) \(Int($0.percent.rounded()))%" }.joined(separator: " · ")
+            let at = model.updatedAt[item.id].map { " · updated \($0.formatted(date: .omitted, time: .shortened))" } ?? ""
+            return parts + at
+        }
+        switch item.id {
+        case "Claude Code": return "No data yet - needs the Claude Code CLI, signed in with a Pro or Max plan"
+        case "Codex": return "No data yet - appears after the first Codex CLI session"
+        default: return "Usage source coming soon"
+        }
+    }
+}
+
+/// Agent logo inside its usage ring, as on the strip.
+struct AgentLogo: View {
+    let item: BumpItem
+    let percent: Double?
+    var size: CGFloat = 30
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(.quaternary, lineWidth: 2.5)
+            Circle()
+                .trim(from: 0, to: (percent ?? 0) / 100)
+                .stroke(item.logoStyle, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.spring(duration: 0.6), value: percent)
+            if let logo = item.logo {
+                Image(logo).resizable().renderingMode(.template).scaledToFit()
+                    .foregroundStyle(item.logoStyle)
+                    .padding(size * 0.26)
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+// MARK: - Statistics
+
+private struct StatisticsPane: View {
+    @State private var range = 1.0   // days
+    @AppStorage(Prefs.limit5h) private var limit5h = 90.0
+    private var model: AppModel { .shared }
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Range", selection: $range) {
+                    Text("24 hours").tag(1.0)
+                    Text("7 days").tag(7.0)
+                }
+                .pickerStyle(.segmented)
+            } footer: {
+                Text("History is kept on this Mac only, starting from when BsideNotch first ran.").foregroundStyle(.secondary)
+            }
+            ForEach(Prefs.agentOrderList.filter { $0 != "Gemini CLI" }, id: \.self) { agent in
+                Section(agent) { AgentChart(agent: agent, days: range) }
+            }
+            Section {
+                TokenTable()
+            } header: {
+                Text("Tokens and sessions")
+            } footer: {
+                Text("Counted from the agents' own logs on this Mac. Includes cached input.").foregroundStyle(.secondary)
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                await model.refreshTokens()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
+    }
+}
+
+private struct AgentChart: View {
+    let agent: String
+    let days: Double
+    @AppStorage(Prefs.limit5h) private var limit5h = 90.0
+    private var model: AppModel { .shared }
+
+    var body: some View {
+        let since = Date().addingTimeInterval(-days * 86400)
+        let samples = model.history.filter { $0.agent == agent && $0.at >= since }
+        VStack(alignment: .leading, spacing: 10) {
+            if samples.isEmpty {
+                ContentUnavailableView("No history yet", systemImage: "chart.xyaxis.line",
+                                       description: Text("Usage is recorded while BsideNotch runs."))
+                    .frame(height: 150)
+            } else {
+                Chart {
+                    ForEach(samples, id: \.at) { s in
+                        LineMark(x: .value("Time", s.at), y: .value("Used", s.percent))
+                            .foregroundStyle(by: .value("Window", s.window == "Week" ? "Weekly" : "5-hour"))
+                            .interpolationMethod(.monotone)
+                    }
+                    RuleMark(y: .value("Alert", limit5h))
+                        .foregroundStyle(.red.opacity(0.6))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                }
+                .chartYScale(domain: 0...100)
+                .chartYAxis {
+                    AxisMarks(values: [0, 25, 50, 75, 100]) { value in
+                        AxisGridLine()
+                        AxisValueLabel("\(value.as(Int.self) ?? 0)%")
+                    }
+                }
+                .chartForegroundStyleScale(["5-hour": Color.mint, "Weekly": Color.indigo])
+                .frame(height: 150)
+            }
+            ForEach(model.usage[agent] ?? [], id: \.label) { window in
+                ForecastLine(agent: agent, window: window)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+private struct ForecastLine: View {
+    let agent: String
+    let window: UsageWindow
+    private var model: AppModel { .shared }
+
+    var body: some View {
+        let samples = model.history.filter { $0.agent == agent && $0.window == window.label }.map { (at: $0.at, percent: $0.percent) }
+        let lookback: TimeInterval = window.label == "Week" ? 86400 : 3600
+        let eta = limitForecast(samples, resetsAt: window.resetsAt, lookback: lookback, now: Date())
+        HStack(spacing: 8) {
+            Image(systemName: eta == nil ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                .foregroundStyle(eta == nil ? Color.green : Color.orange)
+            Text(window.label == "Week" ? "Weekly" : window.label).fontWeight(.medium)
+            Text("\(Int(window.percent.rounded()))%").monospacedDigit().foregroundStyle(.secondary)
+            Spacer()
+            Text(detail(eta)).font(.callout).foregroundStyle(.secondary)
+        }
+    }
+
+    private func detail(_ eta: Date?) -> String {
+        let reset = window.resetsAt.map { "resets \(when($0))" } ?? ""
+        guard let eta else { return reset.isEmpty ? "on track" : "on track · \(reset)" }
+        return "at this pace full \(when(eta)) · \(reset)"
+    }
+
+    private func when(_ date: Date) -> String {
+        Calendar.current.isDateInToday(date) ? date.formatted(date: .omitted, time: .shortened)
+                                             : date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+    }
+}
+
+private struct TokenTable: View {
+    private var model: AppModel { .shared }
+
+    var body: some View {
+        if let tokens = model.tokens {
+            Grid(alignment: .trailing, horizontalSpacing: 18, verticalSpacing: 8) {
+                GridRow {
+                    Text("").gridColumnAlignment(.leading)
+                    Text("Today"); Text("7 days"); Text("Sessions today"); Text("Sessions 7 days")
+                }
+                .font(.caption).foregroundStyle(.secondary)
+                ForEach(["Claude Code", "Codex"], id: \.self) { agent in
+                    let t = tokens[agent] ?? TokenSummary()
+                    GridRow {
+                        Text(agent).fontWeight(.medium)
+                        count(t.today); count(t.week)
+                        Text("\(t.sessionsToday)").monospacedDigit()
+                        Text("\(t.sessionsWeek)").monospacedDigit()
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+        } else {
+            HStack(spacing: 10) {
+                ProgressView().controlSize(.small)
+                Text("Counting tokens - the first run reads the last 7 days of logs…").foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func count(_ c: TokenCount) -> some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Text(c.total.formatted(.number.notation(.compactName))).monospacedDigit()
+            Text("\(c.output.formatted(.number.notation(.compactName))) out").font(.caption2).foregroundStyle(.tertiary)
+        }
+    }
+}
+
+// MARK: - Alerts
+
+private struct AlertsPane: View {
+    @AppStorage(Prefs.limit5h) private var limit5h = 90.0
+    @AppStorage(Prefs.limitWeek) private var limitWeek = 90.0
+    @AppStorage(Prefs.batteryLow) private var batteryLow = defaultLowBattery
+    @AppStorage(Prefs.useDeviceLevel) private var useDeviceLevel = true
+    @AppStorage(Prefs.alertWave) private var alertWave = true
+    @AppStorage(Prefs.announceConnect) private var announceConnect = true
+    @AppStorage(Prefs.announceDisconnect) private var announceDisconnect = true
+
+    var body: some View {
+        Form {
+            Section("AI agents") {
+                PercentSlider(title: "5-hour limit alert at", value: $limit5h, range: 50...100)
+                PercentSlider(title: "Weekly limit alert at", value: $limitWeek, range: 50...100)
+            }
+            Section("Batteries") {
+                PercentSlider(title: "Low battery at", value: $batteryLow, range: 5...50)
+                Toggle("Use the device's own warning level when it reports one", isOn: $useDeviceLevel)
+            }
+            Section {
+                Toggle("Red wave on the strip", isOn: $alertWave)
+                Toggle("Show when a device connects", isOn: $announceConnect)
+                Toggle("Show when a device disconnects", isOn: $announceDisconnect)
+            } header: {
+                Text("Effects")
+            } footer: {
+                HStack {
+                    Spacer()
+                    Button("Preview Alert", systemImage: "play.fill") { NotificationCenter.default.post(name: .previewAlert, object: nil) }
+                        .disabled(!alertWave)
+                }
+            }
+        }
+    }
+}
+
+private struct PercentSlider: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+
+    var body: some View {
+        LabeledContent(title) {
+            HStack(spacing: 12) {
+                Slider(value: $value, in: range, step: 5).frame(width: 220)
+                Text("\(Int(value))%").monospacedDigit().frame(width: 42, alignment: .trailing)
+                    .contentTransition(.numericText(value: value))
+                    .animation(.spring(duration: 0.25), value: value)
+            }
+        }
+    }
+}
+
+// MARK: - Left Edge
+
+private struct LeftEdgePane: View {
+    @AppStorage(Prefs.replaceHUD) private var replaceHUD = true
+    @AppStorage(Prefs.batteryCard) private var batteryCard = true
+    @AppStorage(Prefs.hiddenDevices) private var hiddenDevices = ""
+    @State private var trusted = AXIsProcessTrusted()
+    private var model: AppModel { .shared }
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Replace the system volume and brightness indicator", isOn: $replaceHUD)
+                LabeledContent("Accessibility access") {
+                    if trusted {
+                        Label("Granted", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    } else {
+                        Button("Open Privacy Settings…") {
+                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                        }
+                    }
+                }
+            } header: {
+                Text("Keys")
+            } footer: {
+                Text("Reading the volume and brightness keys needs Accessibility access.").foregroundStyle(.secondary)
+            }
+            Section("Cards") {
+                Toggle("Device batteries card", isOn: $batteryCard)
+            }
+            Section("Devices") {
+                if model.batteries.isEmpty {
+                    Text("No devices with a battery right now").foregroundStyle(.secondary)
+                }
+                ForEach(model.batteries, id: \.name) { device in
+                    Toggle(isOn: shownBinding(device.name)) {
+                        Label {
+                            HStack {
+                                Text(device.name)
+                                Spacer()
+                                Text("\(Int(device.percent))%").monospacedDigit().foregroundStyle(.secondary)
+                            }
+                        } icon: { Image(systemName: device.symbol) }
+                    }
+                    .disabled(!batteryCard)
+                }
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                trusted = AXIsProcessTrusted()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    private func shownBinding(_ name: String) -> Binding<Bool> {
+        Binding {
+            !hiddenDevices.split(separator: "\n").contains(Substring(name))
+        } set: { shown in
+            var list = hiddenDevices.split(separator: "\n").map(String.init).filter { $0 != name }
+            if !shown { list.append(name) }
+            hiddenDevices = list.joined(separator: "\n")
+        }
+    }
+}
+
+// MARK: - General
+
+private struct GeneralPane: View {
+    @AppStorage(Prefs.leftEnabled) private var leftEnabled = true
+    @AppStorage(Prefs.rightEnabled) private var rightEnabled = true
+    @AppStorage(Prefs.stripPosition) private var position = "center"
+    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var loginError: String?
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Open at login", isOn: $launchAtLogin)
+                    .onChange(of: launchAtLogin) { _, on in
+                        do {
+                            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                            loginError = nil
+                        } catch {
+                            loginError = error.localizedDescription
+                            launchAtLogin = SMAppService.mainApp.status == .enabled
+                        }
+                    }
+                if let loginError { Text(loginError).font(.caption).foregroundStyle(.red) }
+            }
+            Section("Edges") {
+                Toggle("Left edge - volume, brightness, batteries", isOn: $leftEnabled)
+                Toggle("Right edge - AI agents", isOn: $rightEnabled)
+                Picker("Position", selection: $position) {
+                    Text("Higher").tag("upper")
+                    Text("Centre").tag("center")
+                    Text("Lower").tag("lower")
+                }
+                .pickerStyle(.segmented)
+            }
+        }
+    }
+}
+
+// MARK: - About
+
+private struct AboutPane: View {
+    var body: some View {
+        VStack(spacing: 14) {
+            Spacer()
+            MascotImage().frame(width: 180, height: 180)
+                .shadow(color: .black.opacity(0.15), radius: 20, y: 10)
+            Text("BsideNotch").font(.largeTitle.weight(.semibold))
+            Text("Version \(appVersion)").foregroundStyle(.secondary)
+            Text("A notch that lives on the side of your screen.").foregroundStyle(.secondary)
+            Link(destination: URL(string: "https://github.com/boredmarcin/BsideNotch")!) {
+                Label("Source code on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
+            }
+            .padding(.top, 6)
+            Spacer()
+            Text("Agent logos from Simple Icons (CC0). Trademarks belong to their owners.")
+                .font(.caption).foregroundStyle(.tertiary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(24)
+    }
+}

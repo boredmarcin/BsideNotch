@@ -34,7 +34,8 @@ enum BatteryReader {
             let percent = Double(current * 100 / max)
             let onBattery = d[kIOPSPowerSourceStateKey] as? String == kIOPSBatteryPowerValue
             return DeviceBattery(name: "Mac", percent: percent, symbol: "laptopcomputer",
-                                 charging: d[kIOPSIsChargingKey] as? Bool == true, low: onBattery && percent <= defaultLowBattery)
+                                 charging: d[kIOPSIsChargingKey] as? Bool == true, low: onBattery && percent <= defaultLowBattery,
+                                 external: !onBattery)
         }
         return nil
     }

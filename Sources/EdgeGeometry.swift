@@ -2,10 +2,12 @@ import CoreGraphics
 
 enum Edge { case left, right }
 
-/// Frame of a panel docked to `edge`, vertically centered on `screen`.
-func panelFrame(edge: Edge, size: CGSize, screen: CGRect) -> CGRect {
+/// Frame of a panel docked to `edge`, centred on `screen` and moved up or down by `position`
+/// ("upper" / "lower": a fifth of the screen height; anything else: centred).
+func panelFrame(edge: Edge, size: CGSize, screen: CGRect, position: String = "center") -> CGRect {
     let x = edge == .left ? screen.minX : screen.maxX - size.width
-    return CGRect(x: x, y: screen.midY - size.height / 2, width: size.width, height: size.height)
+    let shift = position == "upper" ? screen.height / 5 : position == "lower" ? -screen.height / 5 : 0
+    return CGRect(x: x, y: screen.midY + shift - size.height / 2, width: size.width, height: size.height)
 }
 
 /// True when the cursor is pushed against `edge` within the panel's vertical band.

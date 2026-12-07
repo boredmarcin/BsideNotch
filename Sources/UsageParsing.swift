@@ -6,11 +6,36 @@ struct UsageWindow: Equatable {
     var resetsAt: Date?
 }
 
-/// An agent is about to hit a limit when any of its windows is at or above this share.
-let agentLimitWarning: Double = 90
+/// An agent is about to hit a limit when any of its windows is at or above its threshold
+/// (the weekly one has its own, every shorter window uses the 5-hour one).
+func nearLimit(_ windows: [UsageWindow], limit5h: Double = 90, limitWeek: Double = 90) -> Bool {
+    windows.contains { $0.percent >= ($0.label == "Week" ? limitWeek : limit5h) }
+}
 
-func nearLimit(_ windows: [UsageWindow]) -> Bool {
-    windows.contains { $0.percent >= agentLimitWarning }
+/// Puts the window the ring should show first: a label ("5h", "Week") or "max" for the fuller one.
+func ringOrder(_ windows: [UsageWindow], mode: String) -> [UsageWindow] {
+    let pick = mode == "max" ? windows.indices.max { windows[$0].percent < windows[$1].percent }
+                             : windows.firstIndex { $0.label == mode }
+    guard let pick else { return windows }
+    var rest = windows
+    let first = rest.remove(at: pick)
+    return [first] + rest
+}
+
+/// When a window reaches 100% at its recent pace (samples within `lookback` since the last reset),
+/// or nil when it is not rising or would reset first.
+func limitForecast(_ samples: [(at: Date, percent: Double)], resetsAt: Date?, lookback: TimeInterval, now: Date) -> Date? {
+    var current = samples.sorted { $0.at < $1.at }
+    if let drop = current.indices.last(where: { $0 > 0 && current[$0].percent < current[$0 - 1].percent }) {
+        current = Array(current[drop...])
+    }
+    let recent = current.filter { now.timeIntervalSince($0.at) <= lookback }
+    guard let first = recent.first, let last = recent.last, last.percent > first.percent,
+          last.at.timeIntervalSince(first.at) >= 600 else { return nil }
+    let rate = (last.percent - first.percent) / last.at.timeIntervalSince(first.at)
+    let eta = last.at.addingTimeInterval((100 - last.percent) / rate)
+    if let resetsAt, eta >= resetsAt { return nil }
+    return eta
 }
 
 func windowLabel(minutes: Int) -> String {
@@ -39,7 +64,7 @@ func codexUsage(jsonl: String, now: Date) -> [UsageWindow]? {
     return nil
 }
 
-private func find(_ key: String, in obj: Any) -> Any? {
+func find(_ key: String, in obj: Any) -> Any? {
     if let dict = obj as? [String: Any] {
         if let value = dict[key] { return value }
         return dict.values.lazy.compactMap { find(key, in: $0) }.first

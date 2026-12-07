@@ -128,3 +128,39 @@ assert(itemIndex(at: CGPoint(x: 5, y: 449), strip: strip, count: 3, item: 28, sp
 assert(itemIndex(at: CGPoint(x: 5, y: 600), strip: strip, count: 3, item: 28, spacing: 10) == nil)
 assert(itemIndex(at: CGPoint(x: 60, y: 500), strip: strip, count: 3, item: 28, spacing: 10) == nil)
 print("Hover index OK")
+
+// Settings-driven helpers
+let w5 = UsageWindow(label: "5h", percent: 40, resetsAt: nil), wk = UsageWindow(label: "Week", percent: 80, resetsAt: nil)
+assert(nearLimit([w5, wk], limit5h: 90, limitWeek: 75))
+assert(!nearLimit([w5, wk], limit5h: 90, limitWeek: 85))
+assert(ringOrder([w5, wk], mode: "Week").first == wk)
+assert(ringOrder([w5, wk], mode: "max").first == wk)
+assert(ringOrder([w5, wk], mode: "5h").first == w5)
+var ext = DeviceBattery(name: "Mac", percent: 5, symbol: "laptopcomputer"); ext.external = true
+assert(!isLow(ext, fallback: 10, useDeviceLevel: true))
+var pods = DeviceBattery(name: "AirPods", percent: 12, symbol: "airpods"); pods.warnAt = 15
+assert(isLow(pods, fallback: 10, useDeviceLevel: true))
+assert(!isLow(pods, fallback: 10, useDeviceLevel: false))
+let screen2 = CGRect(x: 0, y: 0, width: 1000, height: 1000)
+assert(panelFrame(edge: .left, size: CGSize(width: 10, height: 100), screen: screen2, position: "upper").midY == 700)
+assert(panelFrame(edge: .left, size: CGSize(width: 10, height: 100), screen: screen2, position: "lower").midY == 300)
+let t0 = Date(timeIntervalSince1970: 1_000_000)
+let rising = [(at: t0, percent: 40.0), (at: t0.addingTimeInterval(1800), percent: 50.0)]
+let eta = limitForecast(rising, resetsAt: nil, lookback: 3600, now: t0.addingTimeInterval(1800))!
+assert(abs(eta.timeIntervalSince(t0.addingTimeInterval(1800)) - 9000) < 1) // 50% left at 10% per 30 min = 2.5 h
+assert(limitForecast(rising, resetsAt: t0.addingTimeInterval(3600), lookback: 3600, now: t0.addingTimeInterval(1800)) == nil)
+assert(limitForecast([(at: t0, percent: 80), (at: t0.addingTimeInterval(1200), percent: 5), (at: t0.addingTimeInterval(1700), percent: 6)],
+                     resetsAt: nil, lookback: 3600, now: t0.addingTimeInterval(1800)) == nil) // reset in between, too short since
+print("Settings helpers OK")
+
+// Token parsing
+let claudeLine = Data(#"{"type":"assistant","timestamp":"2026-12-07T09:19:41.356Z","message":{"id":"msg_1","usage":{"input_tokens":2,"cache_creation_input_tokens":10,"cache_read_input_tokens":100,"output_tokens":5}}}"#.utf8)
+let ct = claudeTokens(line: claudeLine)!
+assert(ct.id == "msg_1" && ct.tokens == TokenCount(total: 117, output: 5))
+assert(claudeTokens(line: Data(#"{"type":"user","timestamp":"2026-12-07T09:19:41Z"}"#.utf8)) == nil)
+let codexLine = Data(#"{"timestamp":"2026-12-07T09:00:00.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":43407,"output_tokens":622}}}}"#.utf8)
+assert(codexTokens(line: codexLine)?.cumulative == TokenCount(total: 43407, output: 622))
+assert(codexTokens(line: Data(#"{"timestamp":"2026-12-07T09:00:00Z","payload":{"type":"token_count","info":null}}"#.utf8)) == nil)
+var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
+assert(dayKey(ct.at, calendar: utc) == "2026-12-07")
+print("Token parsing OK")

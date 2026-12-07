@@ -10,6 +10,13 @@ struct DeviceBattery: Equatable {
     var charging = false
     var low = false   // at or below the device's own warning level and not charging
     var connection: String? = nil   // changes on every reconnect (power source id); nil = unknown, the name is used
+    var warnAt: Double? = nil       // the device's own warning level, when it reports one
+    var external = false            // runs on external power (the Mac on its adapter): never low
+}
+
+/// Low = not charging, not on external power and at or below the warning level.
+func isLow(_ b: DeviceBattery, fallback: Double, useDeviceLevel: Bool) -> Bool {
+    !b.charging && !b.external && b.percent <= (useDeviceLevel ? b.warnAt ?? fallback : fallback)
 }
 
 /// Accessory power sources (what `pmset -g accps` lists). Earbuds report Left/Right/Case under one
@@ -33,11 +40,13 @@ func accessoryBatteries(_ sources: [[String: Any]]) -> [DeviceBattery] {
         }
         guard let lowest = levels.min(), let name = parts[0]["Name"] as? String else { return nil }
         let charging = parts.contains { $0["Is Charging"] as? Bool == true }
-        let warnAt = (parts[0]["Low Warn Level"] as? NSNumber)?.doubleValue ?? defaultLowBattery
+        let ownLevel = (parts[0]["Low Warn Level"] as? NSNumber)?.doubleValue
+        let warnAt = ownLevel ?? defaultLowBattery
         return DeviceBattery(name: name, percent: lowest,
                              symbol: batterySymbol(name: name, kind: parts[0]["Accessory Category"] as? String ?? ""),
                              charging: charging, low: !charging && lowest <= warnAt,
-                             connection: parts.compactMap { ($0["Power Source ID"] as? NSNumber)?.stringValue }.min())
+                             connection: parts.compactMap { ($0["Power Source ID"] as? NSNumber)?.stringValue }.min(),
+                             warnAt: ownLevel)
     }
 }
 

@@ -18,6 +18,7 @@ struct HUD: Equatable {
     var alert = false           // red pulsing glow around the strip
     var event: BumpEvent?       // short announcement, e.g. a device that just connected
     var hovered: String?        // item under the cursor, set by EdgeController from mouse moves
+    var greeting = false        // launch glow, shown once when the app starts
 
     var items: [BumpItem] { cards[min(card, cards.count - 1)] }
 }
@@ -139,6 +140,7 @@ struct BumpView: View {
         .background(.black, in: SideNotchShape(edge: edge, taper: Self.taper))
         .overlay { if state.alert && !open { AlertGlow(edge: edge, core: true) } }
         .background { if state.alert { AlertGlow(edge: edge, core: false) } }
+        .background(alignment: alignment) { if state.greeting { LaunchGlow(edge: edge) } }
         .animation(.easeInOut(duration: 0.6), value: state.alert)
         .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
     }
@@ -281,6 +283,28 @@ private struct Spin: ViewModifier {
 
 /// Red light waving from the middle of the strip out to its ends, then fading; its own layer driven by time
 /// so it never animates the strip itself. `core` = the collapsed hairline (red, slightly wider); otherwise the glow.
+/// Light that blooms out of the middle of the strip when the app starts, then fades to nothing.
+private struct LaunchGlow: View {
+    let edge: Edge
+    @State private var lit = false
+    @State private var gone = false
+
+    var body: some View {
+        SideNotchShape(edge: edge, taper: BumpView.taper)
+            .fill(.white)
+            .frame(width: 26)
+            .scaleEffect(x: 1, y: lit ? 1 : 0.1)
+            .blur(radius: lit ? 14 : 3)
+            .opacity(gone ? 0 : lit ? 0.9 : 0)
+            .allowsHitTesting(false)
+            .task {
+                withAnimation(.spring(duration: 0.9, bounce: 0.1)) { lit = true }
+                try? await Task.sleep(for: .seconds(0.8))
+                withAnimation(.easeOut(duration: 1.8)) { gone = true }
+            }
+    }
+}
+
 private struct AlertGlow: View {
     let edge: Edge
     let core: Bool

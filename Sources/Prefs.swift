@@ -1,0 +1,43 @@
+import Foundation
+
+/// UserDefaults keys and defaults shared by the settings window (@AppStorage) and the edges.
+enum Prefs {
+    static let agentOrder = "agentOrder"           // "\n"-joined agent ids
+    static let hiddenAgents = "hiddenAgents"       // "\n"-joined agent ids
+    static let ringWindow = "ringWindow"           // "5h" | "Week" | "max"
+    static let limit5h = "limit5h"
+    static let limitWeek = "limitWeek"
+    static let batteryLow = "batteryLow"
+    static let useDeviceLevel = "useDeviceLevel"
+    static let alertWave = "alertWave"
+    static let announceConnect = "announceConnect"
+    static let announceDisconnect = "announceDisconnect"
+    static let leftEnabled = "leftEnabled"
+    static let rightEnabled = "rightEnabled"
+    static let stripPosition = "stripPosition"     // "upper" | "center" | "lower"
+    static let replaceHUD = "replaceHUD"
+    static let batteryCard = "batteryCard"
+    static let hiddenDevices = "hiddenDevices"     // "\n"-joined device names
+
+    static func register() {
+        UserDefaults.standard.register(defaults: [
+            agentOrder: BumpItem.agents.map(\.id).joined(separator: "\n"), hiddenAgents: "",
+            ringWindow: "5h", limit5h: 90.0, limitWeek: 90.0, batteryLow: defaultLowBattery, useDeviceLevel: true,
+            alertWave: true, announceConnect: true, announceDisconnect: true,
+            leftEnabled: true, rightEnabled: true, stripPosition: "center",
+            replaceHUD: true, batteryCard: true, hiddenDevices: "",
+        ])
+    }
+
+    static func bool(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
+    static func double(_ key: String) -> Double { UserDefaults.standard.double(forKey: key) }
+    static func string(_ key: String) -> String { UserDefaults.standard.string(forKey: key) ?? "" }
+    static func list(_ key: String) -> [String] { string(key).split(separator: "\n").map(String.init) }
+
+    /// Agent ids in the user's order; agents added in a later version are appended.
+    static var agentOrderList: [String] {
+        let all = BumpItem.agents.map(\.id)
+        let saved = list(agentOrder).filter(all.contains)
+        return saved + all.filter { !saved.contains($0) }
+    }
+}

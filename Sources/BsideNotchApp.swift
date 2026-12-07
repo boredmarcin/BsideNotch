@@ -6,7 +6,12 @@ import SwiftUI
 @main
 struct BsideNotchApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
-    var body: some Scene { Settings { EmptyView() } }
+    init() { Prefs.register() }
+    var body: some Scene {
+        MenuBarExtra { MenuBarView() } label: { Image(nsImage: menuBarIcon) }
+            .menuBarExtraStyle(.window)
+        Settings { SettingsView() }
+    }
 }
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -46,9 +51,7 @@ struct BsideNotchApp: App {
         startKeyTap()
         let agents = edges.first { $0.edge == .right }
         usage = UsageMonitor { agent, windows in
-            var windows = windows
-            // Debug: launch with `-debugAgentLimit YES` to see an agent near its limit.
-            if UserDefaults.standard.bool(forKey: "debugAgentLimit"), !windows.isEmpty { windows[0].percent = 95 }
+            AppModel.shared.record(agent, windows)
             agents?.setUsage(agent, windows)
         }
         usage?.start()
@@ -77,6 +80,20 @@ struct BsideNotchApp: App {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.edges.forEach { $0.reposition() } }
         }
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applyPrefs() }
+        }
+        NotificationCenter.default.addObserver(forName: .previewAlert, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.edges.forEach { $0.previewAlert() } }
+        }
+    }
+
+    /// Settings changed: edges, agent list, thresholds and hidden devices take effect right away.
+    private func applyPrefs() {
+        edges.forEach { $0.applyPrefs() }
+        let agents = edges.first { $0.edge == .right }
+        for (agent, windows) in AppModel.shared.usage { agents?.setUsage(agent, windows) }
+        readBatteries()
     }
 
     /// Asks for Accessibility once, then retries until granted; without it keys keep the system HUD.
@@ -94,7 +111,8 @@ struct BsideNotchApp: App {
     }
 
     private func handleKey(_ key: MediaKey, down: Bool, fine: Bool) -> Bool {
-        guard let hudEdge = edges.first(where: { $0.edge == .left }) else { return false }
+        guard Prefs.bool(Prefs.replaceHUD), Prefs.bool(Prefs.leftEnabled),
+              let hudEdge = edges.first(where: { $0.edge == .left }) else { return false }
         switch key {
         case .volumeUp, .volumeDown, .mute:
             guard var level = Volume.level else { return false }
@@ -132,16 +150,14 @@ struct BsideNotchApp: App {
             if withProfiler { profilerDevices = await BatteryReader.bluetoothProfiler() }
             var batteries = await BatteryReader.powerSources()
             batteries += profilerDevices.filter { p in !batteries.contains { $0.name == p.name } }
-            // Debug: launch with `-debugLowBattery YES` to see the low-battery look on the first accessory.
-            if UserDefaults.standard.bool(forKey: "debugLowBattery"), let i = batteries.firstIndex(where: { $0.name != "Mac" }) {
-                batteries[i].percent = 8
-                batteries[i].charging = false
-                batteries[i].low = true
-            }
+            let fallback = Prefs.double(Prefs.batteryLow), useDevice = Prefs.bool(Prefs.useDeviceLevel)
+            for i in batteries.indices { batteries[i].low = isLow(batteries[i], fallback: fallback, useDeviceLevel: useDevice) }
+            if AppModel.shared.batteries != batteries { AppModel.shared.batteries = batteries }
             let summary = batteries.map { "\($0.name) \(Int($0.percent))% #\($0.connection ?? "-")" }.joined(separator: ", ")
             if summary != lastBatteryLog { log.info("batteries: \(summary, privacy: .public)") }
             lastBatteryLog = summary
-            controls?.setBatteries(batteries)
+            let hidden = Prefs.list(Prefs.hiddenDevices)
+            controls?.setBatteries(batteries.filter { !hidden.contains($0.name) })
             batteryReading = false
         }
     }
