@@ -328,3 +328,9 @@ let solLine = Data(#"{"timestamp":"2026-12-07T09:00:00Z","payload":{"type":"toke
 assert(abs(codexTokens(line: solLine, model: "gpt-6.2-sol")!.cumulative.cost - (2 + 0.10 + 10)) < 1e-9)
 assert(codexModel(line: Data(#"{"type":"turn_context","payload":{"model":"gpt-6.1-sol"}}"#.utf8)) == "gpt-6.1-sol")
 print("Token cost OK")
+
+assert(trackText("Radiohead - Reckoner\n") == "Radiohead - Reckoner")
+assert(trackText(" - ") == nil)
+assert(trackText("") == nil)
+assert(trackText("- Episode 12") == "Episode 12")
+print("Track text OK")

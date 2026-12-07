@@ -272,10 +272,21 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             updateLeftCards()
             if !state.drawer.isEmpty { state.drawer = outputItems() }
         }
+        if state.cards.joined().contains(where: { $0.id == BumpItem.music[0].id }) { refreshTrack(after: 0) }
         var active: Set<String> = Volume.muted ? [BumpItem.silent] : []
         if KeepAwake.on { active.insert(BumpItem.awake) }
         if let current = AudioOutputs.current { active.insert("output-\(current)") }
         state.active = active
+    }
+
+    /// Players switch tracks a moment after the key, so the title is read a little later.
+    private func refreshTrack(after delay: Double) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            NowPlaying.fetch { track in
+                guard let self, track != self.state.nowPlaying else { return }
+                withAnimation(.spring(duration: 0.25)) { self.state.nowPlaying = track }
+            }
+        }
     }
 
     private func tap(_ id: String) {
@@ -283,9 +294,9 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case BumpItem.silent:
             Volume.setMuted(!Volume.muted)
             refreshToggles()
-        case "Previous": Playback.press(.previous)
-        case "Play / Pause": Playback.press(.play)
-        case "Next": Playback.press(.next)
+        case "Previous": Playback.press(.previous); refreshTrack(after: 0.6)
+        case "Play / Pause": Playback.press(.play); refreshTrack(after: 0.6)
+        case "Next": Playback.press(.next); refreshTrack(after: 0.6)
         case BumpItem.calendar: onCalendarTap()
         case BumpItem.awake:
             KeepAwake.set(!KeepAwake.on)

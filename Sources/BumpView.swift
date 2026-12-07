@@ -24,6 +24,7 @@ struct HUD: Equatable {
     var waiting = false         // an agent waits for a decision: blue glow
     var flash: StripGlowStyle?  // one-off signal, e.g. an agent finished: green waves, then a green hairline
     var agentSessions: [String: String] = [:]   // agent -> "2 sessions: a, b" for the bubble
+    var nowPlaying: String?   // "Artist - Title" under the music controls' labels
     var agentStatus: [String: AgentStatus] = [:]   // outline around an agent's logo on the open strip
     var drawer: [BumpItem] = []      // side drawer next to its owner icon (empty = closed)
     var drawerOwner: String?          // icon the drawer grows from (audio output, tray)
@@ -354,6 +355,7 @@ struct BumpView: View {
                 return "\(w.label)  \(pct)" + (w.resetsAt.map { " · resets \(resetText($0))" } ?? "")
             }).joined(separator: "\n")
         }
+        if BumpItem.music.contains(where: { $0.id == item.id }), let track = state.nowPlaying { return "\(item.id)\n\(track)" }
         if item.choice { return (item.title ?? item.id) + (state.active.contains(item.id) ? "\nCurrent output" : "") }
         guard item.activeSymbol != nil else { return item.title ?? item.id }
         return "\(item.id) \(state.active.contains(item.id) ? "on" : "off")"
