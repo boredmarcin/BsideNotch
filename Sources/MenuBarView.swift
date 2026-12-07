@@ -1,60 +1,156 @@
 import SwiftUI
 
-/// Window shown from the menu bar icon: agent usage, device batteries, Settings and Quit.
+/// Window shown from the menu bar icon: agent limits as progress bars, device batteries as rings, Settings and Quit.
 struct MenuBarView: View {
     @Environment(\.openSettings) private var openSettings
+    @AppStorage(Prefs.hiddenAgents) private var hiddenAgents = ""
+    @AppStorage(Prefs.limit5h) private var limit5h = 90.0
+    @AppStorage(Prefs.limitWeek) private var limitWeek = 90.0
     private var model: AppModel { .shared }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                MascotImage().frame(width: 26, height: 26)
-                Text("BsideNotch").font(.headline)
-            }
-            VStack(spacing: 8) {
-                ForEach(Prefs.agentOrderList.filter { !Prefs.list(Prefs.hiddenAgents).contains($0) }, id: \.self) { id in
-                    if let item = BumpItem.agents.first(where: { $0.id == id }) {
-                        HStack(spacing: 10) {
-                            AgentLogo(item: item, percent: model.usage[id]?.first?.percent, size: 26)
-                            Text(id)
-                            Spacer()
-                            Text(summary(model.usage[id])).monospacedDigit().foregroundStyle(.secondary)
-                        }
+        VStack(alignment: .leading, spacing: 14) {
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                VStack(alignment: .leading, spacing: 16) {
+                    ForEach(agents) { item in
+                        AgentLimits(item: item, windows: model.usage[item.id] ?? [], now: context.date,
+                                    limit5h: limit5h, limitWeek: limitWeek)
                     }
                 }
             }
             if !model.batteries.isEmpty {
                 Divider()
-                VStack(spacing: 6) {
-                    ForEach(model.batteries, id: \.name) { b in
-                        HStack(spacing: 10) {
-                            Image(systemName: b.symbol).frame(width: 26)
-                            Text(b.name).lineLimit(1)
-                            Spacer()
-                            if b.charging { Image(systemName: "bolt.fill").foregroundStyle(.green).font(.caption) }
-                            Text("\(Int(b.percent))%").monospacedDigit().foregroundStyle(b.low ? .red : .secondary)
-                        }
-                    }
+                HStack(alignment: .top, spacing: 6) {
+                    ForEach(model.batteries, id: \.name) { BatteryRing(battery: $0) }
                 }
+                .frame(maxWidth: .infinity)
             }
             Divider()
             HStack {
-                Button("Settings…") {
+                Button("Settings…", systemImage: "gearshape") {
                     NSApp.activate()
                     openSettings()
                 }
                 .keyboardShortcut(",")
                 Spacer()
-                Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
+                Button("Quit", systemImage: "power") { NSApp.terminate(nil) }.keyboardShortcut("q")
             }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
         }
-        .padding(14)
-        .frame(width: 300)
+        .padding(16)
+        .frame(width: 320)
     }
 
-    private func summary(_ windows: [UsageWindow]?) -> String {
-        guard let windows, !windows.isEmpty else { return "-" }
-        return windows.map { "\($0.label == "Week" ? "W" : $0.label) \(Int($0.percent.rounded()))%" }.joined(separator: "  ")
+    private var agents: [BumpItem] {
+        let hidden = hiddenAgents.split(separator: "\n").map(String.init)
+        return Prefs.agentOrderList.filter { !hidden.contains($0) && $0 != "Gemini CLI" }
+            .compactMap { id in BumpItem.agents.first { $0.id == id } }
+    }
+}
+
+/// Agent logo and name, then one bar per limit window with its share and time to reset.
+private struct AgentLimits: View {
+    let item: BumpItem
+    let windows: [UsageWindow]
+    let now: Date
+    let limit5h: Double
+    let limitWeek: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 8) {
+                if let logo = item.logo {
+                    Image(logo).resizable().renderingMode(.template).scaledToFit()
+                        .foregroundStyle(tint).frame(width: 16, height: 16)
+                }
+                Text(item.id).font(.headline)
+            }
+            if windows.isEmpty {
+                Text("No data yet").font(.caption).foregroundStyle(.secondary).padding(.leading, 24)
+            }
+            ForEach(windows, id: \.label) { w in
+                let near = w.percent >= (w.label == "Week" ? limitWeek : limit5h)
+                HStack(spacing: 10) {
+                    Text(w.label == "Week" ? "W" : w.label)
+                        .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                        .frame(width: 18, alignment: .leading)
+                    LimitBar(percent: w.percent, style: near ? AnyShapeStyle(.red) : tint)
+                    Text("\(Int(w.percent.rounded()))%")
+                        .font(.callout.monospacedDigit().weight(.medium))
+                        .foregroundStyle(near ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                        .frame(width: 38, alignment: .trailing)
+                        .contentTransition(.numericText(value: w.percent))
+                    Label(resetText(w.resetsAt), systemImage: "arrow.clockwise")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .labelStyle(.titleAndIcon)
+                        .frame(width: 78, alignment: .leading)
+                }
+                .padding(.leading, 24)
+            }
+        }
+        .animation(.spring(duration: 0.5), value: windows)
+    }
+
+    /// Codex's brand colour is black, so it follows the text colour instead.
+    private var tint: AnyShapeStyle { item.id == "Codex" ? AnyShapeStyle(.primary) : item.logoStyle }
+
+    private func resetText(_ date: Date?) -> String {
+        guard let date else { return "-" }
+        let left = date.timeIntervalSince(now)
+        if left <= 0 { return "now" }
+        if left < 3600 { return "\(Int(left / 60))m" }
+        if left < 86400 { return "\(Int(left / 3600))h \(Int(left.truncatingRemainder(dividingBy: 3600) / 60))m" }
+        return date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+    }
+}
+
+private struct LimitBar: View {
+    let percent: Double
+    let style: AnyShapeStyle
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(.quaternary)
+                Capsule().fill(style).frame(width: max(5, geo.size.width * min(percent, 100) / 100))
+            }
+        }
+        .frame(height: 5)
+    }
+}
+
+/// Battery as a ring with the device symbol inside, like the battery widget.
+private struct BatteryRing: View {
+    let battery: DeviceBattery
+
+    var body: some View {
+        VStack(spacing: 5) {
+            ZStack {
+                Circle().stroke(.quaternary, lineWidth: 3)
+                Circle()
+                    .trim(from: 0, to: battery.percent / 100)
+                    .stroke(battery.low ? Color.red : battery.charging ? Color.green : Color.primary,
+                            style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Image(systemName: battery.symbol).font(.system(size: 15))
+                if battery.charging {
+                    Image(systemName: "bolt.fill").font(.system(size: 9)).foregroundStyle(.green)
+                        .offset(y: 17)
+                }
+            }
+            .frame(width: 42, height: 42)
+            Text("\(Int(battery.percent))%").font(.caption.monospacedDigit().weight(.medium))
+            Text(shortName).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .frame(width: 66)
+        .help(battery.name)
+    }
+
+    /// "Magic Trackpad (Marcin)" -> "Trackpad", "AirPods Max (Marcin)" -> "AirPods Max".
+    private var shortName: String {
+        let base = battery.name.components(separatedBy: " (").first ?? battery.name
+        return base.replacingOccurrences(of: "Magic ", with: "")
     }
 }
 
