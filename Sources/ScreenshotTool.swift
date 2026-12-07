@@ -2,8 +2,8 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-/// Cmd-Shift-2: the system area picker, then a small black card at the right edge with the shot and
-/// Copy / Save. Left alone, the card closes after a few seconds and the shot stays on the clipboard.
+/// Cmd-Shift-2: the system area picker, then a bump slides out of the right screen edge, like the strip,
+/// with the shot and Copy / Save. Left alone, the card closes after a few seconds and the shot stays on the clipboard.
 @MainActor final class ScreenshotTool {
     static let shared = ScreenshotTool()
 
@@ -66,17 +66,20 @@ import SwiftUI
         model.status = nil
         let panel = self.panel ?? makePanel()
         self.panel = panel
-        guard let screen = NSScreen.main else { return }
+        // Same display as the right strip: the rightmost one, or the menu bar display when set so.
+        let screens = NSScreen.screens
+        guard let screen = Prefs.string(Prefs.stripDisplay) == "main" ? screens.first : screens.max(by: { $0.frame.maxX < $1.frame.maxX })
+        else { return }
         let size = panel.frame.size
-        panel.setFrame(CGRect(x: screen.visibleFrame.maxX - size.width - 10, y: screen.frame.midY - size.height / 2,
+        panel.setFrame(CGRect(x: screen.frame.maxX - size.width, y: screen.frame.midY - size.height / 2,
                               width: size.width, height: size.height), display: false)
         panel.orderFrontRegardless()
-        withAnimation(.spring(duration: 0.45, bounce: 0.25)) { model.shown = true }
+        withAnimation(BumpView.spring) { model.shown = true }
         scheduleHide(after: 6)
     }
 
     private func makePanel() -> NSPanel {
-        let panel = NSPanel(contentRect: CGRect(x: 0, y: 0, width: 280, height: 260),
+        let panel = NSPanel(contentRect: CGRect(x: 0, y: 0, width: ShotCard.width, height: ShotCard.height),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -132,7 +135,7 @@ import SwiftUI
     }
 
     private func close() {
-        withAnimation(.spring(duration: 0.4)) { model.shown = false }
+        withAnimation(BumpView.spring) { model.shown = false }
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(0.45))
             guard let self, !self.model.shown else { return }
@@ -151,43 +154,46 @@ import SwiftUI
     var status: String?
 }
 
-/// Black card in the strip's style: the shot (draggable), then Copy and Save.
+/// Bump glued to the right screen edge with the strip's S-curves: the shot (draggable), then Copy and Save.
 private struct ShotCard: View {
+    static let taper: CGFloat = 36
+    static let width: CGFloat = 176
+    static let height: CGFloat = 2 * taper + 96 + 8 + 28
     let model: ShotModel
     let onCopy: () -> Void
     let onSave: () -> Void
     let onHover: (Bool) -> Void
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             if let image = model.image {
                 Image(nsImage: image)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .frame(maxWidth: 240, maxHeight: 170)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .frame(maxWidth: 150, maxHeight: 96)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
                     .onDrag { NSItemProvider(contentsOf: model.file) ?? NSItemProvider(object: image) }
             }
             if let status = model.status {
                 Label(status, systemImage: status == "Could not save" ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.white)
-                    .frame(height: 30)
+                    .frame(height: 28)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             } else {
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     ShotButton(title: "Copy", symbol: "doc.on.doc", action: onCopy)
                     ShotButton(title: "Save", symbol: "square.and.arrow.down", action: onSave)
                 }
             }
         }
-        .padding(12)
-        .background(.black, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.12)))
+        .padding(.leading, 10)
+        .padding(.trailing, 8)
+        .padding(.vertical, Self.taper)
+        .frame(width: Self.width, height: Self.height)
+        .background(.black, in: SideNotchShape(edge: .right, taper: Self.taper))
         .animation(.spring(duration: 0.3), value: model.status)
-        .offset(x: model.shown ? 0 : 320)
-        .opacity(model.shown ? 1 : 0)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        .offset(x: model.shown ? 0 : Self.width)
         .onHover(perform: onHover)
     }
 }
@@ -201,8 +207,8 @@ private struct ShotButton: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(.system(size: 13, weight: .medium))
-                .frame(maxWidth: .infinity, minHeight: 30)
+                .font(.system(size: 12, weight: .medium))
+                .frame(maxWidth: .infinity, minHeight: 28)
                 .foregroundStyle(.white)
                 .background(.white.opacity(hovering ? 0.22 : 0.12), in: Capsule())
         }
