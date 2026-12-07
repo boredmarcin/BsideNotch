@@ -57,3 +57,13 @@ assert(claude.map(\.label) == ["5h", "Week"] && claude[0].percent == 62.5 && cla
 assert(claude[0].resetsAt != nil && claude[1].resetsAt != nil)
 assert(claudeUsage(json: Data("{}".utf8), now: now) == nil)
 print("UsageParsing OK")
+
+let cliOutput = """
+{"type":"system","subtype":"init"}
+{"type":"control_response","response":{"subtype":"success","request_id":"initialize","response":{}}}
+{"type":"control_response","response":{"subtype":"success","request_id":"usage","response":{"rate_limits_available":true,"rate_limits":{"five_hour":{"utilization":10,"resets_at":"2026-12-07T12:40:00.420202+00:00"},"seven_day":{"utilization":74,"resets_at":"2026-12-07T13:00:00.420223+00:00"},"seven_day_opus":null}}}}
+"""
+let fromCLI = claudeUsage(cliOutput: Data(cliOutput.utf8), now: Date(timeIntervalSince1970: 0))!
+assert(fromCLI.map(\.percent) == [10, 74] && fromCLI[0].resetsAt != nil)
+assert(claudeUsage(cliOutput: Data(#"{"type":"control_response","response":{"subtype":"error","request_id":"usage"}}"#.utf8), now: now) == nil)
+print("Claude CLI parsing OK")

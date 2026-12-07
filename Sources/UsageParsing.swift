@@ -41,7 +41,22 @@ private func find(_ key: String, in obj: Any) -> Any? {
     return nil
 }
 
-/// Claude OAuth usage response: {"five_hour": {"utilization": 34.0, "resets_at": "<ISO 8601>"}, "seven_day": {...}}.
+/// stream-json output of `claude` answering a `get_usage` control request; its `rate_limits` has the OAuth usage shape.
+func claudeUsage(cliOutput: Data, now: Date) -> [UsageWindow]? {
+    for line in cliOutput.split(separator: UInt8(ascii: "\n")) {
+        guard let message = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+              message["type"] as? String == "control_response",
+              let response = message["response"] as? [String: Any],
+              response["request_id"] as? String == "usage" else { continue }
+        guard let result = response["response"] as? [String: Any],
+              let limits = result["rate_limits"] as? [String: Any],
+              let json = try? JSONSerialization.data(withJSONObject: limits) else { return nil }
+        return claudeUsage(json: json, now: now)
+    }
+    return nil
+}
+
+/// Claude usage limits: {"five_hour": {"utilization": 34.0, "resets_at": "<ISO 8601>"}, "seven_day": {...}}.
 func claudeUsage(json: Data, now: Date) -> [UsageWindow]? {
     guard let dict = try? JSONSerialization.jsonObject(with: json) as? [String: Any] else { return nil }
     let windows = [("five_hour", "5h"), ("seven_day", "Week")].compactMap { key, label -> UsageWindow? in
