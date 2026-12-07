@@ -8,7 +8,7 @@ extension Notification.Name {
 }
 
 private enum Pane: String, CaseIterable, Identifiable {
-    case agents = "AI Agents", statistics = "Statistics", alerts = "Alerts", leftEdge = "Left Edge", general = "General", about = "About"
+    case agents = "AI Agents", statistics = "Statistics", alerts = "Alerts", leftEdge = "Left Edge", rightEdge = "Right Edge", general = "General", about = "About"
     var id: Self { self }
     var symbol: String {
         switch self {
@@ -16,6 +16,7 @@ private enum Pane: String, CaseIterable, Identifiable {
         case .statistics: "chart.xyaxis.line"
         case .alerts: "exclamationmark.triangle"
         case .leftEdge: "rectangle.lefthalf.inset.filled"
+        case .rightEdge: "rectangle.righthalf.inset.filled"
         case .general: "gearshape"
         case .about: "info.circle"
         }
@@ -26,6 +27,7 @@ private enum Pane: String, CaseIterable, Identifiable {
         case .statistics: .teal
         case .alerts: .red
         case .leftEdge: .orange
+        case .rightEdge: .purple
         case .general: .gray
         case .about: .blue
         }
@@ -54,6 +56,7 @@ struct SettingsView: View {
                 case .statistics: StatisticsPane()
                 case .alerts: AlertsPane()
                 case .leftEdge: LeftEdgePane()
+                case .rightEdge: RightEdgePane()
                 case .general: GeneralPane()
                 case .about: AboutPane()
                 }
@@ -464,12 +467,17 @@ private struct LeftEdgePane: View {
     @AppStorage(Prefs.musicCard) private var musicCard = true
     @AppStorage(Prefs.audioCard) private var audioCard = true
     @AppStorage(Prefs.hiddenDevices) private var hiddenDevices = ""
+    @AppStorage(Prefs.leftEnabled) private var leftEnabled = true
+    @AppStorage(Prefs.airDrop) private var airDrop = true
     @State private var trusted = AXIsProcessTrusted()
     @State private var bluetooth = CBManager.authorization
     private var model: AppModel { .shared }
 
     var body: some View {
         Form {
+            Section {
+                Toggle("Show the left strip", isOn: $leftEnabled)
+            }
             Section {
                 Toggle("Replace the system volume and brightness indicator", isOn: $replaceHUD)
                 LabeledContent("Accessibility access") {
@@ -494,6 +502,14 @@ private struct LeftEdgePane: View {
             } footer: {
                 Text("Audio output: hover the output icon above Silent and pick a device from the drawer (shown with two or more outputs). Music: previous, play / pause and next - work with any player, like the keyboard's media keys.").foregroundStyle(.secondary)
             }
+            Section {
+                Toggle("AirDrop", isOn: $airDrop)
+            } header: {
+                Text("Files")
+            } footer: {
+                Text("Drag files to the left edge and drop them on the strip to send them with AirDrop.").foregroundStyle(.secondary)
+            }
+            PomodoroSection(edge: "left")
             Section {
                 Toggle("Device batteries card", isOn: $batteryCard)
                 LabeledContent("Bluetooth access") {
@@ -552,15 +568,8 @@ private struct LeftEdgePane: View {
 // MARK: - General
 
 private struct GeneralPane: View {
-    @AppStorage(Prefs.leftEnabled) private var leftEnabled = true
-    @AppStorage(Prefs.rightEnabled) private var rightEnabled = true
     @AppStorage(Prefs.stripPosition) private var position = "center"
     @AppStorage(Prefs.stripDisplay) private var display = "outer"
-    @AppStorage(Prefs.calendar) private var calendar = true
-    @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
-    @AppStorage(Prefs.pomodoroMinutes) private var pomodoroMinutes = 25.0
-    @AppStorage(Prefs.fileTray) private var fileTray = true
-    @AppStorage(Prefs.airDrop) private var airDrop = true
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -584,44 +593,15 @@ private struct GeneralPane: View {
                     Button("Show Again…") { NotificationCenter.default.post(name: .showOnboarding, object: nil) }
                 }
             }
-            Section("Edges") {
-                Toggle("Left edge - volume, brightness, batteries", isOn: $leftEnabled)
-                Toggle("Right edge - AI agents", isOn: $rightEnabled)
+            Section {
                 Picker("Position", selection: $position) {
                     Text("Higher").tag("upper")
                     Text("Centre").tag("center")
                     Text("Lower").tag("lower")
                 }
                 .pickerStyle(.segmented)
-            }
-            Section {
-                Toggle("Calendar on the right edge", isOn: $calendar)
             } header: {
-                Text("Extras")
-            } footer: {
-                Text("A dot on the calendar icon while you have events left today; hover it for the list. Click it to allow access or to open Calendar.")
-                    .foregroundStyle(.secondary)
-            }
-            Section {
-                Picker("Pomodoro", selection: $pomodoroEdge) {
-                    Text("Off").tag("off")
-                    Text("Left edge").tag("left")
-                    Text("Right edge").tag("right")
-                }
-                .pickerStyle(.segmented)
-                if pomodoroEdge != "off" {
-                    Stepper("Session: \(Int(pomodoroMinutes)) min", value: $pomodoroMinutes, in: 5...90, step: 5)
-                }
-            } footer: {
-                Text("Click the timer to start or stop. The ring fills as the session runs; at the end the strip waves orange.")
-                    .foregroundStyle(.secondary)
-            }
-            Section {
-                Toggle("File tray on the right edge", isOn: $fileTray)
-                Toggle("AirDrop on the left edge", isOn: $airDrop)
-            } footer: {
-                Text("Drag files to an edge: the right one keeps them in a tray until you drag them out, the left one sends them with AirDrop.")
-                    .foregroundStyle(.secondary)
+                Text("Strips")
             }
             Section {
                 Picker("With several displays", selection: $display) {
@@ -660,5 +640,60 @@ private struct AboutPane: View {
         }
         .frame(maxWidth: .infinity)
         .padding(24)
+    }
+}
+
+private struct RightEdgePane: View {
+    @AppStorage(Prefs.rightEnabled) private var rightEnabled = true
+    @AppStorage(Prefs.calendar) private var calendar = true
+    @AppStorage(Prefs.fileTray) private var fileTray = true
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Show the right strip", isOn: $rightEnabled)
+            } footer: {
+                Text("AI agents and their limits are set up in AI Agents.").foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Calendar card", isOn: $calendar)
+            } header: {
+                Text("Calendar")
+            } footer: {
+                Text("One scroll below the agents. A dot while you have events left today; hover it for the list. Click it to allow access or to open Calendar.")
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("File tray", isOn: $fileTray)
+            } header: {
+                Text("Files")
+            } footer: {
+                Text("Drag files to the right edge and drop them on the strip: they wait in a tray until you drag them out.").foregroundStyle(.secondary)
+            }
+            PomodoroSection(edge: "right")
+        }
+    }
+}
+
+/// Pomodoro lives on one edge: turning it on here moves it from the other one.
+private struct PomodoroSection: View {
+    let edge: String
+    @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
+    @AppStorage(Prefs.pomodoroMinutes) private var pomodoroMinutes = 25.0
+
+    var body: some View {
+        Section {
+            Toggle("Pomodoro on this edge", isOn: Binding { pomodoroEdge == edge } set: { pomodoroEdge = $0 ? edge : "off" })
+            if pomodoroEdge == edge {
+                Stepper("Session: \(Int(pomodoroMinutes)) min", value: $pomodoroMinutes, in: 5...90, step: 5)
+            }
+        } header: {
+            Text("Pomodoro")
+        } footer: {
+            Text(pomodoroEdge != edge && pomodoroEdge != "off"
+                 ? "Now on the other edge - turning it on here moves it."
+                 : "Click the timer to start or stop. The ring fills as the session runs; at the end the strip waves orange.")
+                .foregroundStyle(.secondary)
+        }
     }
 }
