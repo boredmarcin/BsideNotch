@@ -14,8 +14,17 @@ struct HUD: Equatable {
     var cards: [[BumpItem]] = [[]]
     var card = 0
     var cardStep = 1   // +1 when the last switch went forward, drives the slide direction
+    var low: Set<String> = []   // ring items drawn in red
+    var alert = false           // red pulsing glow around the strip
+    var event: BumpEvent?       // short announcement, e.g. a device that just connected
 
     var items: [BumpItem] { cards[min(card, cards.count - 1)] }
+}
+
+struct BumpEvent {
+    let id = UUID()
+    var item: BumpItem
+    var text: String
 }
 
 struct BumpItem: Identifiable {
@@ -105,7 +114,7 @@ struct BumpView: View {
     }
 
     private var strip: some View {
-        let open = state.expanded || state.hud != nil
+        let open = state.expanded || state.hud != nil || state.event != nil
         return ZStack {
             if state.expanded {
                 page.id(state.card)
@@ -114,6 +123,12 @@ struct BumpView: View {
                         removal: .move(edge: state.cardStep > 0 ? .top : .bottom).combined(with: .opacity)))
             } else if let hud = state.hud {
                 hudView(hud).transition(.opacity.combined(with: .scale(scale: 0.8)))
+            } else if let event = state.event {
+                icon(event.item)
+                    .frame(width: Self.itemSize, height: Self.itemSize)
+                    .modifier(Spin())
+                    .id(event.id)
+                    .transition(.opacity.combined(with: .scale(scale: 0.5)))
             }
         }
         .frame(width: open ? Self.stripWidth : Self.collapsedWidth,
@@ -122,7 +137,9 @@ struct BumpView: View {
         .overlay(alignment: .bottom) { scrollDash(visible: state.expanded && state.card < state.cards.count - 1) }
         .clipped()
         .foregroundStyle(.white)
-        .background(.black, in: SideNotchShape(edge: edge, taper: Self.taper))
+        .background(state.alert && !open ? Color.red : Color.black, in: SideNotchShape(edge: edge, taper: Self.taper))
+        .background { if state.alert { AlertGlow(edge: edge) } }
+        .animation(.easeInOut(duration: 0.6), value: state.alert)
         .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
     }
 
@@ -199,7 +216,7 @@ struct BumpView: View {
                 Circle().stroke(.white.opacity(0.25), lineWidth: 2)
                 Circle()
                     .trim(from: 0, to: min(1, (percent ?? 0) / 100))
-                    .stroke(.white, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .stroke(state.low.contains(item.id) ? .red : .white, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.easeInOut(duration: 0.8), value: percent)
                 glyph
@@ -233,19 +250,52 @@ struct BumpView: View {
     /// Label next to the hovered icon, shifted to that icon's row; grows out of the strip.
     @ViewBuilder private var bubble: some View {
         let items = state.items
-        if let index = items.firstIndex(where: { $0.id == hovered }) {
+        if !state.expanded, let event = state.event {
+            bubbleText(event.text).id(event.id)
+        } else if let index = items.firstIndex(where: { $0.id == hovered }) {
             let middle = CGFloat(items.count - 1) / 2
-            Text(label(items[index]))
-                .font(.callout.monospacedDigit())
-                .fixedSize()
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .foregroundStyle(.white)
-                .background(.black, in: RoundedRectangle(cornerRadius: 14))
+            bubbleText(label(items[index]))
                 .offset(y: (CGFloat(index) - middle) * (Self.itemSize + Self.spacing))
-                .transition(.scale(scale: 0.6, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
                 .id(items[index].id)
         }
+    }
+
+    private func bubbleText(_ text: String) -> some View {
+        Text(text)
+            .font(.callout.monospacedDigit())
+            .fixedSize()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .foregroundStyle(.white)
+            .background(.black, in: RoundedRectangle(cornerRadius: 14))
+            .transition(.scale(scale: 0.6, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
+    }
+}
+
+/// One full turn around the icon's vertical axis when it appears.
+private struct Spin: ViewModifier {
+    @State private var angle = 0.0
+
+    func body(content: Content) -> some View {
+        content
+            .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
+            .onAppear { withAnimation(.spring(duration: 1.1, bounce: 0.15).delay(0.15)) { angle = 360 } }
+    }
+}
+
+/// Red glow pulsing behind the strip; its own layer driven by time so it never animates the strip itself.
+private struct AlertGlow: View {
+    let edge: Edge
+
+    var body: some View {
+        TimelineView(.animation) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            SideNotchShape(edge: edge, taper: BumpView.taper)
+                .fill(.red)
+                .blur(radius: 6)
+                .opacity(0.55 + 0.35 * sin(t * 2.4))
+        }
+        .allowsHitTesting(false)
     }
 }
 

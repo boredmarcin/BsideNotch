@@ -98,3 +98,12 @@ assert(acc[0].percent == 71 && acc[0].symbol == "airpods.max")
 assert(acc[1].percent == 55 && acc[1].charging && acc[1].symbol == "airpods.pro") // lower bud, case ignored
 assert(acc[2].symbol == "dial.medium.fill")
 print("AccessoryBatteries OK")
+
+let lowCheck = accessoryBatteries([
+    ["Type": "Accessory Source", "Name": "Max", "Current Capacity": 14, "Max Capacity": 100, "Low Warn Level": 15],
+    ["Type": "Accessory Source", "Name": "Pad", "Current Capacity": 11, "Max Capacity": 100],
+    ["Type": "Accessory Source", "Name": "Dial", "Current Capacity": 10, "Max Capacity": 100],
+    ["Type": "Accessory Source", "Name": "Pods", "Current Capacity": 5, "Max Capacity": 100, "Is Charging": true],
+])
+assert(lowCheck.map(\.low) == [true, false, true, false]) // own warn level 15; default 10; charging never low
+print("Low battery OK")

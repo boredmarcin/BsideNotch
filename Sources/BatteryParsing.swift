@@ -1,10 +1,14 @@
 import Foundation
 
+/// Warning level for devices that do not report their own (`Low Warn Level`).
+let defaultLowBattery: Double = 10
+
 struct DeviceBattery: Equatable {
     var name: String
     var percent: Double
     var symbol: String
     var charging = false
+    var low = false   // at or below the device's own warning level and not charging
 }
 
 /// Accessory power sources (what `pmset -g accps` lists). Earbuds report Left/Right/Case under one
@@ -27,9 +31,11 @@ func accessoryBatteries(_ sources: [[String: Any]]) -> [DeviceBattery] {
             return cur * 100 / max
         }
         guard let lowest = levels.min(), let name = parts[0]["Name"] as? String else { return nil }
+        let charging = parts.contains { $0["Is Charging"] as? Bool == true }
+        let warnAt = (parts[0]["Low Warn Level"] as? NSNumber)?.doubleValue ?? defaultLowBattery
         return DeviceBattery(name: name, percent: lowest,
                              symbol: batterySymbol(name: name, kind: parts[0]["Accessory Category"] as? String ?? ""),
-                             charging: parts.contains { $0["Is Charging"] as? Bool == true })
+                             charging: charging, low: !charging && lowest <= warnAt)
     }
 }
 
@@ -45,7 +51,8 @@ func bluetoothBatteries(json: Data) -> [DeviceBattery] {
             .compactMap { (info[$0] as? String).flatMap { Double($0.replacingOccurrences(of: "%", with: "")) } }
         guard let lowest = levels.min() else { return nil }
         return DeviceBattery(name: entry.key, percent: lowest,
-                             symbol: batterySymbol(name: entry.key, kind: info["device_minorType"] as? String ?? ""))
+                             symbol: batterySymbol(name: entry.key, kind: info["device_minorType"] as? String ?? ""),
+                             low: lowest <= defaultLowBattery)
     }
 }
 

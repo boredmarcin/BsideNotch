@@ -52,7 +52,7 @@ import SwiftUI
         panel.ignoresMouseEvents = !expanded
         withAnimation(BumpView.spring) {
             state.expanded = expanded
-            if expanded { state.hud = nil } else { state.card = 0 }
+            if expanded { state.hud = nil; state.event = nil } else { state.card = 0 }
         }
         if expanded { refreshToggles() }
     }
@@ -86,15 +86,38 @@ import SwiftUI
         }
     }
 
-    /// Second card of the left strip: one ring per device battery.
+    private var knownDevices: Set<String>?   // nil until the first read, so startup announces nothing
+
+    /// Second card of the left strip: one ring per device battery. Also raises the low-battery glow
+    /// and announces devices that appeared since the last read.
     func setBatteries(_ batteries: [DeviceBattery]) {
         let items = batteries.prefix(BumpView.maxItems).map { BumpItem(id: $0.name, symbol: $0.symbol, ring: true) }
+        state.low = Set(batteries.filter(\.low).map(\.name))
+        state.alert = !state.low.isEmpty
+        if let known = knownDevices, let added = batteries.first(where: { !known.contains($0.name) && $0.name != "Mac" }) {
+            showEvent(BumpEvent(item: BumpItem(id: added.name, symbol: added.symbol, ring: true), text: "\(added.name) connected"))
+        }
+        knownDevices = Set(batteries.map(\.name))
         for b in batteries { state.usage[b.name] = [UsageWindow(label: b.charging ? "Charging" : "", percent: b.percent, resetsAt: nil)] }
         let cards = items.isEmpty ? [BumpItem.controls] : [BumpItem.controls, Array(items)]
         guard cards.map({ $0.map(\.id) }) != state.cards.map({ $0.map(\.id) }) else { return }
         withAnimation(BumpView.spring) {
             state.cards = cards
             state.card = min(state.card, cards.count - 1)
+        }
+    }
+
+    private var eventHide: Task<Void, Never>?
+
+    /// Slides the strip out with one announced item (no mouse interaction) for a moment.
+    func showEvent(_ event: BumpEvent) {
+        guard !state.expanded else { return }
+        withAnimation(.spring(duration: 0.4, bounce: 0.25)) { state.event = event }
+        eventHide?.cancel()
+        eventHide = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2.8))
+            guard !Task.isCancelled else { return }
+            withAnimation(BumpView.spring) { self?.state.event = nil }
         }
     }
 

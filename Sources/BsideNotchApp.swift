@@ -1,4 +1,6 @@
 import AppKit
+import IOKit.ps
+import notify
 import SwiftUI
 
 @main
@@ -14,6 +16,8 @@ struct BsideNotchApp: App {
     private var tapRetry: Timer?
     private var usage: UsageMonitor?
     private var batteryTimer: Timer?
+    private var batteryReading = false
+    private var powerTokens: [Int32] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
@@ -40,6 +44,14 @@ struct BsideNotchApp: App {
         usage = UsageMonitor { agent, windows in agents?.state.usage[agent] = windows }
         usage?.start()
         readBatteries()
+        // Power source changes (accessory attached, level changed) trigger an immediate read; the timer is a fallback.
+        for name in [kIOPSNotifyAttach, kIOPSNotifyAnyPowerSource] {
+            var token: Int32 = 0
+            notify_register_dispatch(name, &token, .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.readBatteries() }
+            }
+            powerTokens.append(token)
+        }
         batteryTimer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.readBatteries() }
         }
@@ -92,8 +104,13 @@ struct BsideNotchApp: App {
     }
 
     private func readBatteries() {
+        guard !batteryReading else { return } // notifications come in bursts; one read at a time
+        batteryReading = true
         let controls = edges.first { $0.edge == .left }
-        Task { controls?.setBatteries(await BatteryReader.read()) }
+        Task {
+            controls?.setBatteries(await BatteryReader.read())
+            batteryReading = false
+        }
     }
 
     private func trackMouse() {
