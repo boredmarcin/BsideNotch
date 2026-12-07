@@ -395,9 +395,11 @@ struct BumpView: View {
         if  state.drawerOwner == nil, let index = items.firstIndex(where: { $0.id == state.hovered }) {
             // An open drawer speaks for itself: the item under the cursor lights up, no label.
             let middle = CGFloat(items.count - 1) / 2
-            bubbleText(label(items[index]))
-                .offset(y: (CGFloat(index) - middle) * (Self.itemSize + Self.spacing))
-                .id(items[index].id)
+            StraightSide(wanted: (CGFloat(index) - middle) * (Self.itemSize + Self.spacing),
+                         straight: Self.stripSize(count: items.count).height - 2 * Self.taper) {
+                bubbleText(label(items[index]))
+            }
+            .id(items[index].id)
         }
     }
 
@@ -411,6 +413,21 @@ struct BumpView: View {
             .foregroundStyle(.white)
             .background(.black, in: DrawerShape(edge: edge, fillet: Self.fillet))
             .transition(.scale(scale: 0.6, anchor: edge == .left ? .leading : .trailing).combined(with: .opacity))
+    }
+}
+
+/// Moves a piece grown out of the strip (a bubble) up or down by `wanted`, but no further than the strip's
+/// straight side allows: its fillets must meet a straight edge, not the S-curves at the strip's ends.
+private struct StraightSide<Content: View>: View {
+    let wanted: CGFloat
+    let straight: CGFloat
+    @ViewBuilder let content: Content
+    @State private var height: CGFloat = 0
+
+    var body: some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .offset(y: -drawerShift(-wanted, half: height / 2, straight: straight))
     }
 }
 
