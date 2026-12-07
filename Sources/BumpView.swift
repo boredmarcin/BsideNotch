@@ -137,8 +137,9 @@ struct BumpView: View {
         .overlay(alignment: .bottom) { scrollDash(visible: state.expanded && state.card < state.cards.count - 1) }
         .clipped()
         .foregroundStyle(.white)
-        .background(state.alert && !open ? Color.red : Color.black, in: SideNotchShape(edge: edge, taper: Self.taper))
-        .background { if state.alert { AlertGlow(edge: edge) } }
+        .background(.black, in: SideNotchShape(edge: edge, taper: Self.taper))
+        .overlay { if state.alert && !open { AlertGlow(edge: edge, core: true) } }
+        .background { if state.alert { AlertGlow(edge: edge, core: false) } }
         .animation(.easeInOut(duration: 0.6), value: state.alert)
         .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
     }
@@ -283,17 +284,20 @@ private struct Spin: ViewModifier {
     }
 }
 
-/// Red glow pulsing behind the strip; its own layer driven by time so it never animates the strip itself.
+/// Red "breathing" light, its own layer driven by time so it never animates the strip itself.
+/// `core` = the strip itself turning red (collapsed hairline); otherwise the blurred glow behind it.
 private struct AlertGlow: View {
     let edge: Edge
+    let core: Bool
 
     var body: some View {
         TimelineView(.animation) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
+            // 0...1, eased in and out, one breath every ~1.8 s
+            let phase = (1 - cos(context.date.timeIntervalSinceReferenceDate * 3.5)) / 2
             SideNotchShape(edge: edge, taper: BumpView.taper)
                 .fill(.red)
-                .blur(radius: 6)
-                .opacity(0.55 + 0.35 * sin(t * 2.4))
+                .blur(radius: core ? 0 : 3 + 9 * phase)
+                .opacity(core ? phase : 0.1 + 0.9 * phase)
         }
         .allowsHitTesting(false)
     }
