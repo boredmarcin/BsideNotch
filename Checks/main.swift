@@ -338,3 +338,11 @@ print("Track text OK")
 let zeroAccessory: [[String: Any]] = [["Type": "Accessory Source", "Name": "Magic Trackpad", "Current Capacity": 0, "Max Capacity": 100]]
 assert(accessoryBatteries(zeroAccessory).isEmpty)
 print("Zero battery reading OK")
+
+assert(isNewer("v0.1.2", than: "0.1.1"))
+assert(isNewer("0.1.10", than: "0.1.9"))
+assert(isNewer("1.0", than: "0.9.9"))
+assert(!isNewer("v0.1.1", than: "0.1.1"))
+assert(!isNewer("0.1.0", than: "0.1.1"))
+assert(!isNewer("0.1", than: "0.1.0"))
+print("Update version OK")

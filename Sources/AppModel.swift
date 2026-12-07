@@ -18,6 +18,7 @@ struct UsageSample: Codable, Equatable {
     var history: [UsageSample] = []
     var tokens: [String: TokenSummary]?      // nil until the first scan finishes
     var scanningTokens = false
+    var update: (version: String, page: URL)?   // newer release on GitHub, nil when up to date
 
     private let historyURL: URL = {
         let dir = URL.applicationSupportDirectory.appending(path: "BsideNotch")

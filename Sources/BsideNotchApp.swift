@@ -9,7 +9,7 @@ struct BsideNotchApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     init() { Prefs.register() }
     var body: some Scene {
-        MenuBarExtra { MenuBarView() } label: { Image(nsImage: menuBarIcon) }
+        MenuBarExtra { MenuBarView() } label: { Image(nsImage: AppModel.shared.update == nil ? menuBarIcon : menuBarIconUpdate) }
             .menuBarExtraStyle(.window)
         Settings { SettingsView() }
     }
@@ -35,7 +35,28 @@ struct BsideNotchApp: App {
     private var dragTimer: Timer?
     private var sensorTimer: Timer?
 
+    private var updateTimer: Timer?
+
+    /// Asks GitHub for the latest release at launch and once a day; only the menu bar shows the result.
+    private func scheduleUpdateCheck() {
+        checkForUpdate()
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkForUpdate() }
+        }
+    }
+
+    func checkForUpdate() {
+        guard Prefs.bool(Prefs.checkUpdates) else { AppModel.shared.update = nil; return }
+        Task {
+            guard let latest = await UpdateCheck.latest() else { return }
+            let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+            AppModel.shared.update = isNewer(latest.version, than: current) ? latest : nil
+            log.info("update check: latest \(latest.version, privacy: .public), running \(current, privacy: .public)")
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        scheduleUpdateCheck()
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
 
         // Global monitor sees moves over other apps, local one over our own panels; drags and releases count too.

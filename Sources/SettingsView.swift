@@ -602,6 +602,7 @@ private struct LeftEdgePane: View {
 private struct GeneralPane: View {
     @AppStorage(Prefs.stripPosition) private var position = "center"
     @AppStorage(Prefs.stripDisplay) private var display = "outer"
+    @AppStorage(Prefs.checkUpdates) private var checkUpdates = true
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -619,6 +620,12 @@ private struct GeneralPane: View {
                         }
                     }
                 if let loginError { Text(loginError).font(.caption).foregroundStyle(.red) }
+            }
+            Section {
+                Toggle("Check for updates", isOn: $checkUpdates)
+            } footer: {
+                Text("Once a day BsideNotch asks GitHub for the latest release and shows a dot on the menu bar icon when there is a newer one. Nothing is downloaded on its own.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 LabeledContent("Welcome guide") {

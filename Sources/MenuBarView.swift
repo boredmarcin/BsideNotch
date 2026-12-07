@@ -25,6 +25,19 @@ struct MenuBarView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
+            if let update = model.update {
+                Divider()
+                HStack {
+                    Label("Update available - \(update.version)", systemImage: "arrow.down.circle.fill")
+                        .foregroundStyle(.tint)
+                    Spacer()
+                    Button("Download") {
+                        NSApp.keyWindow?.orderOut(nil)
+                        NSWorkspace.shared.open(update.page)
+                    }
+                    .buttonStyle(MenuRowButtonStyle())
+                }
+            }
             Divider()
             HStack {
                 Button("Settings…", systemImage: "gearshape") {
@@ -154,9 +167,13 @@ private struct BatteryRing: View {
     }
 }
 
-/// Template menu bar icon: a screen outline with the side strip and its two rings.
-let menuBarIcon: NSImage = {
-    let image = NSImage(size: NSSize(width: 20, height: 16), flipped: false) { rect in
+let menuBarIcon = makeMenuBarIcon(dot: false)
+let menuBarIconUpdate = makeMenuBarIcon(dot: true)
+
+/// Template menu bar icon: a screen outline with the side strip and its two rings; `dot` marks an update.
+private func makeMenuBarIcon(dot: Bool) -> NSImage {
+    let image = NSImage(size: NSSize(width: dot ? 24 : 20, height: 16), flipped: false) { _ in
+        let rect = CGRect(x: 0, y: 0, width: 20, height: 16)
         NSColor.black.set()
         let screen = NSBezierPath(roundedRect: rect.insetBy(dx: 1, dy: 1.5), xRadius: 3, yRadius: 3)
         screen.lineWidth = 1.4
@@ -169,11 +186,13 @@ let menuBarIcon: NSImage = {
             ring.lineWidth = 1.1
             ring.stroke()
         }
+        NSGraphicsContext.current?.compositingOperation = .sourceOver
+        if dot { NSBezierPath(ovalIn: CGRect(x: 19.5, y: 11, width: 4.5, height: 4.5)).fill() }
         return true
     }
     image.isTemplate = true
     return image
-}()
+}
 
 /// Footer button: secondary text, a soft highlight and full colour under the pointer, like menu items.
 struct MenuRowButtonStyle: ButtonStyle {
