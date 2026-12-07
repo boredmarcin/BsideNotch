@@ -18,6 +18,10 @@ targets:
       - path: Sources/AppIcon.icon
         type: file
         buildPhase: resources
+    entitlements:
+      path: BsideNotch.entitlements
+      properties:
+        com.apple.security.personal-information.calendars: true
     info:
       path: Info.plist
       properties:
