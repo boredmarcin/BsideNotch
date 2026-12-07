@@ -45,7 +45,7 @@ struct BsideNotchApp: App {
             NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
                 MainActor.assumeIsolated {
                     let point = NSEvent.mouseLocation
-                    self?.edges.forEach { $0.scroll(deltaY: event.scrollingDeltaY, at: point) }
+                    self?.edges.forEach { $0.scroll(event, at: point) }
                 }
                 return event
             } as Any,

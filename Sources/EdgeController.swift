@@ -135,18 +135,15 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         return cards
     }
 
-    private var scrollSum: CGFloat = 0
-    private var scrollLockedUntil = Date.distantPast
+    private var scrollGate = ScrollGate()
 
     /// Wheel or two-finger scroll over the open strip moves between cards, one card per gesture.
-    func scroll(deltaY: CGFloat, at point: CGPoint) {
-        guard state.expanded, state.cards.count > 1, let screen = screenFrame,
-              stripFrame(screen).contains(point), Date() > scrollLockedUntil else { return }
-        scrollSum += deltaY
-        guard abs(scrollSum) > 12 else { return }
-        let next = nextCard(state.card, count: state.cards.count, delta: scrollSum)
-        scrollSum = 0
-        scrollLockedUntil = Date().addingTimeInterval(0.45) // trackpad momentum would skip cards
+    func scroll(_ event: NSEvent, at point: CGPoint) {
+        guard state.expanded, state.cards.count > 1, let screen = screenFrame, stripFrame(screen).contains(point),
+              let delta = scrollGate.feed(delta: event.scrollingDeltaY, began: event.phase.contains(.began),
+                                          inGesture: !event.phase.isEmpty, momentum: !event.momentumPhase.isEmpty, now: Date())
+        else { return }
+        let next = nextCard(state.card, count: state.cards.count, delta: delta)
         guard next != state.card else { return }
         withAnimation(BumpView.spring) {
             state.cardStep = next > state.card ? 1 : -1

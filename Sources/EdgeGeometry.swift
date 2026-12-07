@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 enum Edge { case left, right }
 
@@ -37,6 +38,34 @@ func itemIndex(at point: CGPoint, strip: CGRect, count: Int, item: CGFloat, spac
     let contentTop = strip.midY + (CGFloat(count) * pitch - spacing) / 2
     let index = Int(floor((contentTop - point.y + spacing / 2) / pitch))
     return (0..<count).contains(index) ? index : nil
+}
+
+/// Turns scroll events into card steps: one step per trackpad gesture (its momentum is ignored),
+/// and for a mouse wheel (events without phases) one step per notch burst, with a short lock.
+struct ScrollGate {
+    static let threshold: CGFloat = 12
+    private var sum: CGFloat = 0
+    private var used = false
+    private var lockedUntil = Date.distantPast
+
+    /// `delta` = scrollingDeltaY; returns the accumulated delta when a step should happen.
+    mutating func feed(delta: CGFloat, began: Bool, inGesture: Bool, momentum: Bool, now: Date) -> CGFloat? {
+        if momentum { return nil }
+        if began { used = false; sum = 0 }
+        if inGesture {
+            guard !used else { return nil }
+            sum += delta
+            guard abs(sum) > Self.threshold else { return nil }
+            used = true
+        } else {
+            guard now >= lockedUntil else { return nil }
+            sum += delta
+            guard abs(sum) > Self.threshold else { return nil }
+            lockedUntil = now.addingTimeInterval(0.35)
+        }
+        defer { sum = 0 }
+        return sum
+    }
 }
 
 /// Card after a scroll of `delta` (scrollingDeltaY; negative = content moves up = next card), clamped to the ends.

@@ -206,3 +206,19 @@ assert(((on["hooks"] as! [String: Any])["Notification"] as! [[String: Any]])[0][
 assert(claudeSettings(on, hookCommand: cmd, install: false) as NSDictionary == otherTools as NSDictionary)
 assert(claudeSettings([:], hookCommand: cmd, install: false).isEmpty)
 print("Agent activity OK")
+
+// Scrolling: one card per trackpad gesture, momentum ignored
+var gate = ScrollGate()
+let t = Date()
+var steps = 0
+if gate.feed(delta: -4, began: true, inGesture: true, momentum: false, now: t) != nil { steps += 1 }
+for i in 1...30 { if gate.feed(delta: -6, began: false, inGesture: true, momentum: false, now: t.addingTimeInterval(Double(i) * 0.05)) != nil { steps += 1 } }
+for i in 1...30 { if gate.feed(delta: -8, began: false, inGesture: false, momentum: true, now: t.addingTimeInterval(1.5 + Double(i) * 0.05)) != nil { steps += 1 } }
+assert(steps == 1)
+assert(gate.feed(delta: -20, began: true, inGesture: true, momentum: false, now: t.addingTimeInterval(4)) != nil) // next gesture
+// Mouse wheel: a burst of notches is one step, after the lock another
+var wheel = ScrollGate()
+assert(wheel.feed(delta: -13, began: false, inGesture: false, momentum: false, now: t) != nil)
+assert(wheel.feed(delta: -13, began: false, inGesture: false, momentum: false, now: t.addingTimeInterval(0.1)) == nil)
+assert(wheel.feed(delta: -13, began: false, inGesture: false, momentum: false, now: t.addingTimeInterval(0.5)) != nil)
+print("Scroll gate OK")
