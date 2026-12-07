@@ -439,9 +439,15 @@ private struct EventBlink: View {
             // Two blinks of 0.45 s each, starting once the strip is out.
             let p = (t - 0.2) / 0.45
             let on = p >= 0 && p < 2 ? sin(p.truncatingRemainder(dividingBy: 1) * .pi) : 0
+            // Only the curved inner edge: the side lying on the screen border stays dark.
             SideNotchShape(edge: edge, taper: BumpView.taper)
                 .stroke(color, lineWidth: 2)
                 .shadow(color: color, radius: 6)
+                .mask {
+                    LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .clear, location: 0.08),
+                                           .init(color: .black, location: 0.2)],
+                                   startPoint: edge == .left ? .leading : .trailing, endPoint: edge == .left ? .trailing : .leading)
+                }
                 .opacity(on)
         }
         .allowsHitTesting(false)
