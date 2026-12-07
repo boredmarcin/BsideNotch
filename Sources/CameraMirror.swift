@@ -1,6 +1,15 @@
 @preconcurrency import AVFoundation
 import SwiftUI
 
+/// When the mirror last had the camera, so the camera-in-use colour skips the app's own use.
+@MainActor enum MirrorUse {
+    static var open = false
+    static var closedAt = Date.distantPast
+
+    /// The camera may still report "running" for a moment after the mirror closes.
+    static var recent: Bool { open || Date().timeIntervalSince(closedAt) < 3 }
+}
+
 /// Round camera preview for the left strip's mirror drawer. The camera runs only while the view is on screen.
 struct MirrorView: View {
     let diameter: CGFloat
@@ -23,6 +32,8 @@ struct MirrorView: View {
         }
         .frame(width: diameter, height: diameter)
         .clipShape(Circle())
+        .onAppear { MirrorUse.open = true }
+        .onDisappear { MirrorUse.open = false; MirrorUse.closedAt = Date() }
         .task {
             guard access == .notDetermined else { return }
             NSApp.activate()

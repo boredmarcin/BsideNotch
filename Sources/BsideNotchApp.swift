@@ -64,7 +64,7 @@ struct BsideNotchApp: App {
         // Camera and microphone use, polled (cheap property reads) for the left strip's privacy colour.
         sensorTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.edges.first { $0.edge == .left }?.setSensors(camera: Sensors.cameraInUse, mic: Sensors.micInUse)
+                self?.edges.first { $0.edge == .left }?.setSensors(camera: !MirrorUse.recent && Sensors.cameraInUse, mic: Sensors.micInUse)
             }
         }
         startKeyTap()
