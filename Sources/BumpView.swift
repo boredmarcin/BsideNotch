@@ -35,9 +35,16 @@ struct HUD: Equatable {
 }
 
 enum AgentStatus: Equatable {
-    case waiting, done, failed
-    var color: Color { switch self { case .waiting: .blue; case .done: .green; case .failed: .red } }
-    var text: String { switch self { case .waiting: "Waiting for you"; case .done: "Finished"; case .failed: "Stopped on an error" } }
+    case waiting, done, failed, renewed
+    var color: Color { switch self { case .waiting: .blue; case .done: .green; case .failed: .red; case .renewed: .yellow } }
+    var text: String {
+        switch self {
+        case .waiting: "Waiting for you"
+        case .done: "Finished"
+        case .failed: "Stopped on an error"
+        case .renewed: "Limit renewed"
+        }
+    }
 }
 
 struct BumpEvent {

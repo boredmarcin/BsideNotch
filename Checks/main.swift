@@ -249,3 +249,9 @@ assert(who.waitingAgents == ["Claude Code"])   // session y still waits
 _ = who.apply(agent: "Claude Code", session: "y", event: "Stop")
 assert(who.waitingAgents.isEmpty)
 print("Waiting agents OK")
+
+// Limit renewal: a real drop counts, a tiny one or a rise does not
+let before = [UsageWindow(label: "5h", percent: 3, resetsAt: nil), UsageWindow(label: "Week", percent: 74, resetsAt: nil)]
+assert(limitRenewed(old: before, new: [UsageWindow(label: "5h", percent: 0, resetsAt: nil), UsageWindow(label: "Week", percent: 0, resetsAt: nil)]))
+assert(!limitRenewed(old: before, new: [UsageWindow(label: "5h", percent: 0, resetsAt: nil), UsageWindow(label: "Week", percent: 75, resetsAt: nil)]))
+print("Limit renewal OK")

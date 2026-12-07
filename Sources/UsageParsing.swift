@@ -12,6 +12,11 @@ func nearLimit(_ windows: [UsageWindow], limit5h: Double = 90, limitWeek: Double
     windows.contains { $0.percent >= ($0.label == "Week" ? limitWeek : limit5h) }
 }
 
+/// A limit window started over: the same window dropped by at least 10 points (a 3% window resetting is no news).
+func limitRenewed(old: [UsageWindow], new: [UsageWindow]) -> Bool {
+    new.contains { w in old.contains { $0.label == w.label && $0.percent - w.percent >= 10 } }
+}
+
 /// Puts the window the ring should show first: a label ("5h", "Week") or "max" for the fuller one.
 func ringOrder(_ windows: [UsageWindow], mode: String) -> [UsageWindow] {
     let pick = mode == "max" ? windows.indices.max { windows[$0].percent < windows[$1].percent }

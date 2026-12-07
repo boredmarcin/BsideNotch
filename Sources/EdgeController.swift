@@ -173,6 +173,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     /// Right strip: agent usage; an agent near a limit gets a red ring and the strip the red alert wave.
     func setUsage(_ agent: String, _ windows: [UsageWindow]) {
+        if let old = state.usage[agent], limitRenewed(old: old, new: windows) { mark(agent, .renewed) }
         state.usage[agent] = ringOrder(windows, mode: Prefs.string(Prefs.ringWindow))
         let near = nearLimit(windows, limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek))
         if near && state.items.contains(where: { $0.id == agent }) { state.low.insert(agent) } else { state.low.remove(agent) }
@@ -190,17 +191,20 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     /// The open strip marks which agent it was with a coloured outline around its logo.
     func setActivity(waiting: Set<String>, signal: AgentActivityMonitor.Signal?) {
         waitingAgents = waiting
-        if let signal {
-            let status: AgentStatus = signal.signal == .done ? .done : .failed
-            recentStatus[signal.agent] = status
-            flash(status.color)
-            statusClear[signal.agent]?.cancel()
-            statusClear[signal.agent] = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(15))
-                guard !Task.isCancelled else { return }
-                self?.recentStatus[signal.agent] = nil
-                self?.publishStatus()
-            }
+        if let signal { mark(signal.agent, signal.signal == .done ? .done : .failed) }
+        publishStatus()
+    }
+
+    /// Waves in the status colour, then the hairline and the agent's logo outline keep it for 15 s.
+    private func mark(_ agent: String, _ status: AgentStatus) {
+        recentStatus[agent] = status
+        flash(status.color)
+        statusClear[agent]?.cancel()
+        statusClear[agent] = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(15))
+            guard !Task.isCancelled else { return }
+            self?.recentStatus[agent] = nil
+            self?.publishStatus()
         }
         publishStatus()
     }
