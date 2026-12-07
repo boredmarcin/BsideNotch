@@ -146,7 +146,7 @@ struct BumpView: View {
     static let spring = Animation.spring(duration: 0.35, bounce: 0.2)
     static let slide = Animation.spring(duration: 0.32, bounce: 0.12)
     /// Fades in with the outline; leaves at once, so nothing is left outside an outline that has already moved on.
-    static let content = AnyTransition.asymmetric(insertion: .opacity, removal: .opacity.animation(.easeOut(duration: 0.07)))
+    static let content = AnyTransition.asymmetric(insertion: .opacity, removal: .identity)
 
     let edge: Edge
     let state: BumpState
@@ -293,7 +293,7 @@ struct BumpView: View {
             MirrorView(diameter: Self.mirrorSize)
                 .padding(Self.drawerPad)
                 .padding(.vertical, Self.fillet)
-                .modifier(Revealed(edge: edge, length: shown.length))
+                .modifier(Revealed(edge: edge, shown: shown))
                 .transition(Self.content)
         } else if state.expanded, !state.drawer.isEmpty, state.items.contains(where: { $0.id == state.drawerOwner }) {
             HStack(spacing: Self.spacing) {
@@ -322,8 +322,8 @@ struct BumpView: View {
             .padding(.horizontal, Self.drawerPad)
             .padding(.vertical, Self.drawerPad + Self.fillet)
             .foregroundStyle(.white)
-            .modifier(Revealed(edge: edge, length: shown.length))
-            .offset(y: ext?.mid ?? shown.mid)
+            .modifier(Revealed(edge: edge, shown: shown))
+            .offset(y: shown.mid)
             .transition(Self.content)
         }
     }
@@ -443,9 +443,8 @@ struct BumpView: View {
             // An open drawer speaks for itself: the item under the cursor lights up, no label.
             bubbleText(label(items[index]))
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { bubbleSize = $0 }
-                .modifier(Revealed(edge: edge, length: shown.length))
-                .offset(y: ext?.mid ?? shown.mid)
-                .id(items[index].id)
+                .modifier(Revealed(edge: edge, shown: shown))
+                .offset(y: shown.mid)
         }
     }
 
@@ -454,6 +453,7 @@ struct BumpView: View {
         Text(text)
             .font(.callout.monospacedDigit())
             .fixedSize()
+            .animation(nil, value: text)   // the new label is there at once; only the outline around it moves
             .padding(.horizontal, 12)
             .padding(.vertical, 6 + Self.fillet)
             .foregroundStyle(.white)
@@ -461,14 +461,14 @@ struct BumpView: View {
     }
 }
 
-/// Content of an extension shows only as far as the black outline has slid out from the strip.
+/// Content of an extension rides on the outline (same row, same animation) and shows only where the outline already is.
 private struct Revealed: ViewModifier {
     let edge: Edge
-    let length: CGFloat
+    let shown: NotchExt
 
     func body(content: Content) -> some View {
         content.mask(alignment: edge == .left ? .leading : .trailing) {
-            Rectangle().frame(width: max(0, length)).padding(.vertical, -40)
+            Rectangle().frame(width: max(0, shown.length), height: max(0, shown.height))
         }
     }
 }
