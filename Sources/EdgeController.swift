@@ -490,7 +490,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         withAnimation(.spring(duration: 0.4, bounce: 0.25)) { state.event = event }
         eventHide?.cancel()
         eventHide = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2.8))
+            try? await Task.sleep(for: .seconds(1.4))
             guard !Task.isCancelled else { return }
             withAnimation(BumpView.spring) { self?.state.event = nil }
         }

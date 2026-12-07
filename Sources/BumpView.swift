@@ -195,6 +195,7 @@ struct BumpView: View {
         .background { if let glow = state.glow { StripGlow(edge: edge, core: false, style: glow) } }
         .background(alignment: alignment) { if state.greeting { LaunchGlow(edge: edge) } }
         .animation(.easeInOut(duration: 0.6), value: state.glow)
+        .overlay { if let event = state.event { EventBlink(edge: edge, color: event.leaving ? .red : .green).id(event.id) } }
         .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
         .dropDestination(for: URL.self) { urls, _ in
             let files = urls.filter(\.isFileURL)
@@ -370,9 +371,7 @@ struct BumpView: View {
     /// Label next to the hovered icon, shifted to that icon's row; grows out of the strip.
     @ViewBuilder private var bubble: some View {
         let items = state.items
-        if !state.expanded, let event = state.event {
-            bubbleText(event.text).id(event.id)
-        } else if state.drawerOwner == nil, let index = items.firstIndex(where: { $0.id == state.hovered }) {
+        if  state.drawerOwner == nil, let index = items.firstIndex(where: { $0.id == state.hovered }) {
             // An open drawer speaks for itself: the item under the cursor lights up, no label.
             let middle = CGFloat(items.count - 1) / 2
             bubbleText(label(items[index]))
@@ -425,6 +424,27 @@ private struct LaunchGlow: View {
                 try? await Task.sleep(for: .seconds(0.8))
                 withAnimation(.easeOut(duration: 1.8)) { gone = true }
             }
+    }
+}
+
+/// Connect / disconnect: the strip's outline blinks twice in green / red.
+private struct EventBlink: View {
+    let edge: Edge
+    let color: Color
+    @State private var start = Date()
+
+    var body: some View {
+        TimelineView(.animation) { context in
+            let t = context.date.timeIntervalSince(start)
+            // Two blinks of 0.45 s each, starting once the strip is out.
+            let p = (t - 0.2) / 0.45
+            let on = p >= 0 && p < 2 ? sin(p.truncatingRemainder(dividingBy: 1) * .pi) : 0
+            SideNotchShape(edge: edge, taper: BumpView.taper)
+                .stroke(color, lineWidth: 2)
+                .shadow(color: color, radius: 6)
+                .opacity(on)
+        }
+        .allowsHitTesting(false)
     }
 }
 
