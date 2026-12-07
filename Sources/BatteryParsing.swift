@@ -35,7 +35,7 @@ func accessoryBatteries(_ sources: [[String: Any]]) -> [DeviceBattery] {
         let buds = parts.filter { $0["Part Identifier"] as? String != "Case" }
         let levels = (buds.isEmpty ? parts : buds).compactMap { d -> Double? in
             guard let cur = (d["Current Capacity"] as? NSNumber)?.doubleValue,
-                  let max = (d["Max Capacity"] as? NSNumber)?.doubleValue, max > 0 else { return nil }
+                  let max = (d["Max Capacity"] as? NSNumber)?.doubleValue, max > 0, cur > 0 else { return nil }   // 0 while (re)connecting
             return cur * 100 / max
         }
         guard let lowest = levels.min(), let name = parts[0]["Name"] as? String else { return nil }
@@ -60,6 +60,7 @@ func bluetoothBatteries(json: Data) -> [DeviceBattery] {
         guard let info = entry.value as? [String: Any] else { return nil }
         let levels = ["device_batteryLevelMain", "device_batteryLevelLeft", "device_batteryLevelRight"]
             .compactMap { (info[$0] as? String).flatMap { Double($0.replacingOccurrences(of: "%", with: "")) } }
+            .filter { $0 > 0 }
         guard let lowest = levels.min() else { return nil }
         return DeviceBattery(name: entry.key, percent: lowest,
                              symbol: batterySymbol(name: entry.key, kind: info["device_minorType"] as? String ?? ""),

@@ -453,6 +453,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         announcedAt[name].map { Date().timeIntervalSince($0) < 15 } ?? false
     }
 
+    private var lowLastRead: Set<String> = []
     private var knownDevices: Set<String>?   // connection keys; nil until the first read, so startup announces nothing
     private var lastBatteries: [DeviceBattery] = []
 
@@ -460,7 +461,14 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     /// and announces devices that appeared since the last read.
     func setBatteries(_ batteries: [DeviceBattery]) {
         let items = batteries.prefix(BumpView.maxItems).map { BumpItem(id: $0.name, symbol: $0.symbol, ring: true) }
-        state.low = Set(batteries.filter(\.low).map(\.name))
+        // A device counts as low only on two reads in a row: one odd reading (e.g. right after it wakes) is ignored.
+        let lowNow = Set(batteries.filter(\.low).map(\.name))
+        let low = lowNow.intersection(lowLastRead)
+        lowLastRead = lowNow
+        if !low.subtracting(state.low).isEmpty {
+            log.notice("low battery: \(batteries.filter { low.contains($0.name) }.map { "\($0.name) \(Int($0.percent))%" }.joined(separator: ", "), privacy: .public)")
+        }
+        state.low = low
         state.charging = Set(batteries.filter(\.charging).map(\.name))
         updateAlert()
         // A reconnect gets a new power source id, so it is announced even if no read saw the device gone.

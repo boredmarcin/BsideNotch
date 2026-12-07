@@ -334,3 +334,7 @@ assert(trackText(" - ") == nil)
 assert(trackText("") == nil)
 assert(trackText("- Episode 12") == "Episode 12")
 print("Track text OK")
+
+let zeroAccessory: [[String: Any]] = [["Type": "Accessory Source", "Name": "Magic Trackpad", "Current Capacity": 0, "Max Capacity": 100]]
+assert(accessoryBatteries(zeroAccessory).isEmpty)
+print("Zero battery reading OK")
