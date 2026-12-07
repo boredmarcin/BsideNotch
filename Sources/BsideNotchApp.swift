@@ -91,6 +91,9 @@ struct BsideNotchApp: App {
         NotificationCenter.default.addObserver(forName: .requestBluetooth, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.bluetooth?.start() }
         }
+        NotificationCenter.default.addObserver(forName: .requestCalendar, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.calendar?.requestAccess() }
+        }
         NotificationCenter.default.addObserver(forName: .showOnboarding, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { Onboarding.show() }
         }

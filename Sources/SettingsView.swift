@@ -776,7 +776,7 @@ private struct LayoutEditor: View {
                 }
             }
             .padding(8)
-            .frame(width: 140, alignment: .top)
+            .frame(width: 160, alignment: .top)
             .frame(minHeight: 120, alignment: .top)
             .background(.black, in: .rect(cornerRadius: 16))
             .overlay { RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(target == number ? 0.7 : 0), lineWidth: 2) }
@@ -792,7 +792,7 @@ private struct LayoutEditor: View {
             Image(systemName: "plus")
                 .font(.title3)
                 .foregroundStyle(.secondary)
-                .frame(width: 140, height: 120)
+                .frame(width: 160, height: 120)
                 .background {
                     RoundedRectangle(cornerRadius: 16)
                         .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))

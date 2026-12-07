@@ -5,6 +5,7 @@ import SwiftUI
 extension Notification.Name {
     static let showOnboarding = Notification.Name("BsideNotchShowOnboarding")
     static let requestBluetooth = Notification.Name("BsideNotchRequestBluetooth")
+    static let requestCalendar = Notification.Name("BsideNotchRequestCalendar")
 }
 
 /// Welcome guide shown on the first launch (and from Settings): what the app does, permissions, agents.
@@ -35,7 +36,7 @@ extension Notification.Name {
     }
 }
 
-private enum Step: Int, CaseIterable { case welcome, accessibility, bluetooth, agents, done }
+private enum Step: Int, CaseIterable { case welcome, accessibility, bluetooth, agents, extras, done }
 
 private struct OnboardingView: View {
     let finish: () -> Void
@@ -90,6 +91,7 @@ private struct OnboardingView: View {
         case .accessibility: AccessibilityPage()
         case .bluetooth: BluetoothPage()
         case .agents: AgentsPage()
+        case .extras: ExtrasPage()
         case .done: DonePage()
         }
     }
@@ -99,12 +101,13 @@ private struct OnboardingView: View {
 private struct PageLayout<Art: View, Controls: View>: View {
     let title: String
     let text: String
+    var artHeight: CGFloat = 190
     @ViewBuilder var art: Art
     @ViewBuilder var controls: Controls
 
     var body: some View {
         VStack(spacing: 18) {
-            art.frame(height: 190)
+            art.frame(height: artHeight)
             Text(title).font(.system(size: 26, weight: .semibold))
             Text(text)
                 .font(.title3)
@@ -330,6 +333,88 @@ private struct AgentsPage: View {
         ?? fm.homeDirectoryForCurrentUser.appending(path: ".codex")
     let sessions = (try? fm.contentsOfDirectory(atPath: codexHome.appending(path: "sessions").path)) ?? []
     return ["Claude Code": claudeCLIPath() != nil, "Codex": !sessions.isEmpty]
+}
+
+/// Optional features, all in one place; each can be changed later in Settings.
+private struct ExtrasPage: View {
+    @AppStorage(Prefs.calendar) private var calendar = true
+    @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
+    @AppStorage(Prefs.fileTray) private var fileTray = true
+    @AppStorage(Prefs.airDrop) private var airDrop = true
+    @AppStorage(Prefs.musicCard) private var music = true
+    @AppStorage(Prefs.audioCard) private var output = true
+    @State private var calendarAccess = CalendarMonitor.authorized
+    @State private var hooks = ClaudeHooks.isInstalled
+    @State private var hooksError: String?
+
+    var body: some View {
+        PageLayout(title: "Extras", text: "Pick what else the strips do. Everything can be changed and rearranged later in Settings.", artHeight: 64) {
+            HStack(spacing: 14) {
+                ForEach(["calendar", "timer", "tray.full.fill", "dot.radiowaves.up.forward", "playpause.fill"], id: \.self) { symbol in
+                    Image(systemName: symbol)
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(.white)
+                        .frame(width: 46, height: 46)
+                        .background(.black, in: .circle)
+                }
+            }
+        } controls: {
+            Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+                GridRow {
+                    tile("calendar", "Calendar", calendarDetail, $calendar)
+                    tile("timer", "Pomodoro", "Timer, left edge", Binding { pomodoroEdge != "off" } set: { pomodoroEdge = $0 ? "left" : "off" })
+                }
+                GridRow {
+                    tile("tray.full.fill", "File tray", "Right edge", $fileTray)
+                    tile("dot.radiowaves.up.forward", "AirDrop", "Left edge", $airDrop)
+                }
+                GridRow {
+                    tile("playpause.fill", "Music", "Play, previous, next", $music)
+                    tile("hifispeaker.2.fill", "Audio output", "Switch speakers", $output)
+                }
+                GridRow {
+                    tile("sparkles", "Agent status", hooksError ?? (hooks ? "Claude Code connected" : "Claude Code colours"),
+                         Binding { hooks } set: { on in
+                             do { try ClaudeHooks.set(installed: on); hooksError = nil } catch { hooksError = "Could not connect" }
+                             hooks = ClaudeHooks.isInstalled
+                         })
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                }
+            }
+            .frame(maxWidth: 480)
+        }
+        .task {
+            while !Task.isCancelled {
+                calendarAccess = CalendarMonitor.authorized
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    private var calendarDetail: String { calendarAccess ? "Today, right edge" : "Asks for access" }
+
+    private func tile(_ symbol: String, _ name: String, _ detail: String, _ on: Binding<Bool>) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol).font(.system(size: 15, weight: .medium)).frame(width: 22)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name).fontWeight(.medium)
+                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            Toggle(name, isOn: Binding {
+                on.wrappedValue
+            } set: { value in
+                withAnimation(.spring(duration: 0.3)) { on.wrappedValue = value }
+                if name == "Calendar", value, !CalendarMonitor.authorized { NotificationCenter.default.post(name: .requestCalendar, object: nil) }
+            })
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.small)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
+    }
 }
 
 private struct DonePage: View {
