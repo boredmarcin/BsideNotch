@@ -15,6 +15,7 @@ enum Prefs {
     static let leftEnabled = "leftEnabled"
     static let rightEnabled = "rightEnabled"
     static let stripPosition = "stripPosition"     // "upper" | "center" | "lower"
+    static let stripDisplay = "stripDisplay"       // "outer" (outer edges of the desktop) | "main" (menu bar display)
     static let replaceHUD = "replaceHUD"
     static let batteryCard = "batteryCard"
     static let hiddenDevices = "hiddenDevices"     // "\n"-joined device names
@@ -24,7 +25,7 @@ enum Prefs {
             agentOrder: BumpItem.agents.map(\.id).joined(separator: "\n"), hiddenAgents: "",
             ringWindow: "5h", limit5h: 90.0, limitWeek: 90.0, batteryLow: defaultLowBattery, useDeviceLevel: true,
             alertWave: true, announceConnect: true, announceDisconnect: true,
-            leftEnabled: true, rightEnabled: true, stripPosition: "center",
+            leftEnabled: true, rightEnabled: true, stripPosition: "center", stripDisplay: "outer",
             replaceHUD: true, batteryCard: true, hiddenDevices: "",
         ])
     }

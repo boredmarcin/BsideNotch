@@ -164,3 +164,16 @@ assert(codexTokens(line: Data(#"{"timestamp":"2026-12-07T09:00:00Z","payload":{"
 var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
 assert(dayKey(ct.at, calendar: utc) == "2026-12-07")
 print("Token parsing OK")
+
+// Several displays: strips go to the outer edges of the desktop
+let builtIn = CGRect(x: 0, y: 0, width: 1800, height: 1169), sidecar = CGRect(x: -1600, y: -31, width: 1600, height: 1200)
+assert(outerScreen([builtIn, sidecar], edge: .left) == sidecar)
+assert(outerScreen([builtIn, sidecar], edge: .right) == builtIn)
+assert(outerScreen([builtIn], edge: .left) == builtIn)
+let bandStrip = CGRect(x: 0, y: 400, width: 38, height: 300)
+assert(approach(CGPoint(x: 0, y: 500), edge: .left, strip: bandStrip, screen: builtIn) == 1)
+assert(approach(CGPoint(x: 20, y: 500), edge: .left, strip: bandStrip, screen: builtIn) == 0.5)
+assert(approach(CGPoint(x: 100, y: 500), edge: .left, strip: bandStrip, screen: builtIn) == 0)
+assert(approach(CGPoint(x: 0, y: 900), edge: .left, strip: bandStrip, screen: builtIn) == 0)
+assert(!touchesEdge(CGPoint(x: -5, y: 500), edge: .left, panel: bandStrip, screen: builtIn)) // on the other display
+print("Multi-display OK")

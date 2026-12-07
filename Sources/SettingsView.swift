@@ -507,6 +507,7 @@ private struct GeneralPane: View {
     @AppStorage(Prefs.leftEnabled) private var leftEnabled = true
     @AppStorage(Prefs.rightEnabled) private var rightEnabled = true
     @AppStorage(Prefs.stripPosition) private var position = "center"
+    @AppStorage(Prefs.stripDisplay) private var display = "outer"
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -539,6 +540,18 @@ private struct GeneralPane: View {
                     Text("Lower").tag("lower")
                 }
                 .pickerStyle(.segmented)
+            }
+            Section {
+                Picker("With several displays", selection: $display) {
+                    Text("Outer edges").tag("outer")
+                    Text("Main display").tag("main")
+                }
+                .pickerStyle(.segmented)
+            } footer: {
+                Text(display == "outer"
+                     ? "The strips sit on the outermost left and right edges of all your displays, where the cursor stops."
+                     : "The strips stay on the display with the menu bar. An edge shared with another display is easy to overshoot.")
+                    .foregroundStyle(.secondary)
             }
         }
     }

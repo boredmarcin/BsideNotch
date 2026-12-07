@@ -12,8 +12,21 @@ func panelFrame(edge: Edge, size: CGSize, screen: CGRect, position: String = "ce
 
 /// True when the cursor is pushed against `edge` within the panel's vertical band.
 func touchesEdge(_ point: CGPoint, edge: Edge, panel: CGRect, screen: CGRect) -> Bool {
-    let atEdge = edge == .left ? point.x <= screen.minX + 1 : point.x >= screen.maxX - 1
-    return atEdge && point.y >= panel.minY && point.y <= panel.maxY
+    let atEdge = edge == .left ? point.x <= screen.minX + 2 : point.x >= screen.maxX - 2
+    return atEdge && point.y >= panel.minY && point.y <= panel.maxY && screen.contains(point)
+}
+
+/// Screen whose `edge` is the outer edge of the whole desktop, where the cursor stops; a side that
+/// touches another display would let it slip across. Ties go to the earlier screen (menu bar first).
+func outerScreen(_ screens: [CGRect], edge: Edge) -> CGRect? {
+    edge == .left ? screens.min { $0.minX < $1.minX } : screens.max { $0.maxX < $1.maxX }
+}
+
+/// 0...1 as the cursor nears the strip's edge within `reach` points (inside its vertical band), else 0.
+func approach(_ point: CGPoint, edge: Edge, strip: CGRect, screen: CGRect, reach: CGFloat = 40) -> CGFloat {
+    guard screen.contains(point), point.y >= strip.minY, point.y <= strip.maxY else { return 0 }
+    let distance = edge == .left ? point.x - screen.minX : screen.maxX - point.x
+    return max(0, min(1, 1 - distance / reach))
 }
 
 /// Index of the item under `point` in a vertical stack of `count` items centred in `strip` (screen

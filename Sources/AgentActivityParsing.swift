@@ -1,0 +1,74 @@
+import Foundation
+
+enum AgentSignal: Equatable { case done, failed }
+
+/// Which agent sessions wait for a decision; events come from Claude Code hooks and Codex session logs.
+struct ActivityTracker {
+    private(set) var waiting: Set<String> = []   // "agent#session"
+
+    var isWaiting: Bool { !waiting.isEmpty }
+
+    /// Applies one event; returns a signal when a turn ended.
+    mutating func apply(agent: String, session: String, event: String, detail: String? = nil) -> AgentSignal? {
+        let key = "\(agent)#\(session)"
+        switch event {
+        case "PermissionRequest":
+            waiting.insert(key)
+        case "Notification" where detail == "permission_prompt" || detail == "elicitation_dialog":
+            waiting.insert(key)
+        case "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionDenied", "SessionEnd", "task_started":
+            waiting.remove(key)
+        case "Stop", "task_complete":
+            waiting.remove(key)
+            return .done
+        case "StopFailure", "turn_aborted":
+            waiting.remove(key)
+            return .failed
+        default:
+            break
+        }
+        return nil
+    }
+}
+
+/// One line appended by a Claude Code hook: the hook's JSON input.
+func claudeHookEvent(line: Data) -> (event: String, session: String, detail: String?)? {
+    guard let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+          let event = obj["hook_event_name"] as? String else { return nil }
+    return (event, obj["session_id"] as? String ?? "", obj["notification_type"] as? String)
+}
+
+/// Codex session log line with a turn start / end; other lines are nil.
+func codexActivityEvent(line: Data) -> String? {
+    guard let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+          obj["type"] as? String == "event_msg",
+          let type = (obj["payload"] as? [String: Any])?["type"] as? String,
+          ["task_started", "task_complete", "turn_aborted"].contains(type) else { return nil }
+    return type
+}
+
+/// Claude Code settings with the BsideNotch hooks added (each event once) or, with `install: false`, removed.
+/// Hooks of other tools are left as they are.
+func claudeSettings(_ settings: [String: Any], hookCommand: String, install: Bool) -> [String: Any] {
+    let events: [(String, String?)] = [
+        ("UserPromptSubmit", nil), ("PreToolUse", nil), ("PostToolUse", nil), ("PostToolUseFailure", nil),
+        ("PermissionRequest", nil), ("PermissionDenied", nil), ("Notification", "permission_prompt|elicitation_dialog"),
+        ("Stop", nil), ("StopFailure", nil), ("SessionEnd", nil),
+    ]
+    var settings = settings
+    var hooks = settings["hooks"] as? [String: Any] ?? [:]
+    func isOurs(_ group: Any) -> Bool {
+        ((group as? [String: Any])?["hooks"] as? [[String: Any]])?.contains { $0["command"] as? String == hookCommand } ?? false
+    }
+    for (event, matcher) in events {
+        var groups = (hooks[event] as? [Any] ?? []).filter { !isOurs($0) }
+        if install {
+            var group: [String: Any] = ["hooks": [["type": "command", "command": hookCommand, "timeout": 5]]]
+            if let matcher { group["matcher"] = matcher }
+            groups.append(group)
+        }
+        hooks[event] = groups.isEmpty ? nil : groups
+    }
+    settings["hooks"] = hooks.isEmpty ? nil : hooks
+    return settings
+}

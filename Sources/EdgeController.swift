@@ -62,8 +62,11 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         updateAlert()
     }
 
-    // shortcut: primary screen only, multi-monitor support later.
-    private var screenFrame: CGRect? { NSScreen.screens.first?.frame }
+    /// Outer edge of the whole desktop, or the menu bar display when the user prefers it.
+    private var screenFrame: CGRect? {
+        let frames = NSScreen.screens.map(\.frame)
+        return Prefs.string(Prefs.stripDisplay) == "main" ? frames.first : outerScreen(frames, edge: edge)
+    }
 
     func reposition() {
         guard let screen = screenFrame else { return }
@@ -83,6 +86,9 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         } else if state.expanded, !strip.insetBy(dx: -12, dy: -12).contains(point) {
             setExpanded(false)
         }
+        // The hairline swells as the cursor nears it, so the strip is easy to find.
+        let near = state.expanded ? 0 : (approach(point, edge: edge, strip: strip, screen: screen) * 20).rounded() / 20
+        if near != state.approach { withAnimation(.spring(duration: 0.25)) { state.approach = near } }
         updateHover(point, strip: strip)
     }
 

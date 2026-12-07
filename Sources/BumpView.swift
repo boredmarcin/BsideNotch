@@ -15,10 +15,20 @@ struct HUD: Equatable {
     var card = 0
     var cardStep = 1   // +1 when the last switch went forward, drives the slide direction
     var low: Set<String> = []   // ring items drawn in red
-    var alert = false           // red pulsing glow around the strip
+    var alert = false           // red waves: low battery or an agent near its limit
     var event: BumpEvent?       // short announcement, e.g. a device that just connected
     var hovered: String?        // item under the cursor, set by EdgeController from mouse moves
     var greeting = false        // launch glow, shown once when the app starts
+    var approach: CGFloat = 0   // 0...1 as the cursor nears the collapsed strip
+    var waiting = false         // an agent waits for a decision: blue glow
+    var flash: StripGlowStyle?  // one-off signal, e.g. an agent finished: green waves, then a green hairline
+
+    /// Red limit / battery alert first, then an agent waiting, then a finished signal.
+    var glow: StripGlowStyle? {
+        if alert { return StripGlowStyle(color: .red) }
+        if waiting { return StripGlowStyle(color: .blue) }
+        return flash
+    }
 
     var items: [BumpItem] { cards[min(card, cards.count - 1)] }
 }
@@ -131,17 +141,17 @@ struct BumpView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.5)))
             }
         }
-        .frame(width: open ? Self.stripWidth : Self.collapsedWidth,
+        .frame(width: open ? Self.stripWidth : Self.collapsedWidth + 4 * state.approach,
                height: Self.stripSize(count: state.items.count).height)
         .overlay(alignment: .top) { scrollDash(visible: state.expanded && state.card > 0) }
         .overlay(alignment: .bottom) { scrollDash(visible: state.expanded && state.card < state.cards.count - 1) }
         .clipped()
         .foregroundStyle(.white)
         .background(.black, in: SideNotchShape(edge: edge, taper: Self.taper))
-        .overlay { if state.alert && !open { AlertGlow(edge: edge, core: true) } }
-        .background { if state.alert { AlertGlow(edge: edge, core: false) } }
+        .overlay { if let glow = state.glow, !open { StripGlow(edge: edge, core: true, style: glow) } }
+        .background { if let glow = state.glow { StripGlow(edge: edge, core: false, style: glow) } }
         .background(alignment: alignment) { if state.greeting { LaunchGlow(edge: edge) } }
-        .animation(.easeInOut(duration: 0.6), value: state.alert)
+        .animation(.easeInOut(duration: 0.6), value: state.glow)
         .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
     }
 
@@ -281,8 +291,6 @@ private struct Spin: ViewModifier {
     }
 }
 
-/// Red light waving from the middle of the strip out to its ends, then fading; its own layer driven by time
-/// so it never animates the strip itself. `core` = the collapsed hairline (red, slightly wider); otherwise the glow.
 /// Light that blooms out of the middle of the strip when the app starts, then fades to nothing.
 private struct LaunchGlow: View {
     let edge: Edge
@@ -305,22 +313,38 @@ private struct LaunchGlow: View {
     }
 }
 
-private struct AlertGlow: View {
+/// What the strip glows with: colour, waves (nil = endless) counted from `start`, hairline strength between waves.
+struct StripGlowStyle: Equatable {
+    var color: Color
+    var start: Date? = nil
+    var waves: Int? = nil
+    var base = 0.35
+}
+
+/// Light waving from the middle of the strip out to its ends, then fading; its own layer driven by time
+/// so it never animates the strip itself. `core` = the collapsed hairline; otherwise the glow behind the strip.
+private struct StripGlow: View {
     let edge: Edge
     let core: Bool
+    let style: StripGlowStyle
     static let period = 3.6   // seconds per wave
 
     var body: some View {
         TimelineView(.animation) { context in
-            let p = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period
+            let elapsed = context.date.timeIntervalSince(style.start ?? .distantPast)
+            let waving = style.waves.map { elapsed < Double($0) * Self.period } ?? true
+            let t = style.start == nil ? context.date.timeIntervalSinceReferenceDate : elapsed
+            let p = t.truncatingRemainder(dividingBy: Self.period) / Self.period
             let spread = 1 - pow(1 - p, 3)   // fast out of the middle, slowing towards the ends
             let fade = 1 - p * p
             let shape = SideNotchShape(edge: edge, taper: BumpView.taper)
             ZStack {
-                if core { shape.fill(.red).opacity(0.35) }   // stays visible between waves
-                shape.fill(.red)
-                    .mask { wave(spread) }
-                    .opacity(fade)
+                if core { shape.fill(style.color).opacity(style.base) }   // stays visible between waves
+                if waving {
+                    shape.fill(style.color)
+                        .mask { wave(spread) }
+                        .opacity(fade)
+                }
             }
             .frame(width: core ? BumpView.collapsedWidth + 1 : nil)
             .frame(maxWidth: .infinity, alignment: edge == .left ? .leading : .trailing)
