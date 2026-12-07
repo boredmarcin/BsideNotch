@@ -121,6 +121,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             reposition()
             if !panel.isVisible { panel.orderFrontRegardless() }
         } else if panel.isVisible {
+            log.notice("close: strip turned off")
             setExpanded(false)
             panel.orderOut(nil)
         }
@@ -138,7 +139,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         guard let screen = screenFrame else { return }
         let frame = panelFrame(edge: edge, size: BumpView.panelSize, screen: screen, position: Prefs.string(Prefs.stripPosition))
         guard frame != panel.frame else { return }   // any setting change lands here; only a real move closes the strip
-        if state.expanded { setExpanded(false) }
+        if state.expanded { log.notice("close: panel moved \(self.panel.frame.debugDescription, privacy: .public) -> \(frame.debugDescription, privacy: .public)"); setExpanded(false) }
         state.approach = 0
         panel.setFrame(frame, display: true)
     }
@@ -163,6 +164,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             setExpanded(true)
         } else if state.expanded, NSEvent.pressedMouseButtons & 1 == 0, !keepOpenFrame(screen).contains(point),   // not mid-drag (a file going out of the tray)
                   !(drawerFrame(strip)?.insetBy(dx: -12, dy: -12).contains(point) ?? false) {
+            log.notice("close: pointer \(point.debugDescription, privacy: .public) left keep \(self.keepOpenFrame(screen).debugDescription, privacy: .public) drawer \((self.drawerFrame(strip)?.debugDescription ?? "-"), privacy: .public) owner \(self.state.drawerOwner ?? "-", privacy: .public)")
             setExpanded(false)
         }
         // Clicks next to the open strip (the bubble's room) go to the windows below.
@@ -181,6 +183,8 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             ? itemIndex(at: point, strip: strip, count: state.items.count, item: BumpView.itemSize, spacing: BumpView.spacing)
             : nil
         var id = index.map { state.items[$0].id }
+        // The mirror is taller than its row: on the way to it the pointer crosses other rows, which must not close it.
+        if state.drawerOwner == BumpItem.mirror, state.expanded, strip.insetBy(dx: -2, dy: 0).contains(point) { id = BumpItem.mirror }
         var inDrawer: String?
         if let drawer = drawerFrame(strip), drawer.insetBy(dx: 0, dy: -4).contains(point) {
             id = state.drawerOwner   // the drawer stays open while the pointer is in it

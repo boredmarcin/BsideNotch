@@ -1,5 +1,8 @@
 @preconcurrency import AVFoundation
+import os
 import SwiftUI
+
+private let mirrorLog = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "mirror")
 
 /// When the mirror last had the camera, so the camera-in-use colour skips the app's own use.
 @MainActor enum MirrorUse {
@@ -32,8 +35,8 @@ struct MirrorView: View {
         }
         .frame(width: diameter, height: diameter)
         .clipShape(Circle())
-        .onAppear { MirrorUse.open = true }
-        .onDisappear { MirrorUse.open = false; MirrorUse.closedAt = Date() }
+        .onAppear { MirrorUse.open = true; mirrorLog.notice("mirror open, camera access \(access.rawValue)") }
+        .onDisappear { MirrorUse.open = false; MirrorUse.closedAt = Date(); mirrorLog.notice("mirror closed") }
         .task {
             guard access == .notDetermined else { return }
             NSApp.activate()
