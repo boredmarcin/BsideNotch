@@ -176,6 +176,12 @@ let scopedJSON = Data(#"{"five_hour":{"utilization":94,"resets_at":"2026-12-09T0
 let scopedWindows = claudeUsage(json: scopedJSON, now: parseISO8601("2026-12-08T00:00:00Z")!)!
 assert(scopedWindows.map(\.label) == ["5h", "Week", "Fable"] && scopedWindows[2].percent == 9.4 && scopedWindows[2].model)
 assert(nearLimit([scopedWindows[2]], limit5h: 5, limitWeek: 90) == false && nearLimit([scopedWindows[2]], limit5h: 90, limitWeek: 9))
+let w0 = Date(timeIntervalSince1970: 1_000_000)
+assert(workGap(from: nil, to: w0) == 0 && workGap(from: w0, to: w0.addingTimeInterval(90)) == 90)
+assert(workGap(from: w0, to: w0.addingTimeInterval(301)) == 0 && workGap(from: w0, to: w0.addingTimeInterval(-5)) == 0)
+var worked = TokenCount(total: 1, output: 1, cost: 0, seconds: 60)
+worked.add(TokenCount(total: 1, output: 0, cost: 0, seconds: 3600))
+assert(worked.seconds == 3660 && workTime(worked.seconds) == "1h 01m" && workTime(125) == "2m" && workTime(20) == "<1m")
 print("Token totals OK")
 let codexLine = Data(#"{"timestamp":"2026-12-07T09:00:00.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":43407,"output_tokens":622}}}}"#.utf8)
 assert(codexTokens(line: codexLine)?.cumulative == TokenCount(total: 43407, output: 622))

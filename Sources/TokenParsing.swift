@@ -4,6 +4,7 @@ struct TokenCount: Codable, Equatable {
     var total = 0
     var output = 0
     var cost = 0.0   // US dollars at API list prices; 0 for models without a known price
+    var seconds = 0.0   // time the agent worked: gaps between its consecutive log entries, pauses left out
 }
 
 extension TokenCount {
@@ -11,6 +12,7 @@ extension TokenCount {
         total += other.total
         output += other.output
         cost += other.cost
+        seconds += other.seconds
     }
 }
 
@@ -30,6 +32,21 @@ func tokenTotals(_ entries: [TokenEntry], by key: (TokenEntry) -> String) -> [(k
     for entry in entries { sums[key(entry), default: TokenCount()].add(entry.count) }
     return sums.map { (key: $0.key, count: $0.value) }
         .sorted { ($0.count.cost, $0.count.total, $1.key) > ($1.count.cost, $1.count.total, $0.key) }
+}
+
+/// Working time between two consecutive entries of one session: the gap itself, or nothing when it is
+/// longer than `limit` (the agent waited for the user) or the entries are out of order.
+func workGap(from previous: Date?, to next: Date, limit: TimeInterval = 300) -> TimeInterval {
+    guard let previous else { return 0 }
+    let gap = next.timeIntervalSince(previous)
+    return gap > 0 && gap <= limit ? gap : 0
+}
+
+/// "3h 05m", "42m" or "<1m".
+func workTime(_ seconds: TimeInterval) -> String {
+    let minutes = Int(seconds / 60)
+    if minutes < 1 { return seconds > 0 ? "<1m" : "0m" }
+    return minutes < 60 ? "\(minutes)m" : String(format: "%dh %02dm", minutes / 60, minutes % 60)
 }
 
 /// Runs of active days, oldest first: the run ending today (or yesterday, when today is still empty) and the longest one.

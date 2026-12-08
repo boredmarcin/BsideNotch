@@ -351,6 +351,7 @@ private struct ActivityCard: View {
         let streaks = dayStreaks(dates.map { perDay[dayKey($0)] != nil })
         let sessions = Set(entries.map(\.session)).count
         let total = entries.reduce(into: TokenCount()) { $0.add($1.count) }
+        let perSession = tokenTotals(entries) { $0.session }.map(\.count.seconds)
         VStack(alignment: .leading, spacing: 14) {
             VStack(spacing: 5) {
                 HStack(spacing: 3) {
@@ -374,7 +375,7 @@ private struct ActivityCard: View {
                     if let pointed {
                         let count = perDay[dayKey(pointed)]
                         Text(pointed.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
-                             + (count.map { " · \(money($0.cost)) · \(compact($0.total)) tokens" } ?? " · no activity"))
+                             + (count.map { " · \(money($0.cost)) · \(compact($0.total)) tokens · \(workTime($0.seconds))" } ?? " · no activity"))
                             .foregroundStyle(.primary).monospacedDigit()
                         Spacer()
                     }
@@ -388,6 +389,14 @@ private struct ActivityCard: View {
                 figure(sessions > 0 ? money(total.cost / Double(sessions)) : "-", "average per session")
                 figure(sessions > 0 ? compact(total.total / sessions) : "-", "tokens per session")
             }
+            HStack(alignment: .top, spacing: 12) {
+                figure(workTime(total.seconds), "agents worked")
+                figure(perDay.isEmpty ? "-" : workTime(total.seconds / Double(perDay.count)), "per active day")
+                figure(perSession.max().map(workTime) ?? "-", "longest session")
+                figure(sessions > 0 ? workTime(total.seconds / Double(sessions)) : "-", "average session")
+            }
+            Text("Working time counts the gaps between an agent's log entries; pauses over 5 minutes are left out. Sessions running side by side add up.")
+                .font(.caption).foregroundStyle(.secondary)
         }
         .padding(.vertical, 4)
     }

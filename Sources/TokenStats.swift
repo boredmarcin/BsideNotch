@@ -11,9 +11,10 @@ enum TokenStats {
         var last: TokenCount?   // Codex: last cumulative totals of the session
         var model: String?      // Codex: model of the latest turn
         var project: String?
+        var lastAt: Date?       // time of the last counted entry
     }
 
-    private static let cacheURL = URL.applicationSupportDirectory.appending(path: "BsideNotch/token-cache-3.json")
+    private static let cacheURL = URL.applicationSupportDirectory.appending(path: "BsideNotch/token-cache-4.json")
 
     @concurrent nonisolated static func scan() async -> [TokenEntry] {
         var cache = (try? JSONDecoder().decode([String: FileState].self, from: Data(contentsOf: cacheURL))) ?? [:]
@@ -83,16 +84,21 @@ enum TokenStats {
                     guard let entry = claudeTokens(line: Data(line)) else { continue }
                     if let id = entry.id, !ids.insert(id).inserted { continue }
                     guard entry.tokens.total > 0 else { continue }
-                    state.days[dayKey(entry.at), default: [:]][entry.model.isEmpty ? "unknown" : entry.model, default: TokenCount()].add(entry.tokens)
+                    var tokens = entry.tokens
+                    tokens.seconds = workGap(from: state.lastAt, to: entry.at)
+                    state.lastAt = entry.at
+                    state.days[dayKey(entry.at), default: [:]][entry.model.isEmpty ? "unknown" : entry.model, default: TokenCount()].add(tokens)
                 } else {
                     guard let entry = codexTokens(line: Data(line), model: state.model ?? "") else { continue }
                     let previous = state.last ?? TokenCount()
                     let reset = entry.cumulative.total < previous.total
-                    let add = reset ? entry.cumulative : TokenCount(total: entry.cumulative.total - previous.total,
+                    var add = reset ? entry.cumulative : TokenCount(total: entry.cumulative.total - previous.total,
                                                                      output: entry.cumulative.output - previous.output,
                                                                      cost: max(0, entry.cumulative.cost - previous.cost))
                     state.last = entry.cumulative
                     guard add.total > 0 else { continue }
+                    add.seconds = workGap(from: state.lastAt, to: entry.at)
+                    state.lastAt = entry.at
                     state.days[dayKey(entry.at), default: [:]][state.model ?? "unknown", default: TokenCount()].add(add)
                 }
             }
