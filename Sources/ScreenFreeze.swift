@@ -37,7 +37,6 @@ struct FrozenDisplay: @unchecked Sendable {
             panel.hasShadow = false
             panel.animationBehavior = .none
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-            panel.acceptsMouseMovedEvents = true
             // The still is a layer of its own, so moving the pointer only redraws the light overlay above it.
             let back = NSView(frame: CGRect(origin: .zero, size: screen.frame.size))
             back.wantsLayer = true
@@ -109,7 +108,7 @@ struct FrozenDisplay: @unchecked Sendable {
     }
 }
 
-/// Overlay above the still image with a draggable selection: dimmed outside, guides under the pointer, size next to the corner.
+/// Overlay above the still image with a draggable selection: dimmed outside, size next to the corner.
 /// Everything is a layer moved without animation, so following the pointer costs no redraw.
 final class FreezeView: NSView {
     private let done: (CGRect?) -> Void
@@ -117,8 +116,6 @@ final class FreezeView: NSView {
     private var pointer: CGPoint?
     private let dim = CAShapeLayer()
     private let border = CAShapeLayer()
-    private let across = CALayer()
-    private let down = CALayer()
     private let sizeTag = CATextLayer()
     private let tagFont = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
 
@@ -131,15 +128,13 @@ final class FreezeView: NSView {
         border.fillColor = nil
         border.strokeColor = NSColor.white.cgColor
         border.lineWidth = 1
-        for line in [across, down] { line.backgroundColor = NSColor.white.withAlphaComponent(0.6).cgColor }
         sizeTag.font = tagFont
         sizeTag.fontSize = tagFont.pointSize
         sizeTag.alignmentMode = .center
         sizeTag.foregroundColor = NSColor.white.cgColor
         sizeTag.backgroundColor = NSColor.black.withAlphaComponent(0.75).cgColor
         sizeTag.cornerRadius = 5
-        for part in [dim, across, down, border, sizeTag] { layer?.addSublayer(part) }
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeAlways, .inVisibleRect], owner: self))
+        for part in [dim, border, sizeTag] { layer?.addSublayer(part) }
         setAccessibilityLabel("Screenshot area selection")
     }
 
@@ -162,11 +157,6 @@ final class FreezeView: NSView {
         guard let start, let pointer else { return nil }
         return CGRect(x: min(start.x, pointer.x), y: min(start.y, pointer.y),
                       width: abs(pointer.x - start.x), height: abs(pointer.y - start.y)).intersection(bounds)
-    }
-
-    override func mouseMoved(with event: NSEvent) {
-        pointer = convert(event.locationInWindow, from: nil)
-        refresh()
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -202,13 +192,6 @@ final class FreezeView: NSView {
         if let selection { hole.addRect(selection) }
         dim.path = hole
         border.path = selection.map { CGPath(rect: $0.insetBy(dx: -0.5, dy: -0.5), transform: nil) }
-        let guides = selection == nil ? pointer : nil
-        across.isHidden = guides == nil
-        down.isHidden = guides == nil
-        if let guides {
-            across.frame = CGRect(x: bounds.minX, y: guides.y - 0.5, width: bounds.width, height: 1)
-            down.frame = CGRect(x: guides.x - 0.5, y: bounds.minY, width: 1, height: bounds.height)
-        }
         sizeTag.isHidden = selection == nil
         if let selection {
             // Size sizeTag below the selection's corner, kept on screen.
