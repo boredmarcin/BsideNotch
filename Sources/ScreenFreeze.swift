@@ -36,9 +36,16 @@ struct FrozenDisplay: @unchecked Sendable {
             panel.animationBehavior = .none
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
             panel.acceptsMouseMovedEvents = true
-            let view = FreezeView(image: still.image) { [weak self] rect in self?.end(still.image, rect, viewSize: screen.frame.size) }
-            view.frame = CGRect(origin: .zero, size: screen.frame.size)
-            panel.contentView = view
+            // The still is a layer of its own, so moving the pointer only redraws the light overlay above it.
+            let back = NSView(frame: CGRect(origin: .zero, size: screen.frame.size))
+            back.wantsLayer = true
+            back.layer?.contents = still.image
+            back.layer?.contentsGravity = .resize
+            let view = FreezeView { [weak self] rect in self?.end(still.image, rect, viewSize: screen.frame.size) }
+            view.frame = back.bounds
+            view.autoresizingMask = [.width, .height]
+            back.addSubview(view)
+            panel.contentView = back
             panel.setFrame(screen.frame, display: true)
             panel.orderFrontRegardless()
             panels.append(panel)
@@ -100,15 +107,13 @@ struct FrozenDisplay: @unchecked Sendable {
     }
 }
 
-/// The still image with a draggable selection: dimmed outside, guides under the pointer, size next to the corner.
+/// Overlay above the still image with a draggable selection: dimmed outside, guides under the pointer, size next to the corner.
 final class FreezeView: NSView {
-    private let image: CGImage
     private let done: (CGRect?) -> Void
     private var start: CGPoint?
     private var pointer: CGPoint?
 
-    init(image: CGImage, done: @escaping (CGRect?) -> Void) {
-        self.image = image
+    init(done: @escaping (CGRect?) -> Void) {
         self.done = done
         super.init(frame: .zero)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeAlways, .inVisibleRect], owner: self))
@@ -153,9 +158,6 @@ final class FreezeView: NSView {
     override func rightMouseDown(with event: NSEvent) { done(nil) }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard let context = NSGraphicsContext.current?.cgContext else { return }
-        context.interpolationQuality = .high
-        context.draw(image, in: bounds)
         let dim = NSBezierPath(rect: bounds)
         if let selection {
             dim.append(NSBezierPath(rect: selection))
