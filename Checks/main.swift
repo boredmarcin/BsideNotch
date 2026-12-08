@@ -273,6 +273,16 @@ _ = who.apply(agent: "Claude Code", session: "x", event: "PostToolUse")
 assert(who.waitingAgents == ["Claude Code"])   // session y still waits
 _ = who.apply(agent: "Claude Code", session: "y", event: "Stop")
 assert(who.waitingAgents.isEmpty)
+var busy = ActivityTracker()
+let b0 = Date(timeIntervalSince1970: 2_000_000)
+_ = busy.apply(agent: "Claude Code", session: "x", event: "UserPromptSubmit", now: b0)
+_ = busy.apply(agent: "Codex", session: "y", event: "task_started", now: b0)
+assert(busy.workingAgents(now: b0) == ["Claude Code", "Codex"])
+_ = busy.apply(agent: "Claude Code", session: "x", event: "PermissionRequest", now: b0)   // waits, so it does not work
+_ = busy.apply(agent: "Codex", session: "y", event: "task_complete", now: b0)
+assert(busy.workingAgents(now: b0).isEmpty)
+_ = busy.apply(agent: "Claude Code", session: "x", event: "PostToolUse", now: b0)
+assert(busy.workingAgents(now: b0) == ["Claude Code"] && busy.workingAgents(now: b0.addingTimeInterval(601)).isEmpty)   // silent session
 print("Waiting agents OK")
 
 // Limit renewal: a real drop counts, a tiny one or a rise does not
@@ -314,14 +324,14 @@ print("Calendar OK")
 
 // Strip layout: parse, defaults, moves between pages, empty pages vanish
 let lay = parseLayout("music:1\nbogus:2\nsilent:2", defaults: Layouts.left)
-assert(layoutPages(lay) == [["music", "privacy", "output", "awake", "pomodoro"], ["silent", "mirror"], ["batteries"]])   // missing modules join their default pages
-assert(layoutPages(parseLayout("", defaults: Layouts.left)) == [["privacy", "output", "silent", "awake", "pomodoro"], ["music", "mirror"], ["batteries"]])
+assert(layoutPages(lay) == [["music", "privacy", "output", "mic", "awake", "pomodoro"], ["silent", "mirror"], ["batteries"]])   // missing modules join their default pages
+assert(layoutPages(parseLayout("", defaults: Layouts.left)) == [["privacy", "output", "silent", "mic", "awake", "pomodoro"], ["music", "mirror"], ["batteries"]])
 var def = parseLayout("", defaults: Layouts.left)
 def = moveModule(def, "music", toPage: 1, before: "silent")
 def = moveModule(def, "mirror", toPage: 3)
-assert(layoutPages(def) == [["privacy", "output", "music", "silent", "awake", "pomodoro"], ["batteries", "mirror"]])   // page 2 emptied and gone
+assert(layoutPages(def) == [["privacy", "output", "music", "silent", "mic", "awake", "pomodoro"], ["batteries", "mirror"]])   // page 2 emptied and gone
 def = moveModule(def, "pomodoro", toPage: 3)   // past the last page = new page
-assert(layoutPages(def) == [["privacy", "output", "music", "silent", "awake"], ["batteries", "mirror"], ["pomodoro"]])
+assert(layoutPages(def) == [["privacy", "output", "music", "silent", "mic", "awake"], ["batteries", "mirror"], ["pomodoro"]])
 assert(parseLayout(layoutText(def), defaults: Layouts.left) == def)
 print("Layout OK")
 

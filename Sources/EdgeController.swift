@@ -80,6 +80,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             let device = outputs.first { $0.id == AudioOutputs.current }
             return [BumpItem(id: BumpItem.output, symbol: device?.symbol ?? "speaker.wave.2", title: device.map { "Output\n\($0.name)" } ?? "Output")]
         case "silent": return BumpItem.controls
+        case "mic": return [BumpItem(id: BumpItem.mic, symbol: "mic.fill", activeSymbol: "mic.slash.fill")]
         case "mirror" where Prefs.bool(Prefs.mirror): return [BumpItem(id: BumpItem.mirror, symbol: "person.crop.circle")]
         case "awake": return [BumpItem(id: BumpItem.awake, symbol: "cup.and.saucer", activeSymbol: "cup.and.heat.waves.fill")]
         case "privacy" where Prefs.bool(Prefs.privacyGlow):
@@ -295,6 +296,8 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             if expanded { state.hud = nil; state.event = nil } else { state.card = 0; state.hovered = nil; state.drawer = []; state.drawerHovered = nil; state.drawerOwner = nil }
         }
         if expanded { refreshToggles() }
+        // Today's figures in the agent labels; a scan of logs already counted takes well under a second.
+        if expanded, edge == .right { Task { await AppModel.shared.refreshTokens() } }
     }
 
     private func refreshToggles() {
@@ -306,6 +309,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if state.cards.joined().contains(where: { $0.id == BumpItem.music[0].id }) { refreshTrack(after: 0) }
         var active: Set<String> = Volume.muted ? [BumpItem.silent] : []
         if KeepAwake.on { active.insert(BumpItem.awake) }
+        if Microphone.muted { active.insert(BumpItem.mic) }
         if let current = AudioOutputs.current { active.insert("output-\(current)") }
         state.active = active
     }
@@ -332,8 +336,12 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case BumpItem.awake:
             KeepAwake.set(!KeepAwake.on)
             refreshToggles()
+        case BumpItem.mic:
+            Microphone.setMuted(!Microphone.muted)
+            refreshToggles()
         case BumpItem.pomodoro: onPomodoroTap()
         case let id where AgentActivityMonitor.agents.contains(id): onAgentTap(id)
+        case let id where batteryItems.contains(where: { $0.id == id }): toggleDevice(id)
         case let id where id.hasPrefix("file-"):
             if let file = trayFiles.first(where: { "file-\($0.path)" == id }) { NSWorkspace.shared.open(file) }
         case let id where id.hasPrefix("output-"):
@@ -344,6 +352,17 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private var batteryItems: [BumpItem] = []
+    /// Devices disconnected from the strip: kept as dimmed rings, so a click connects them again.
+    /// `gone`: a battery read has seen the device missing; once it is back on the list, it leaves this list.
+    private var parked: [String: (item: BumpItem, gone: Bool)] = [:]
+
+    /// Click on a battery ring: disconnects a paired Bluetooth device, or connects one that was disconnected here.
+    private func toggleDevice(_ name: String) {
+        let reconnect = parked[name] != nil
+        guard reconnect || BluetoothWatcher.paired(name), let item = batteryItems.first(where: { $0.id == name }) else { return }
+        if !reconnect { parked[name] = (item, false) }
+        BluetoothWatcher.setConnected(reconnect, name: name)
+    }
     private var camera = false
     private var mic = false
 
@@ -408,8 +427,9 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     /// Right strip: blue glow while an agent waits; green / red waves when one finishes / fails.
     /// The open strip marks which agent it was with a coloured outline around its logo.
-    func setActivity(waiting: Set<String>, signal: AgentActivityMonitor.Signal?, sessions: [String: String]) {
+    func setActivity(waiting: Set<String>, signal: AgentActivityMonitor.Signal?, sessions: [String: String], working: Set<String>) {
         waitingAgents = waiting
+        state.working = working
         state.agentSessions = sessions
         AppModel.shared.agentSessions = sessions
         if let signal { mark(signal.agent, signal.signal == .done ? .done : .failed) }
@@ -526,7 +546,16 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if let event = state.event, !event.item.ring, state.usage[event.item.id] != nil, !event.leaving {
             state.event?.item.ring = true   // battery level arrived while the notice is still showing
         }
-        batteryItems = Array(items)
+        for name in Array(parked.keys) {
+            let listed = batteries.contains { $0.name == name }
+            if parked[name]?.gone == true, listed { parked[name] = nil } else if !listed {
+                parked[name]?.gone = true
+                state.usage[name] = nil   // dimmed ring
+            }
+        }
+        let waitingToConnect = parked.values.filter(\.gone).map(\.item).sorted { $0.id < $1.id }
+        state.parked = Set(waitingToConnect.map(\.id))
+        batteryItems = Array((items + waitingToConnect).prefix(BumpView.maxItems))
         updateLeftCards()
     }
 

@@ -27,6 +27,8 @@ struct HUD: Equatable {
     var agentSessions: [String: String] = [:]   // agent -> "2 sessions: a, b" for the bubble
     var nowPlaying: String?   // "Artist - Title" under the music controls' labels
     var agentStatus: [String: AgentStatus] = [:]   // outline around an agent's logo on the open strip
+    var working: Set<String> = []     // agents in the middle of a turn: their ring breathes
+    var parked: Set<String> = []      // devices disconnected from the strip, a click connects them again
     var drawer: [BumpItem] = []      // side drawer next to its owner icon (empty = closed)
     var drawerOwner: String?          // icon the drawer grows from (audio output, tray)
     var dropTargeted = false          // a file is dragged over the strip
@@ -82,6 +84,7 @@ extension BumpItem {
     static let silent = "Silent"
     static let calendar = "Calendar"
     static let awake = "Keep awake"
+    static let mic = "Mic mute"
     static let mirror = "Mirror"
     static let pomodoro = "Pomodoro"
     static let tray = "Tray"
@@ -430,6 +433,7 @@ struct BumpView: View {
             }
             .padding(2)
             .opacity(percent == nil && state.agentStatus[item.id] == nil ? 0.4 : 1)
+            .modifier(Breathing(on: state.working.contains(item.id)))
         } else {
             glyph.opacity(item.choice && !state.active.contains(item.id) && state.drawerHovered != item.id ? 0.4 : 1)
                 .overlay(alignment: .topTrailing) {
@@ -446,6 +450,7 @@ struct BumpView: View {
             guard let end = state.usage[item.id]?.first?.resetsAt else { return "Pomodoro\nClick to start \(Int(Prefs.double(Prefs.pomodoroMinutes))) min" }
             return "Pomodoro\n\(max(1, Int((end.timeIntervalSinceNow / 60).rounded(.up)))) min left · click to stop"
         }
+        if state.parked.contains(item.id) { return "\(item.id)\nDisconnected · click to connect" }
         if item.ring {
             let title = state.agentStatus[item.id].map { "\(item.id) · \($0.text)" } ?? item.id
             let head = [title] + [state.agentSessions[item.id]].compactMap { $0 }
@@ -482,6 +487,20 @@ struct BumpView: View {
 
     /// Bubble text grown out of the strip like a drawer (soft fillets where it meets the strip).
     /// Agents get their limits as large figures; everything else is plain text. `text` is the spoken / fallback form.
+    /// The limit that fills up first at the recent pace, e.g. "At this pace 5h is full 15:40"; nil when all are on track.
+    private func paceLine(_ agent: String, _ windows: [UsageWindow]) -> String? {
+        let first = windows.compactMap { w in AppModel.shared.eta(agent: agent, window: w).map { (window: w, at: $0) } }.min { $0.at < $1.at }
+        return first.map { "At this pace \($0.window.label == "Week" ? "the week" : $0.window.label) is full \(resetText($0.at))" }
+    }
+
+    /// Today's value and working time of one agent from its logs; nil before the first scan or on a day without activity.
+    private func todayLine(_ agent: String) -> String? {
+        let day = dayKey(Date())
+        guard let entries = AppModel.shared.tokens?.filter({ $0.day == day && $0.agent == agent }), !entries.isEmpty else { return nil }
+        let sum = entries.reduce(into: TokenCount()) { $0.add($1.count) }
+        return "Today \(money(sum.cost)) · \(workTime(sum.seconds))"
+    }
+
     private func bubbleBody(_ text: String) -> some View {
         let id = (state.drawerOwner == nil ? state.hovered : nil) ?? lastHovered
         let item = state.items.first { $0.id == id && $0.ring }
@@ -516,6 +535,14 @@ struct BumpView: View {
                         let near = nearLimit([window], limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek))
                         Text("\(Text("\(window.label) \(Int(window.percent.rounded()))%").foregroundStyle(near ? Color.red : .white))\(Text(window.resetsAt.map { " · ↻ \(resetText($0))" } ?? "").foregroundStyle(.white.opacity(0.55)))")
                             .font(.caption.monospacedDigit())
+                            .lineLimit(1).frame(maxWidth: room, alignment: .leading)
+                    }
+                    if let pace = paceLine(item.id, windows) {
+                        Text(pace).font(.caption.monospacedDigit()).foregroundStyle(.orange)
+                            .lineLimit(1).frame(maxWidth: room, alignment: .leading)
+                    }
+                    if let today = todayLine(item.id) {
+                        Text(today).font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.55))
                             .lineLimit(1).frame(maxWidth: room, alignment: .leading)
                     }
                 }
@@ -845,5 +872,17 @@ private struct FileDrag: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// Slow pulse of an agent's ring while the agent is in the middle of a turn.
+private struct Breathing: ViewModifier {
+    let on: Bool
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    func body(content: Content) -> some View {
+        content.phaseAnimator(on && !still ? [1.0, 1.14] : [1.0]) { view, scale in
+            view.scaleEffect(scale)
+        } animation: { _ in .easeInOut(duration: 0.9) }
     }
 }

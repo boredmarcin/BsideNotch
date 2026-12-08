@@ -39,6 +39,32 @@ enum Volume {
     static func setMuted(_ m: Bool) { write(kAudioDevicePropertyMute, UInt32(m ? 1 : 0)) }
 }
 
+/// Mute of the default input device via CoreAudio; inputs without a mute switch stay as they are.
+enum Microphone {
+    private static func device() -> AudioObjectID? {
+        var id = AudioObjectID(), size = UInt32(MemoryLayout<AudioObjectID>.size)
+        var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultInputDevice,
+                                              mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        return AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &id) == noErr ? id : nil
+    }
+
+    private static var mute: AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyMute, mScope: kAudioDevicePropertyScopeInput, mElement: kAudioObjectPropertyElementMain)
+    }
+
+    static var muted: Bool {
+        guard let dev = device() else { return false }
+        var addr = mute, value: UInt32 = 0, size = UInt32(MemoryLayout<UInt32>.size)
+        return AudioObjectGetPropertyData(dev, &addr, 0, nil, &size, &value) == noErr && value != 0
+    }
+
+    static func setMuted(_ muted: Bool) {
+        guard let dev = device() else { return }
+        var addr = mute, value: UInt32 = muted ? 1 : 0
+        AudioObjectSetPropertyData(dev, &addr, 0, nil, UInt32(MemoryLayout<UInt32>.size), &value)
+    }
+}
+
 /// Built-in display brightness through the private DisplayServices framework. nil = no built-in display or API missing.
 enum Brightness {
     private typealias GetFn = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32

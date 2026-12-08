@@ -97,8 +97,8 @@ struct BsideNotchApp: App {
             agents?.setUsage(agent, windows)
         }
         usage?.start()
-        activity = AgentActivityMonitor { waiting, signal, sessions in
-            agents?.setActivity(waiting: waiting, signal: signal, sessions: sessions)
+        activity = AgentActivityMonitor { waiting, signal, sessions, working in
+            agents?.setActivity(waiting: waiting, signal: signal, sessions: sessions, working: working)
         }
         activity?.start()
         agents?.onAgentTap = { [weak self] agent in

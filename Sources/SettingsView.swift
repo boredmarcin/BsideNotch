@@ -329,7 +329,7 @@ private struct StatisticsPane: View {
     }
 }
 
-private func money(_ value: Double) -> String {
+func money(_ value: Double) -> String {
     value.formatted(.currency(code: "USD").precision(.fractionLength(value < 10 ? 2 : 0)))
 }
 
@@ -644,9 +644,7 @@ private struct ForecastLine: View {
     private var model: AppModel { .shared }
 
     var body: some View {
-        let samples = model.history.filter { $0.agent == agent && $0.window == window.label }.map { (at: $0.at, percent: $0.percent) }
-        let lookback: TimeInterval = window.label == "Week" || window.model ? 86400 : 3600
-        let eta = limitForecast(samples, resetsAt: window.resetsAt, lookback: lookback, now: Date())
+        let eta = model.eta(agent: agent, window: window)
         HStack(spacing: 8) {
             Image(systemName: eta == nil ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                 .foregroundStyle(eta == nil ? Color.green : Color.orange)
@@ -1160,7 +1158,7 @@ private struct LayoutEditor: View {
     private static let info: [String: (String, String)] = [
         "privacy": ("Camera & mic", "video.fill"), "mirror": ("Mirror", "person.crop.circle"), "awake": ("Keep awake", "cup.and.heat.waves.fill"),
         "output": ("Audio output", "hifispeaker.2.fill"), "silent": ("Silent", "speaker.slash.fill"),
-        "pomodoro": ("Pomodoro", "timer"), "music": ("Music", "playpause.fill"), "batteries": ("Batteries", "battery.75percent"),
+        "mic": ("Mic mute", "mic.slash.fill"), "pomodoro": ("Pomodoro", "timer"), "music": ("Music", "playpause.fill"), "batteries": ("Batteries", "battery.75percent"),
         "agents": ("AI agents", "sparkles"), "tray": ("File tray", "tray.full.fill"), "calendar": ("Calendar", "calendar"),
     ]
 }

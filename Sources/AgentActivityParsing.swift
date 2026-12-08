@@ -5,6 +5,7 @@ enum AgentSignal: Equatable { case done, failed }
 /// Which agent sessions wait for a decision; events come from Claude Code hooks and Codex session logs.
 struct ActivityTracker {
     private(set) var waiting: Set<String> = []   // "agent#session"
+    private(set) var working: Set<String> = []   // sessions in the middle of a turn
     private(set) var sessions: [String: (project: String, seen: Date, cwd: String?)] = [:]   // "agent#session"
     static let idle: TimeInterval = 30 * 60   // a session with no events for this long no longer counts
 
@@ -23,15 +24,23 @@ struct ActivityTracker {
         switch event {
         case "PermissionRequest":
             waiting.insert(key)
+            working.remove(key)
         case "Notification" where detail == "permission_prompt" || detail == "elicitation_dialog":
             waiting.insert(key)
-        case "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionDenied", "SessionEnd", "task_started":
+            working.remove(key)
+        case "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionDenied", "task_started":
             waiting.remove(key)
+            working.insert(key)
+        case "SessionEnd":
+            waiting.remove(key)
+            working.remove(key)
         case "Stop", "task_complete":
             waiting.remove(key)
+            working.remove(key)
             return .done
         case "StopFailure", "turn_aborted":
             waiting.remove(key)
+            working.remove(key)
             return .failed
         default:
             break
@@ -41,6 +50,12 @@ struct ActivityTracker {
 }
 
 extension ActivityTracker {
+    /// Agents with a turn under way; a session silent for 10 minutes no longer counts (it was closed without an end event).
+    func workingAgents(now: Date = Date()) -> Set<String> {
+        Set(working.filter { key in sessions[key].map { now.timeIntervalSince($0.seen) < 600 } ?? false }
+            .compactMap { $0.split(separator: "#").first.map(String.init) })
+    }
+
     /// Folder of the session to bring to the front: one that waits for a decision first, else the most recent live one.
     func jumpTarget(agent: String, now: Date = Date()) -> String? {
         let live = sessions.filter { $0.key.hasPrefix("\(agent)#") && $0.value.cwd != nil && now.timeIntervalSince($0.value.seen) < Self.idle }

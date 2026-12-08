@@ -46,6 +46,13 @@ struct UsageSample: Codable, Equatable {
         try? JSONEncoder().encode(history).write(to: historyURL, options: .atomic)
     }
 
+    /// When `window` of `agent` fills up at its recent pace; nil when it is on track.
+    func eta(agent: String, window: UsageWindow, now: Date = Date()) -> Date? {
+        let samples = history.filter { $0.agent == agent && $0.window == window.label }.map { (at: $0.at, percent: $0.percent) }
+        let lookback: TimeInterval = window.label == "Week" || window.model ? 86400 : 3600
+        return limitForecast(samples, resetsAt: window.resetsAt, lookback: lookback, now: now)
+    }
+
     func refreshTokens() async {
         guard !scanningTokens else { return }
         scanningTokens = true

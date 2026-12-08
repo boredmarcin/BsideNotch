@@ -9,8 +9,9 @@ import Foundation
 
     typealias Signal = (agent: String, signal: AgentSignal)
     static let agents = ["Claude Code", "Codex"]
-    private let onChange: (_ waitingAgents: Set<String>, _ signal: Signal?, _ sessions: [String: String]) -> Void
+    private let onChange: (_ waitingAgents: Set<String>, _ signal: Signal?, _ sessions: [String: String], _ working: Set<String>) -> Void
     private var lastSessions: [String: String] = [:]
+    private var lastWorking: Set<String> = []
     private var tracker = ActivityTracker()
     private var timer: Timer?
     private var tick = 0
@@ -18,7 +19,7 @@ import Foundation
     private var codexOffsets: [String: UInt64] = [:]
     private let started = Date()
 
-    init(onChange: @escaping (Set<String>, Signal?, [String: String]) -> Void) { self.onChange = onChange }
+    init(onChange: @escaping (Set<String>, Signal?, [String: String], Set<String>) -> Void) { self.onChange = onChange }
 
     func jumpTarget(agent: String) -> String? { tracker.jumpTarget(agent: agent) }
 
@@ -58,9 +59,11 @@ import Foundation
         }
         var sessions: [String: String] = [:]
         for agent in Self.agents { sessions[agent] = tracker.sessionText(agent: agent) }
-        if signal != nil || tracker.waitingAgents != wasWaiting || sessions != lastSessions {
+        let working = tracker.workingAgents()
+        if signal != nil || tracker.waitingAgents != wasWaiting || sessions != lastSessions || working != lastWorking {
             lastSessions = sessions
-            onChange(tracker.waitingAgents, signal, sessions)
+            lastWorking = working
+            onChange(tracker.waitingAgents, signal, sessions, working)
         }
     }
 

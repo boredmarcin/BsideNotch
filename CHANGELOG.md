@@ -6,6 +6,10 @@
 - Screenshots on the frozen screen can be marked up before they are taken: arrows, boxes and blurred areas in a small toolbar under the selection, with undo; Return or the tick takes the shot.
 - Statistics: time the agents worked - total, per active day, longest and average session, and per day on hover.
 - Settings > Screenshots: mark-up can be turned off, so a frozen shot is taken as soon as the area is picked.
+- Agent label: when a limit would fill up at the current pace, and today's value and working time.
+- An agent's ring breathes while the agent is in the middle of a turn.
+- Mic mute on the left strip.
+- Clicking a Bluetooth device's battery ring disconnects it; it stays as a dimmed ring and a second click connects it again.
 - Clicking an agent's icon brings the app its session runs in (terminal, editor) to the front - the session that waits for an answer first.
 
 ### Changed
