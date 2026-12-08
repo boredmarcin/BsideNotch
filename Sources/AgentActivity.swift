@@ -20,6 +20,8 @@ import Foundation
 
     init(onChange: @escaping (Set<String>, Signal?, [String: String]) -> Void) { self.onChange = onChange }
 
+    func jumpTarget(agent: String) -> String? { tracker.jumpTarget(agent: agent) }
+
     func start() {
         // Events from before this launch say nothing about now.
         FileManager.default.createFile(atPath: Self.eventsURL.path, contents: nil)

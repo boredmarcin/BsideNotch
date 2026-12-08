@@ -107,6 +107,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     var onCalendarTap: () -> Void = {}
+    var onAgentTap: (String) -> Void = { _ in }
     var onPomodoroTap: () -> Void = {}
 
     /// Pomodoro ring: elapsed share of the session; nil = not running.
@@ -332,6 +333,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             KeepAwake.set(!KeepAwake.on)
             refreshToggles()
         case BumpItem.pomodoro: onPomodoroTap()
+        case let id where AgentActivityMonitor.agents.contains(id): onAgentTap(id)
         case let id where id.hasPrefix("file-"):
             if let file = trayFiles.first(where: { "file-\($0.path)" == id }) { NSWorkspace.shared.open(file) }
         case let id where id.hasPrefix("output-"):

@@ -101,6 +101,11 @@ struct BsideNotchApp: App {
             agents?.setActivity(waiting: waiting, signal: signal, sessions: sessions)
         }
         activity?.start()
+        agents?.onAgentTap = { [weak self] agent in
+            guard let cwd = self?.activity?.jumpTarget(agent: agent) else { return }
+            let found = AgentJump.focus(agent: agent, cwd: cwd)
+            log.info("agent jump: \(agent, privacy: .public) \(found ? "host app brought forward" : "no host app found", privacy: .public)")
+        }
         calendar = CalendarMonitor { summary in agents?.setCalendar(summary) }
         calendar?.start()
         edges.forEach { $0.onPomodoroTap = { [weak self] in self?.togglePomodoro() } }

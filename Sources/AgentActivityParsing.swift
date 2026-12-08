@@ -5,7 +5,7 @@ enum AgentSignal: Equatable { case done, failed }
 /// Which agent sessions wait for a decision; events come from Claude Code hooks and Codex session logs.
 struct ActivityTracker {
     private(set) var waiting: Set<String> = []   // "agent#session"
-    private(set) var sessions: [String: (project: String, seen: Date)] = [:]   // "agent#session"
+    private(set) var sessions: [String: (project: String, seen: Date, cwd: String?)] = [:]   // "agent#session"
     static let idle: TimeInterval = 30 * 60   // a session with no events for this long no longer counts
 
     var isWaiting: Bool { !waiting.isEmpty }
@@ -18,7 +18,7 @@ struct ActivityTracker {
             sessions[key] = nil
         } else {
             let project = cwd.map { URL(fileURLWithPath: $0).lastPathComponent } ?? sessions[key]?.project ?? "?"
-            sessions[key] = (project, now)
+            sessions[key] = (project, now, cwd ?? sessions[key]?.cwd)
         }
         switch event {
         case "PermissionRequest":
@@ -41,6 +41,13 @@ struct ActivityTracker {
 }
 
 extension ActivityTracker {
+    /// Folder of the session to bring to the front: one that waits for a decision first, else the most recent live one.
+    func jumpTarget(agent: String, now: Date = Date()) -> String? {
+        let live = sessions.filter { $0.key.hasPrefix("\(agent)#") && $0.value.cwd != nil && now.timeIntervalSince($0.value.seen) < Self.idle }
+        let asking = live.filter { waiting.contains($0.key) }
+        return (asking.isEmpty ? live : asking).max { $0.value.seen < $1.value.seen }?.value.cwd
+    }
+
     /// Live sessions of one agent as bubble text, e.g. "2 sessions: bsidenotch, vault (asks)"; nil when there are none.
     func sessionText(agent: String, now: Date = Date()) -> String? {
         let live = sessions.filter { $0.key.hasPrefix("\(agent)#") && now.timeIntervalSince($0.value.seen) < Self.idle }

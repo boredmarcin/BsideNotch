@@ -334,6 +334,15 @@ assert(st.sessionText(agent: "Claude Code", now: s0) == "Session: vault")
 assert(st.sessionText(agent: "Claude Code", now: s0.addingTimeInterval(ActivityTracker.idle + 1)) == nil)
 assert(codexCwd(line: Data(#"{"type":"turn_context","payload":{"cwd":"/a/b"}}"#.utf8)) == "/a/b")
 assert(claudeHookEvent(line: Data(#"{"hook_event_name":"Stop","session_id":"s","cwd":"/a/c"}"#.utf8))?.cwd == "/a/c")
+var jump = ActivityTracker()
+_ = jump.apply(agent: "Claude Code", session: "a", event: "UserPromptSubmit", cwd: "/Users/x/vault", now: s0)
+_ = jump.apply(agent: "Claude Code", session: "b", event: "PermissionRequest", cwd: "/Users/x/app", now: s0)
+_ = jump.apply(agent: "Codex", session: "c", event: "context", cwd: "/tmp/proj", now: s0)
+assert(jump.jumpTarget(agent: "Claude Code", now: s0) == "/Users/x/app")   // the one that asks
+_ = jump.apply(agent: "Claude Code", session: "b", event: "PostToolUse", now: s0)
+_ = jump.apply(agent: "Claude Code", session: "a", event: "PreToolUse", now: s0.addingTimeInterval(5))
+assert(jump.jumpTarget(agent: "Claude Code", now: s0.addingTimeInterval(6)) == "/Users/x/vault")   // else the latest
+assert(jump.jumpTarget(agent: "Codex", now: s0) == "/tmp/proj" && jump.jumpTarget(agent: "Codex", now: s0.addingTimeInterval(3 * 3600)) == nil)
 print("Agent sessions OK")
 
 // Cost at API list prices
