@@ -25,7 +25,13 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
                                                     onDrop: { [weak self] urls in self?.drop(urls) },
                                                     onRemove: { [weak self] id in self?.removeFile(id) }))
         host.sizingOptions = []
-        panel.contentView = host
+        // The SwiftUI view sits in a plain container, so its size never drives the panel's:
+        // as the content view, a wide label could send the window into an endless constraint pass (a crash).
+        let container = NSView()
+        host.frame = container.bounds
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
+        panel.contentView = container
         state.cards = edge == .left ? leftCards() : rightCards()
         reposition()
         if enabled {

@@ -473,7 +473,8 @@ struct BumpView: View {
         let text = hoveredLabel ?? lastLabel
         if !text.isEmpty {
             bubbleBody(text)
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { bubbleSize = $0 }
+                // Applied on the next turn of the run loop: set during layout, it would chain several layout passes into one.
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { size in DispatchQueue.main.async { bubbleSize = size } }
                 .onChange(of: hoveredLabel, initial: true) { _, new in if let new { lastLabel = new } }
                 .accessibilityHidden(hoveredLabel == nil)
         }
@@ -485,6 +486,8 @@ struct BumpView: View {
         let id = (state.drawerOwner == nil ? state.hovered : nil) ?? lastHovered
         let item = state.items.first { $0.id == id && $0.ring }
         let windows = item.flatMap { state.usage[$0.id] }?.filter { !$0.label.isEmpty } ?? []
+        // Nothing in the bubble may be wider than the room the panel has for it.
+        let room = Self.bubbleRoom - 40
         return Group {
             if let item, !windows.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
@@ -493,25 +496,33 @@ struct BumpView: View {
                             .font(.callout.weight(.semibold))
                         if let sessions = state.agentSessions[item.id] {
                             Text(sessions).font(.caption).foregroundStyle(.white.opacity(0.55))
+                                .lineLimit(1).truncationMode(.tail).frame(maxWidth: room, alignment: .leading)
                         }
                     }
                     HStack(alignment: .top, spacing: 22) {
-                        ForEach(windows, id: \.label) { window in
+                        ForEach(windows.filter { !$0.model }.prefix(2), id: \.label) { window in
                             VStack(alignment: .leading, spacing: 0) {
                                 Text("\(Int(window.percent.rounded()))%")
                                     .font(.system(size: 26, weight: .semibold).monospacedDigit())
                                     .foregroundStyle(nearLimit([window], limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek)) ? Color.red : .white)
-                                Text((window.model ? window.label : window.label.lowercased()) + (window.resetsAt.map { " · ↻ \(resetText($0))" } ?? ""))
+                                Text(window.label.lowercased() + (window.resetsAt.map { " · ↻ \(resetText($0))" } ?? ""))
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(.white.opacity(0.55))
                             }
                         }
                     }
+                    // Limits of single models: one compact line each under the two main figures.
+                    ForEach(windows.filter(\.model), id: \.label) { window in
+                        let near = nearLimit([window], limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek))
+                        Text("\(Text("\(window.label) \(Int(window.percent.rounded()))%").foregroundStyle(near ? Color.red : .white))\(Text(window.resetsAt.map { " · ↻ \(resetText($0))" } ?? "").foregroundStyle(.white.opacity(0.55)))")
+                            .font(.caption.monospacedDigit())
+                            .lineLimit(1).frame(maxWidth: room, alignment: .leading)
+                    }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(text)
             } else {
-                Text(text).font(.callout.monospacedDigit())
+                Text(text).font(.callout.monospacedDigit()).frame(maxWidth: room, alignment: .leading)
             }
         }
         .fixedSize()

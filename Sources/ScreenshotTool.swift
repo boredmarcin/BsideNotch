@@ -135,10 +135,12 @@ import SwiftUI
         panel.hasShadow = false
         panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.contentView = NSHostingView(rootView: ShotCard(model: model, onCopy: { [weak self] in self?.done(copy: true) },
+        let host = NSHostingView(rootView: ShotCard(model: model, onCopy: { [weak self] in self?.done(copy: true) },
                                                              onSave: { [weak self] in self?.save() },
                                                              onDiscard: { [weak self] in self?.close(keep: false) },
                                                              onHover: { [weak self] in self?.hovering($0) }))
+        host.sizingOptions = []
+        panel.contentView = host
         return panel
     }
 
