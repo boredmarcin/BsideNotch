@@ -3,6 +3,11 @@ import Foundation
 /// Warning level for devices that do not report their own (`Low Warn Level`).
 let defaultLowBattery: Double = 10
 
+/// Two names of one device: equal, or one is the other plus an owner suffix ("AirPods Max" / "AirPods Max (Marcin)").
+func sameDevice(_ a: String, _ b: String) -> Bool {
+    a == b || a.hasPrefix(b + " (") || b.hasPrefix(a + " (")
+}
+
 struct DeviceBattery: Equatable {
     var name: String
     var percent: Double

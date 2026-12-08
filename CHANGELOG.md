@@ -12,6 +12,7 @@
 - Statistics read the newest logs first: today's figures appear within seconds and a progress bar shows the rest of the 30 days being counted.
 
 ### Fixed
+- Headphones that are already linked to the Mac are announced when you put them on (when they take over the sound), not only on a new Bluetooth connection; one connection is no longer announced twice.
 - A retracting label no longer leaves a small piece hanging next to a strip that has already collapsed.
 
 ## 0.1.3 - 2026-12-08

@@ -470,6 +470,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private var announcedAt: [String: Date] = [:]   // device name -> last notice, so the battery diff does not repeat it
+    private var lastNotice: (name: String, connected: Bool, at: Date)?
 
     /// Connect/disconnect notice; the ring shows only once a battery level for the device is known.
     func announceDevice(name: String, symbol: String, connected: Bool) {
@@ -477,6 +478,11 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
               !Prefs.list(Prefs.hiddenDevices).contains(name) else { return }
         if let last = announcedAt[name], Date().timeIntervalSince(last) < 15, state.event?.item.id == name,
            state.event?.leaving == !connected { return }
+        // The same event comes from several sources (Bluetooth link, battery list, audio output), and they name
+        // the device a little differently ("AirPods Max" / "AirPods Max (Marcin)").
+        if let last = lastNotice, last.connected == connected, Date().timeIntervalSince(last.at) < 8,
+           sameDevice(last.name, name) { return }
+        lastNotice = (name, connected, Date())
         announcedAt[name] = Date()
         log.notice("announce \(connected ? "connected" : "disconnected", privacy: .public) \(name, privacy: .public)")
         let item = BumpItem(id: name, symbol: symbol, ring: state.usage[name] != nil)

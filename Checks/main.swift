@@ -401,6 +401,7 @@ assert(toolbarOrigin(selection: CGRect(x: 400, y: 10, width: 300, height: 200), 
 assert(toolbarOrigin(selection: desk, bounds: desk, size: bar).y == 8)   // whole screen: inside the bottom edge
 assert(toolbarOrigin(selection: CGRect(x: 1750, y: 400, width: 40, height: 200), bounds: desk, size: bar).x == 1612)   // kept on screen
 print("Screenshot marks OK")
+assert(sameDevice("AirPods Max", "AirPods Max (Marcin)") && sameDevice("Magic Trackpad", "Magic Trackpad") && !sameDevice("AirPods Max", "AirPods Pro"))
 assert(pixelCrop(CGRect(x: 10, y: 20, width: 100, height: 50), view: CGSize(width: 1800, height: 1169), image: CGSize(width: 3600, height: 2338))
        == CGRect(x: 20, y: 2198, width: 200, height: 100))
 assert(pixelCrop(CGRect(x: 1750, y: 1100, width: 100, height: 100), view: CGSize(width: 1800, height: 1169), image: CGSize(width: 3600, height: 2338))

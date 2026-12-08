@@ -121,6 +121,9 @@ struct BsideNotchApp: App {
             self?.edges.first { $0.edge == .left }?.announceDevice(name: name, symbol: symbol, connected: connected)
             self?.readBatteries() // pick up the battery level as soon as macOS has it
         }
+        AudioOutputs.watchBluetooth { [weak self] name in
+            self?.edges.first { $0.edge == .left }?.announceDevice(name: name, symbol: batterySymbol(name: name, kind: "headphones"), connected: true)
+        }
         // Bluetooth access is asked for in the welcome guide, not on launch.
         if CBManager.authorization == .allowedAlways { bluetooth?.start() }
         NotificationCenter.default.addObserver(forName: .requestBluetooth, object: nil, queue: .main) { [weak self] _ in

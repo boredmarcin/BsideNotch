@@ -95,6 +95,22 @@ enum AudioOutputs {
         AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, UInt32(MemoryLayout<AudioObjectID>.size), &id)
     }
 
+    /// Calls `handler` on the main queue with the name of the Bluetooth device that just became the default output:
+    /// headphones put on while already linked to the Mac (macOS shows its "Connected" banner then, with no new Bluetooth link).
+    static func watchBluetooth(_ handler: @escaping @MainActor (String) -> Void) {
+        var addr = address(kAudioHardwarePropertyDefaultOutputDevice)
+        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &addr, .main) { _, _ in
+            MainActor.assumeIsolated {
+                guard let id = current else { return }
+                var transport = address(kAudioDevicePropertyTransportType), kind: UInt32 = 0, size = UInt32(MemoryLayout<UInt32>.size)
+                AudioObjectGetPropertyData(id, &transport, 0, nil, &size, &kind)
+                guard kind == kAudioDeviceTransportTypeBluetooth || kind == kAudioDeviceTransportTypeBluetoothLE,
+                      let name = list().first(where: { $0.id == id })?.name else { return }
+                handler(name)
+            }
+        }
+    }
+
     static func list() -> [Device] {
         var addr = address(kAudioHardwarePropertyDevices), size: UInt32 = 0
         let system = AudioObjectID(kAudioObjectSystemObject)
