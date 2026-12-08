@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 - 2026-12-08
 
 ### Added
 - Screenshots with ⌘⇧2 (off by default, Settings > Right Edge): the system area picker, then a drawer at the right edge with Copy, Save and a close button. Left alone, the shot is copied after 8 seconds. Every shot lands in the tray, and the save folder can be chosen.
