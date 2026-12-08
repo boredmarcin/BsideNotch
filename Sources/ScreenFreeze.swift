@@ -23,7 +23,9 @@ struct FrozenDisplay: @unchecked Sendable {
     /// Returns false when the screen could not be captured (no permission), so the caller can fall back.
     func start(done: @escaping ((NSImage, URL)?) -> Void) async -> Bool {
         guard Self.allowed, !active else { return false }
+        let began = Date()
         let stills = await Self.captureDisplays()
+        log.info("freeze: \(stills.count) displays captured in \(Int(Date().timeIntervalSince(began) * 1000)) ms")
         guard !stills.isEmpty else { return false }
         finish = done
         for screen in NSScreen.screens {
@@ -108,14 +110,35 @@ struct FrozenDisplay: @unchecked Sendable {
 }
 
 /// Overlay above the still image with a draggable selection: dimmed outside, guides under the pointer, size next to the corner.
+/// Everything is a layer moved without animation, so following the pointer costs no redraw.
 final class FreezeView: NSView {
     private let done: (CGRect?) -> Void
     private var start: CGPoint?
     private var pointer: CGPoint?
+    private let dim = CAShapeLayer()
+    private let border = CAShapeLayer()
+    private let across = CALayer()
+    private let down = CALayer()
+    private let sizeTag = CATextLayer()
+    private let tagFont = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
 
     init(done: @escaping (CGRect?) -> Void) {
         self.done = done
         super.init(frame: .zero)
+        wantsLayer = true
+        dim.fillColor = NSColor.black.withAlphaComponent(0.35).cgColor
+        dim.fillRule = .evenOdd
+        border.fillColor = nil
+        border.strokeColor = NSColor.white.cgColor
+        border.lineWidth = 1
+        for line in [across, down] { line.backgroundColor = NSColor.white.withAlphaComponent(0.6).cgColor }
+        sizeTag.font = tagFont
+        sizeTag.fontSize = tagFont.pointSize
+        sizeTag.alignmentMode = .center
+        sizeTag.foregroundColor = NSColor.white.cgColor
+        sizeTag.backgroundColor = NSColor.black.withAlphaComponent(0.75).cgColor
+        sizeTag.cornerRadius = 5
+        for part in [dim, across, down, border, sizeTag] { layer?.addSublayer(part) }
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeAlways, .inVisibleRect], owner: self))
         setAccessibilityLabel("Screenshot area selection")
     }
@@ -125,6 +148,16 @@ final class FreezeView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func resetCursorRects() { addCursorRect(bounds, cursor: .crosshair) }
 
+    override func viewDidMoveToWindow() {
+        sizeTag.contentsScale = window?.backingScaleFactor ?? 2
+        refresh()
+    }
+
+    override func layout() {
+        super.layout()
+        refresh()
+    }
+
     private var selection: CGRect? {
         guard let start, let pointer else { return nil }
         return CGRect(x: min(start.x, pointer.x), y: min(start.y, pointer.y),
@@ -133,62 +166,59 @@ final class FreezeView: NSView {
 
     override func mouseMoved(with event: NSEvent) {
         pointer = convert(event.locationInWindow, from: nil)
-        needsDisplay = true
+        refresh()
     }
 
     override func mouseDown(with event: NSEvent) {
         start = convert(event.locationInWindow, from: nil)
         pointer = start
-        needsDisplay = true
+        refresh()
     }
 
     override func mouseDragged(with event: NSEvent) {
         pointer = convert(event.locationInWindow, from: nil)
-        needsDisplay = true
+        refresh()
     }
 
     /// A click without a drag keeps selecting; Esc or a right click cancels.
     override func mouseUp(with event: NSEvent) {
         let picked = selection
         start = nil
-        needsDisplay = true
+        refresh()
         if let picked, picked.width >= 4, picked.height >= 4 { done(picked) }
     }
 
     override func rightMouseDown(with event: NSEvent) { done(nil) }
 
-    override func draw(_ dirtyRect: NSRect) {
-        let dim = NSBezierPath(rect: bounds)
-        if let selection {
-            dim.append(NSBezierPath(rect: selection))
-            dim.windingRule = .evenOdd
+    private func refresh() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        dim.frame = bounds
+        border.frame = bounds
+        let hole = CGMutablePath()
+        hole.addRect(bounds)
+        let selection = self.selection
+        if let selection { hole.addRect(selection) }
+        dim.path = hole
+        border.path = selection.map { CGPath(rect: $0.insetBy(dx: -0.5, dy: -0.5), transform: nil) }
+        let guides = selection == nil ? pointer : nil
+        across.isHidden = guides == nil
+        down.isHidden = guides == nil
+        if let guides {
+            across.frame = CGRect(x: bounds.minX, y: guides.y - 0.5, width: bounds.width, height: 1)
+            down.frame = CGRect(x: guides.x - 0.5, y: bounds.minY, width: 1, height: bounds.height)
         }
-        NSColor.black.withAlphaComponent(0.35).setFill()
-        dim.fill()
+        sizeTag.isHidden = selection == nil
         if let selection {
-            NSColor.white.setStroke()
-            let border = NSBezierPath(rect: selection.insetBy(dx: -0.5, dy: -0.5))
-            border.lineWidth = 1
-            border.stroke()
-            label("\(Int(selection.width)) × \(Int(selection.height))", at: CGPoint(x: selection.maxX, y: selection.minY))
-        } else if let pointer {
-            NSColor.white.withAlphaComponent(0.6).setFill()
-            NSRect(x: pointer.x - 0.5, y: bounds.minY, width: 1, height: bounds.height).fill()
-            NSRect(x: bounds.minX, y: pointer.y - 0.5, width: bounds.width, height: 1).fill()
+            // Size sizeTag below the selection's corner, kept on screen.
+            let text = "\(Int(selection.width)) × \(Int(selection.height))"
+            let size = (text as NSString).size(withAttributes: [.font: tagFont])
+            var box = CGRect(x: selection.maxX - size.width - 10, y: selection.minY - size.height - 10, width: size.width + 10, height: size.height + 4)
+            if box.minY < bounds.minY + 4 { box.origin.y = selection.minY + 6 }
+            box.origin.x = max(bounds.minX + 4, box.origin.x)
+            sizeTag.string = text
+            sizeTag.frame = box
         }
-    }
-
-    /// Size tag below the selection's corner, kept on screen.
-    private func label(_ text: String, at corner: CGPoint) {
-        let string = NSAttributedString(string: text, attributes: [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium), .foregroundColor: NSColor.white,
-        ])
-        let size = string.size()
-        var box = CGRect(x: corner.x - size.width - 10, y: corner.y - size.height - 10, width: size.width + 10, height: size.height + 4)
-        if box.minY < bounds.minY + 4 { box.origin.y = corner.y + 6 }
-        box.origin.x = max(bounds.minX + 4, box.origin.x)
-        NSColor.black.withAlphaComponent(0.75).setFill()
-        NSBezierPath(roundedRect: box, xRadius: 5, yRadius: 5).fill()
-        string.draw(at: CGPoint(x: box.minX + 5, y: box.minY + 2))
     }
 }
