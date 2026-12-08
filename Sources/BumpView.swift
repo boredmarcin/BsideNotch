@@ -490,20 +490,6 @@ struct BumpView: View {
 
     /// Bubble text grown out of the strip like a drawer (soft fillets where it meets the strip).
     /// Agents get their limits as large figures; everything else is plain text. `text` is the spoken / fallback form.
-    /// The limit that fills up first at the recent pace, e.g. "At this pace 5h is full 15:40"; nil when all are on track.
-    private func paceLine(_ agent: String, _ windows: [UsageWindow]) -> String? {
-        let first = windows.compactMap { w in AppModel.shared.eta(agent: agent, window: w).map { (window: w, at: $0) } }.min { $0.at < $1.at }
-        return first.map { "At this pace \($0.window.label == "Week" ? "the week" : $0.window.label) is full \(resetText($0.at))" }
-    }
-
-    /// Today's value and working time of one agent from its logs; nil before the first scan or on a day without activity.
-    private func todayLine(_ agent: String) -> String? {
-        let day = dayKey(Date())
-        guard let entries = AppModel.shared.tokens?.filter({ $0.day == day && $0.agent == agent }), !entries.isEmpty else { return nil }
-        let sum = entries.reduce(into: TokenCount()) { $0.add($1.count) }
-        return "Today \(money(sum.cost)) · \(workTime(sum.seconds))"
-    }
-
     private func bubbleBody(_ text: String) -> some View {
         let id = (state.drawerOwner == nil ? state.hovered : nil) ?? lastHovered
         let item = state.items.first { $0.id == id && $0.ring }
@@ -538,14 +524,6 @@ struct BumpView: View {
                         let near = nearLimit([window], limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek))
                         Text("\(Text("\(window.label) \(Int(window.percent.rounded()))%").foregroundStyle(near ? Color.red : .white))\(Text(window.resetsAt.map { " · ↻ \(resetText($0))" } ?? "").foregroundStyle(.white.opacity(0.55)))")
                             .font(.caption.monospacedDigit())
-                            .lineLimit(1).frame(maxWidth: room, alignment: .leading)
-                    }
-                    if let pace = paceLine(item.id, windows) {
-                        Text(pace).font(.caption.monospacedDigit()).foregroundStyle(.orange)
-                            .lineLimit(1).frame(maxWidth: room, alignment: .leading)
-                    }
-                    if let today = todayLine(item.id) {
-                        Text(today).font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.55))
                             .lineLimit(1).frame(maxWidth: room, alignment: .leading)
                     }
                 }

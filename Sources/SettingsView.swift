@@ -329,7 +329,7 @@ private struct StatisticsPane: View {
     }
 }
 
-func money(_ value: Double) -> String {
+private func money(_ value: Double) -> String {
     value.formatted(.currency(code: "USD").precision(.fractionLength(value < 10 ? 2 : 0)))
 }
 

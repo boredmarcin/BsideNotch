@@ -296,8 +296,6 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             if expanded { state.hud = nil; state.event = nil } else { state.card = 0; state.hovered = nil; state.drawer = []; state.drawerHovered = nil; state.drawerOwner = nil }
         }
         if expanded { refreshToggles() }
-        // Today's figures in the agent labels; a scan of logs already counted takes well under a second.
-        if expanded, edge == .right { Task { await AppModel.shared.refreshTokens() } }
     }
 
     private func refreshToggles() {
