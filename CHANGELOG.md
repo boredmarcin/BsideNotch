@@ -5,7 +5,14 @@
 ### Added
 - Screenshots on the frozen screen can be marked up before they are taken: arrows, boxes and blurred areas in a small toolbar under the selection, with undo; Return or the tick takes the shot.
 - Statistics: time the agents worked - total, per active day, longest and average session, and per day on hover.
+- Settings > Screenshots: mark-up can be turned off, so a frozen shot is taken as soon as the area is picked.
 - Clicking an agent's icon brings the app its session runs in (terminal, editor) to the front - the session that waits for an answer first.
+
+### Changed
+- Statistics read the newest logs first: today's figures appear within seconds and a progress bar shows the rest of the 30 days being counted.
+
+### Fixed
+- A retracting label no longer leaves a small piece hanging next to a strip that has already collapsed.
 
 ## 0.1.3 - 2026-12-08
 

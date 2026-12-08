@@ -68,7 +68,7 @@ func logProject(line: Data) -> String? {
 }
 
 /// API list prices in US dollars per million tokens: input, 5-minute cache write, cache read, output.
-/// Claude: platform.claude.com pricing; GPT-6.x Sol: third-party price lists (OpenAI's own page not checked).
+/// Claude: platform.claude.com pricing; GPT-6.x Sol: OpenAI's rate card for Codex (input, cached input, output; no cache-write rate listed).
 func tokenPrice(model: String) -> (input: Double, write: Double, read: Double, output: Double)? {
     let id = model.replacingOccurrences(of: "[1m]", with: "")   // the 1M window is the default, same price
     switch id {

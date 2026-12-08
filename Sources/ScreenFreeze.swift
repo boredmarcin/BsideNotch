@@ -337,7 +337,7 @@ final class FreezeView: NSView {
         } else if let area = dragged, area.width >= 4, area.height >= 4 {
             picked = area
             cut = image.cropping(to: pixelCrop(area, view: bounds.size, image: CGSize(width: image.width, height: image.height)))
-            if cut == nil { done(nil) }
+            if cut == nil { done(nil) } else if !Prefs.bool(Prefs.screenshotMarks) { finish() }
         }
     }
 

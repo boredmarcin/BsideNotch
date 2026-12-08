@@ -214,7 +214,7 @@ struct BumpView: View {
         NotchOutline(edge: edge, taper: Self.taper, fillet: Self.fillet,
                      stripWidth: stripOpen ? Self.stripWidth : Self.collapsedWidth + 4 * state.approach,
                      stripHeight: Self.stripSize(count: state.items.count).height,
-                     ext: shown)
+                     ext: shown, openWidth: Self.stripWidth)
     }
 
     /// What grows out of the strip right now (bubble, drawer or mirror), sized like its content; nil = nothing.
@@ -696,6 +696,7 @@ struct NotchOutline: Shape {
     var stripWidth: CGFloat
     var stripHeight: CGFloat
     var ext: NotchExt
+    var openWidth: CGFloat = 0   // the strip stays this wide while something still reaches out of it
 
     var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>>> {
         get { .init(.init(stripWidth, stripHeight), .init(ext.mid, .init(ext.height, ext.length))) }
@@ -707,6 +708,9 @@ struct NotchOutline: Shape {
     }
 
     func path(in r: CGRect) -> Path {
+        // A retracting bubble takes the strip with it: the strip narrows only over the bubble's last points,
+        // so no piece is left hanging next to a strip that is already a line.
+        let stripWidth = max(stripWidth, min(openWidth, ext.length))
         let strip = CGRect(x: edge == .left ? r.minX : r.maxX - stripWidth, y: r.midY - stripHeight / 2, width: stripWidth, height: stripHeight)
         let path = SideNotchShape(edge: edge, taper: taper).path(in: strip)
         guard ext.length > fillet + 1, ext.height > 2 * fillet + 2 else { return path }

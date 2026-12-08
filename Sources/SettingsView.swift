@@ -278,6 +278,13 @@ private struct StatisticsPane: View {
             } footer: {
                 Text("History is kept on this Mac only, starting from when BsideNotch first ran.").foregroundStyle(.secondary)
             }
+            if let share = model.tokenProgress {
+                Section {
+                    ProgressView(value: share) {
+                        Text("Reading the last 30 days of agent logs, newest first - \(Int(share * 100))%").foregroundStyle(.secondary)
+                    }
+                }
+            }
             if model.tokens == nil {
                 Section {
                     HStack(spacing: 10) {
@@ -942,6 +949,7 @@ private struct RightEdgePane: View {
     @AppStorage(Prefs.screenshots) private var screenshots = false
     @AppStorage(Prefs.screenshotFolder) private var screenshotFolder = ""
     @AppStorage(Prefs.screenshotFreeze) private var screenshotFreeze = false
+    @AppStorage(Prefs.screenshotMarks) private var screenshotMarks = true
 
     var body: some View {
         Form {
@@ -982,9 +990,11 @@ private struct RightEdgePane: View {
             Section {
                 Toggle("Screenshot with ⌘⇧2", isOn: $screenshots)
                     .onChange(of: screenshots) { ScreenshotTool.shared.apply() }
-                Toggle("Freeze the screen while selecting, with arrows, boxes and blur", isOn: $screenshotFreeze)
+                Toggle("Freeze the screen while selecting", isOn: $screenshotFreeze)
                     .onChange(of: screenshotFreeze) { if screenshotFreeze, !ScreenFreeze.allowed { CGRequestScreenCaptureAccess() } }
                     .disabled(!screenshots)
+                Toggle("Mark up before taking the shot (arrows, boxes, blur)", isOn: $screenshotMarks)
+                    .disabled(!screenshots || !screenshotFreeze)
                 if screenshots, screenshotFreeze, !ScreenFreeze.allowed {
                     LabeledContent {
                         Button("Open System Settings") {

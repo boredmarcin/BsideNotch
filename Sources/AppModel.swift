@@ -18,6 +18,7 @@ struct UsageSample: Codable, Equatable {
     var history: [UsageSample] = []
     var tokens: [TokenEntry]?                // nil until the first scan finishes
     var scanningTokens = false
+    var tokenProgress: Double?               // share of the logs read while the first long scan runs
     var agentSessions: [String: String] = [:]      // agent -> "2 sessions: a, b"
     var agentStatus: [String: AgentStatus] = [:]
     var update: (version: String, page: URL)?   // newer release on GitHub, nil when up to date
@@ -48,7 +49,16 @@ struct UsageSample: Codable, Equatable {
     func refreshTokens() async {
         guard !scanningTokens else { return }
         scanningTokens = true
-        tokens = await TokenStats.scan()
+        // Partial results only on the first scan: a later one must not swap complete figures for half of them.
+        let first = tokens == nil
+        tokens = await TokenStats.scan { partial, share in
+            guard first else { return }
+            await MainActor.run {
+                AppModel.shared.tokens = partial
+                AppModel.shared.tokenProgress = share
+            }
+        }
+        tokenProgress = nil
         scanningTokens = false
     }
 }

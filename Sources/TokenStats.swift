@@ -16,7 +16,9 @@ enum TokenStats {
 
     private static let cacheURL = URL.applicationSupportDirectory.appending(path: "BsideNotch/token-cache-4.json")
 
-    @concurrent nonisolated static func scan() async -> [TokenEntry] {
+    /// Newest logs first. While there is a lot to read, `progress` gets what is counted so far and the share of bytes read,
+    /// about once a second, so the latest days show up long before the whole window is done.
+    @concurrent nonisolated static func scan(progress: @Sendable ([TokenEntry], Double) async -> Void = { _, _ in }) async -> [TokenEntry] {
         var cache = (try? JSONDecoder().decode([String: FileState].self, from: Data(contentsOf: cacheURL))) ?? [:]
         let home = FileManager.default.homeDirectoryForCurrentUser
         let codexHome = ProcessInfo.processInfo.environment["CODEX_HOME"].map { URL(fileURLWithPath: $0) } ?? home.appending(path: ".codex")
@@ -28,17 +30,29 @@ enum TokenStats {
         let window = Set((0..<days).map { dayKey(now.addingTimeInterval(-Double($0) * 86400)) })
         var result: [TokenEntry] = []
         var seen: [String: FileState] = [:]
-        for source in sources {
-            for file in recentLogs(in: source.root, since: now.addingTimeInterval(-Double(days) * 86400)) {
-                var state = cache[file.path] ?? FileState()
-                read(file, from: &state, needle: Data(source.needle.utf8), claude: source.agent == "Claude Code")
-                seen[file.path] = state
-                for (day, models) in state.days where window.contains(day) {
-                    for (model, count) in models {
-                        result.append(TokenEntry(day: day, agent: source.agent, model: model, project: state.project ?? "Unknown",
-                                                 session: file.path, count: count))
-                    }
+        let since = now.addingTimeInterval(-Double(days) * 86400)
+        let files = sources.flatMap { source in recentLogs(in: source.root, since: since).map { (source: source, log: $0) } }
+            .sorted { $0.log.modified > $1.log.modified }
+        let todo = files.reduce(UInt64(0)) { $0 + unread($1.log.size, cache[$1.log.url.path]) }
+        var read: UInt64 = 0
+        var reported = Date()
+        for file in files {
+            let path = file.log.url.path
+            var state = cache[path] ?? FileState()
+            read += unread(file.log.size, cache[path])
+            self.read(file.log.url, from: &state, needle: Data(file.source.needle.utf8), claude: file.source.agent == "Claude Code")
+            seen[path] = state
+            for (day, models) in state.days where window.contains(day) {
+                for (model, count) in models {
+                    result.append(TokenEntry(day: day, agent: file.source.agent, model: model, project: state.project ?? "Unknown",
+                                             session: path, count: count))
                 }
+            }
+            if Date().timeIntervalSince(reported) >= 1 {
+                reported = Date()
+                // Kept as it goes, so quitting in the middle of a long first scan loses nothing.
+                try? JSONEncoder().encode(cache.merging(seen) { $1 }).write(to: cacheURL, options: .atomic)
+                await progress(result, todo > 0 ? min(1, Double(read) / Double(todo)) : 1)
             }
         }
         cache = seen   // files that left the window are dropped
@@ -46,12 +60,19 @@ enum TokenStats {
         return result
     }
 
-    nonisolated private static func recentLogs(in root: URL, since: Date) -> [URL] {
-        let keys: [URLResourceKey] = [.contentModificationDateKey, .isRegularFileKey]
+    /// Bytes of a log not read yet.
+    nonisolated private static func unread(_ size: UInt64, _ state: FileState?) -> UInt64 {
+        let offset = state?.offset ?? 0
+        return size >= offset ? size - offset : size
+    }
+
+    nonisolated private static func recentLogs(in root: URL, since: Date) -> [(url: URL, modified: Date, size: UInt64)] {
+        let keys: [URLResourceKey] = [.contentModificationDateKey, .isRegularFileKey, .fileSizeKey]
         guard let walk = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys) else { return [] }
-        return walk.compactMap { $0 as? URL }.filter { url in
-            guard url.pathExtension == "jsonl", let v = try? url.resourceValues(forKeys: Set(keys)) else { return false }
-            return v.isRegularFile == true && (v.contentModificationDate ?? .distantPast) >= since
+        return walk.compactMap { $0 as? URL }.compactMap { url in
+            guard url.pathExtension == "jsonl", let v = try? url.resourceValues(forKeys: Set(keys)),
+                  v.isRegularFile == true, let modified = v.contentModificationDate, modified >= since else { return nil }
+            return (url, modified, UInt64(v.fileSize ?? 0))
         }
     }
 
