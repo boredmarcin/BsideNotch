@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3 - 2026-12-08
+
+### Fixed
+- A crash when the agent label was wider than the strip's window (several sessions or a per-model limit): the label is now capped to the room it has, and the window is no longer sized by its content.
+
+### Changed
+- Limits of single models sit on their own compact line under the 5-hour and weekly figures.
+
 ## 0.1.2 - 2026-12-08
 
 ### Added
