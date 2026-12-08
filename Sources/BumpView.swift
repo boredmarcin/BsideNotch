@@ -28,7 +28,6 @@ struct HUD: Equatable {
     var nowPlaying: String?   // "Artist - Title" under the music controls' labels
     var agentStatus: [String: AgentStatus] = [:]   // outline around an agent's logo on the open strip
     var working: Set<String> = []     // agents in the middle of a turn: their ring breathes
-    var parked: Set<String> = []      // devices disconnected from the strip, a click connects them again
     var drawer: [BumpItem] = []      // side drawer next to its owner icon (empty = closed)
     var drawerOwner: String?          // icon the drawer grows from (audio output, tray)
     var dropTargeted = false          // a file is dragged over the strip
@@ -450,7 +449,6 @@ struct BumpView: View {
             guard let end = state.usage[item.id]?.first?.resetsAt else { return "Pomodoro\nClick to start \(Int(Prefs.double(Prefs.pomodoroMinutes))) min" }
             return "Pomodoro\n\(max(1, Int((end.timeIntervalSinceNow / 60).rounded(.up)))) min left · click to stop"
         }
-        if state.parked.contains(item.id) { return "\(item.id)\nDisconnected · click to connect" }
         if item.ring {
             let title = state.agentStatus[item.id].map { "\(item.id) · \($0.text)" } ?? item.id
             let head = [title] + [state.agentSessions[item.id]].compactMap { $0 }

@@ -341,7 +341,6 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             refreshToggles()
         case BumpItem.pomodoro: onPomodoroTap()
         case let id where AgentActivityMonitor.agents.contains(id): onAgentTap(id)
-        case let id where batteryItems.contains(where: { $0.id == id }): toggleDevice(id)
         case let id where id.hasPrefix("file-"):
             if let file = trayFiles.first(where: { "file-\($0.path)" == id }) { NSWorkspace.shared.open(file) }
         case let id where id.hasPrefix("output-"):
@@ -352,17 +351,6 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private var batteryItems: [BumpItem] = []
-    /// Devices disconnected from the strip: kept as dimmed rings, so a click connects them again.
-    /// `gone`: a battery read has seen the device missing; once it is back on the list, it leaves this list.
-    private var parked: [String: (item: BumpItem, gone: Bool)] = [:]
-
-    /// Click on a battery ring: disconnects a paired Bluetooth device, or connects one that was disconnected here.
-    private func toggleDevice(_ name: String) {
-        let reconnect = parked[name] != nil
-        guard reconnect || BluetoothWatcher.paired(name), let item = batteryItems.first(where: { $0.id == name }) else { return }
-        if !reconnect { parked[name] = (item, false) }
-        BluetoothWatcher.setConnected(reconnect, name: name)
-    }
     private var camera = false
     private var mic = false
 
@@ -546,16 +534,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if let event = state.event, !event.item.ring, state.usage[event.item.id] != nil, !event.leaving {
             state.event?.item.ring = true   // battery level arrived while the notice is still showing
         }
-        for name in Array(parked.keys) {
-            let listed = batteries.contains { $0.name == name }
-            if parked[name]?.gone == true, listed { parked[name] = nil } else if !listed {
-                parked[name]?.gone = true
-                state.usage[name] = nil   // dimmed ring
-            }
-        }
-        let waitingToConnect = parked.values.filter(\.gone).map(\.item).sorted { $0.id < $1.id }
-        state.parked = Set(waitingToConnect.map(\.id))
-        batteryItems = Array((items + waitingToConnect).prefix(BumpView.maxItems))
+        batteryItems = Array(items)
         updateLeftCards()
     }
 
