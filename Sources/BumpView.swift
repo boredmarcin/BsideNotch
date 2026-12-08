@@ -122,6 +122,7 @@ struct SideNotchShape: Shape {
 }
 
 struct BumpView: View {
+    @AppStorage(Prefs.controlLabels) private var controlLabels = true
     static let stripWidth: CGFloat = 38
     static let collapsedWidth: CGFloat = 1
     static let itemSize: CGFloat = 28
@@ -182,7 +183,11 @@ struct BumpView: View {
 
     private var hoveredLabel: String? {
         // An open drawer speaks for itself: the item under the cursor lights up, no label.
-        state.drawerOwner == nil ? state.items.first { $0.id == state.hovered }.map(label) : nil
+        guard state.drawerOwner == nil, let item = state.items.first(where: { $0.id == state.hovered }) else { return nil }
+        let text = label(item)
+        // A plain control's label is only its name and state; it can be turned off in the settings.
+        let plain = !item.ring && item.title == nil && !text.contains("\n")
+        return plain && !controlLabels ? nil : text
     }
     private var drawerOpen: Bool {
         state.expanded && !state.drawer.isEmpty && state.items.contains { $0.id == state.drawerOwner }
@@ -236,7 +241,7 @@ struct BumpView: View {
             return NotchExt(mid: -drawerShift(-(CGFloat(row) - middle) * pitch, half: height / 2, straight: straight),
                             height: height, length: length)
         }
-        if state.drawerOwner == nil, bubbleSize.width > 0, let index = state.items.firstIndex(where: { $0.id == state.hovered }) {
+        if hoveredLabel != nil, bubbleSize.width > 0, let index = state.items.firstIndex(where: { $0.id == state.hovered }) {
             return NotchExt(mid: -drawerShift(-(CGFloat(index) - middle) * pitch, half: bubbleSize.height / 2, straight: straight),
                             height: bubbleSize.height, length: bubbleSize.width)
         }

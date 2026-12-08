@@ -9,6 +9,7 @@
 - Agent label: when a limit would fill up at the current pace, and today's value and working time.
 - An agent's ring breathes while the agent is in the middle of a turn.
 - Mic mute on the left strip.
+- Settings > General: labels of simple controls ("Silent off") can be turned off; labels with information stay.
 - Clicking an agent's icon brings the app its session runs in (terminal, editor) to the front - the session that waits for an answer first.
 
 ### Changed

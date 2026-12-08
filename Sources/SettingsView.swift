@@ -860,6 +860,7 @@ private struct GeneralPane: View {
     @AppStorage(Prefs.stripPosition) private var position = "center"
     @AppStorage(Prefs.stripDisplay) private var display = "outer"
     @AppStorage(Prefs.checkUpdates) private var checkUpdates = true
+    @AppStorage(Prefs.controlLabels) private var controlLabels = true
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -877,6 +878,12 @@ private struct GeneralPane: View {
                         }
                     }
                 if let loginError { Text(loginError).font(.caption).foregroundStyle(.red) }
+            }
+            Section {
+                Toggle("Show labels of simple controls", isOn: $controlLabels)
+            } footer: {
+                Text("The name next to a control you point at, such as \"Silent off\" or \"Keep awake on\". Labels with information - agent limits, batteries, the calendar, the playing track - always show.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 Toggle("Check for updates", isOn: $checkUpdates)

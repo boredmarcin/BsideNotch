@@ -31,6 +31,7 @@ enum Prefs {
     static let pomodoroMinutes = "pomodoroMinutes"
     static let hiddenDevices = "hiddenDevices"     // "\n"-joined device names
     static let checkUpdates = "checkUpdates"
+    static let controlLabels = "controlLabels"   // labels of plain controls ("Silent off"); labels that carry data always show
     static let screenshots = "screenshots"
     static let screenshotFreeze = "screenshotFreeze"   // still image of the screen while the area is selected
     static let screenshotMarks = "screenshotMarks"     // toolbar after the selection; off = the shot is taken at once
@@ -42,7 +43,7 @@ enum Prefs {
             ringWindow: "5h", limit5h: 90.0, limitWeek: 90.0, batteryLow: defaultLowBattery, useDeviceLevel: true,
             alertWave: true, announceConnect: true, announceDisconnect: true,
             leftEnabled: true, rightEnabled: true, stripPosition: "center", stripDisplay: "outer",
-            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, screenshots: false, screenshotMarks: true, screenshotFolder: "",
+            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "",
         ])
     }
 
