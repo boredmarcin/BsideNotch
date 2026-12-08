@@ -224,12 +224,29 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         switch id {
         case BumpItem.output: outputItems()
         case BumpItem.mirror: [BumpItem(id: "mirror-view")]
-        case BumpItem.tray: trayFiles.map { BumpItem(id: "file-\($0.path)", title: $0.lastPathComponent, file: $0) }
+        case BumpItem.tray: trayItems()
         default: []
         }
     }
 
     private var trayFiles: [URL] = []
+    private var trayOffset = 0   // files hidden on the newest side when a long tray is paged back
+    static let trayVisible = 7   // with the two "more" marks the drawer still fits beside the strip
+
+    /// The tray's drawer: the files that fit, with a mark at either end when more wait there (click or scroll to page).
+    private func trayItems() -> [BumpItem] {
+        let window = trayWindow(count: trayFiles.count, offset: trayOffset, visible: Self.trayVisible)
+        trayOffset = window.offset
+        var items = trayFiles[window.range].map { BumpItem(id: "file-\($0.path)", title: $0.lastPathComponent, file: $0) }
+        if window.range.lowerBound > 0 { items.insert(BumpItem(id: BumpItem.trayOlder, symbol: "ellipsis", title: "\(window.range.lowerBound) older"), at: 0) }
+        if window.offset > 0 { items.append(BumpItem(id: BumpItem.trayNewer, symbol: "ellipsis", title: "\(window.offset) newer")) }
+        return items
+    }
+
+    private func pageTray(older: Bool) {
+        trayOffset += older ? Self.trayVisible - 1 : 1 - Self.trayVisible
+        withAnimation(BumpView.spring) { state.drawer = trayItems() }
+    }
 
     /// Files dropped on the strip: the right edge keeps them in the tray, the left one sends them with AirDrop.
     private func drop(_ urls: [URL]) {
@@ -293,7 +310,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         }
         withAnimation(BumpView.spring) {
             state.expanded = expanded
-            if expanded { state.hud = nil; state.event = nil } else { state.card = 0; state.hovered = nil; state.drawer = []; state.drawerHovered = nil; state.drawerOwner = nil }
+            if expanded { state.hud = nil; state.event = nil } else { trayOffset = 0; state.card = 0; state.hovered = nil; state.drawer = []; state.drawerHovered = nil; state.drawerOwner = nil }
         }
         if expanded { refreshToggles() }
     }
@@ -339,6 +356,8 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             refreshToggles()
         case BumpItem.pomodoro: onPomodoroTap()
         case let id where AgentActivityMonitor.agents.contains(id): onAgentTap(id)
+        case BumpItem.trayOlder: pageTray(older: true)
+        case BumpItem.trayNewer: pageTray(older: false)
         case let id where id.hasPrefix("file-"):
             if let file = trayFiles.first(where: { "file-\($0.path)" == id }) { NSWorkspace.shared.open(file) }
         case let id where id.hasPrefix("output-"):
@@ -382,10 +401,13 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     func scroll(_ event: NSEvent, at point: CGPoint) {
         // Gesture boundaries reset the gate wherever the pointer is, so a gesture begun beside the strip cannot block the next.
         if !event.phase.isDisjoint(with: [.began, .ended, .cancelled]) { scrollGate.reset() }
-        guard state.expanded, state.cards.count > 1, let screen = screenFrame, keepOpenFrame(screen).contains(point),
+        // Over an open tray that does not fit, scrolling pages through its files instead of the cards.
+        let longTray = state.drawerOwner == BumpItem.tray && trayFiles.count > Self.trayVisible
+        guard state.expanded, state.cards.count > 1 || longTray, let screen = screenFrame, keepOpenFrame(screen).contains(point),
               let delta = scrollGate.feed(delta: event.scrollingDeltaY, precise: event.hasPreciseScrollingDeltas,
                                           inGesture: !event.phase.isEmpty, momentum: !event.momentumPhase.isEmpty, now: Date())
         else { return }
+        if longTray { return pageTray(older: delta < 0) }
         let next = nextCard(state.card, count: state.cards.count, delta: delta)
         guard next != state.card else { return }
         withAnimation(BumpView.spring) {

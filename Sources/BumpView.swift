@@ -87,6 +87,8 @@ extension BumpItem {
     static let mirror = "Mirror"
     static let pomodoro = "Pomodoro"
     static let tray = "Tray"
+    static let trayOlder = "tray-older"
+    static let trayNewer = "tray-newer"
     static let output = "Output"
     static let controls = [
         BumpItem(id: silent, symbol: "speaker.wave.2.fill", activeSymbol: "speaker.slash.fill"),

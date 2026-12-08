@@ -53,6 +53,14 @@ func pixelCrop(_ rect: CGRect, view: CGSize, image: CGSize) -> CGRect {
     return scaled.integral.intersection(CGRect(origin: .zero, size: image))
 }
 
+/// Part of a long tray that fits in the drawer: `visible` files ending `offset` files before the newest one.
+/// The offset comes back clamped, so removing files never leaves the window past the list.
+func trayWindow(count: Int, offset: Int, visible: Int) -> (range: Range<Int>, offset: Int) {
+    let offset = min(max(offset, 0), max(0, count - visible))
+    let end = count - offset
+    return (max(0, end - visible)..<end, offset)
+}
+
 /// Triangle of an arrow's head: the tip at `to`, the base `size` back along the line and `size` wide.
 func arrowHead(from: CGPoint, to: CGPoint, size: CGFloat) -> [CGPoint] {
     let dx = to.x - from.x, dy = to.y - from.y

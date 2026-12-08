@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- A tray with many files no longer runs off the strip's window: the drawer shows seven at a time, with a mark at either end; click it or scroll to page through the rest.
+
 ## 0.1.4 - 2026-12-08
 
 ### Added
