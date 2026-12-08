@@ -973,7 +973,7 @@ private struct RightEdgePane: View {
             Section {
                 Toggle("Screenshot with ⌘⇧2", isOn: $screenshots)
                     .onChange(of: screenshots) { ScreenshotTool.shared.apply() }
-                Toggle("Freeze the screen while selecting", isOn: $screenshotFreeze)
+                Toggle("Freeze the screen while selecting, with arrows, boxes and blur", isOn: $screenshotFreeze)
                     .onChange(of: screenshotFreeze) { if screenshotFreeze, !ScreenFreeze.allowed { CGRequestScreenCaptureAccess() } }
                     .disabled(!screenshots)
                 if screenshots, screenshotFreeze, !ScreenFreeze.allowed {

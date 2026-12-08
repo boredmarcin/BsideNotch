@@ -53,6 +53,25 @@ func pixelCrop(_ rect: CGRect, view: CGSize, image: CGSize) -> CGRect {
     return scaled.integral.intersection(CGRect(origin: .zero, size: image))
 }
 
+/// Triangle of an arrow's head: the tip at `to`, the base `size` back along the line and `size` wide.
+func arrowHead(from: CGPoint, to: CGPoint, size: CGFloat) -> [CGPoint] {
+    let dx = to.x - from.x, dy = to.y - from.y
+    let length = max(hypot(dx, dy), 0.001)
+    let ux = dx / length, uy = dy / length
+    let base = CGPoint(x: to.x - ux * size, y: to.y - uy * size)
+    return [to, CGPoint(x: base.x - uy * size / 2, y: base.y + ux * size / 2), CGPoint(x: base.x + uy * size / 2, y: base.y - ux * size / 2)]
+}
+
+/// Origin of the annotation toolbar: centred under the selection, above it when there is no room below,
+/// inside its bottom edge when there is none above either; always on screen.
+func toolbarOrigin(selection: CGRect, bounds: CGRect, size: CGSize, gap: CGFloat = 8) -> CGPoint {
+    var y = selection.minY - gap - size.height
+    if y < bounds.minY + gap { y = selection.maxY + gap }
+    if y + size.height > bounds.maxY - gap { y = selection.minY + gap }
+    let x = min(max(selection.midX - size.width / 2, bounds.minX + gap), bounds.maxX - gap - size.width)
+    return CGPoint(x: x, y: y)
+}
+
 func drawerShift(_ wanted: CGFloat, half: CGFloat, straight: CGFloat) -> CGFloat {
     let room = max(0, straight / 2 - half)
     return min(max(wanted, -room), room)

@@ -386,6 +386,15 @@ print("Big drawer item OK")
 assert(drawerShift(-60, half: 50, straight: 136) == -18)   // pulled back onto the straight side
 assert(drawerShift(-10, half: 20, straight: 136) == -10)   // already fits
 assert(drawerShift(30, half: 80, straight: 136) == 0)      // taller than the straight side: centred
+// Screenshot marks
+let head = arrowHead(from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0), size: 10)
+assert(head[0] == CGPoint(x: 100, y: 0) && head[1] == CGPoint(x: 90, y: 5) && head[2] == CGPoint(x: 90, y: -5))
+let desk = CGRect(x: 0, y: 0, width: 1800, height: 1169), bar = CGSize(width: 180, height: 36)
+assert(toolbarOrigin(selection: CGRect(x: 400, y: 400, width: 300, height: 200), bounds: desk, size: bar) == CGPoint(x: 460, y: 356))   // under
+assert(toolbarOrigin(selection: CGRect(x: 400, y: 10, width: 300, height: 200), bounds: desk, size: bar).y == 218)   // no room below: above
+assert(toolbarOrigin(selection: desk, bounds: desk, size: bar).y == 8)   // whole screen: inside the bottom edge
+assert(toolbarOrigin(selection: CGRect(x: 1750, y: 400, width: 40, height: 200), bounds: desk, size: bar).x == 1612)   // kept on screen
+print("Screenshot marks OK")
 assert(pixelCrop(CGRect(x: 10, y: 20, width: 100, height: 50), view: CGSize(width: 1800, height: 1169), image: CGSize(width: 3600, height: 2338))
        == CGRect(x: 20, y: 2198, width: 200, height: 100))
 assert(pixelCrop(CGRect(x: 1750, y: 1100, width: 100, height: 100), view: CGSize(width: 1800, height: 1169), image: CGSize(width: 3600, height: 2338))

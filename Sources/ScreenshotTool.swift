@@ -47,7 +47,11 @@ import SwiftUI
                               MemoryLayout<EventHotKeyID>.size, nil, &id)
             let key = id.id
             MainActor.assumeIsolated {
-                if key == 2 { ScreenshotTool.shared.freeze.cancel() } else { ScreenshotTool.shared.capture() }
+                switch key {
+                case 2: ScreenshotTool.shared.freeze.cancel()
+                case 3: ScreenshotTool.shared.freeze.confirm()
+                default: ScreenshotTool.shared.capture()
+                }
             }
             return noErr
         }, 1, &spec, nil, &handler)
