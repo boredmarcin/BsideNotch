@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 - 2026-12-08
 
 ### Added
 - Screenshots on the frozen screen can be marked up before they are taken: arrows, boxes and blurred areas in a small toolbar under the selection, with undo; Return or the tick takes the shot.
