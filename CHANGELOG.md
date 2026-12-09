@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 - 2026-12-09
 
 ### Added
 - A dot on an agent's ring marks how much of the 5-hour window has passed: the arc short of the dot has room, past it you are ahead of the clock.
