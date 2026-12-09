@@ -413,6 +413,10 @@ assert(toolbarOrigin(selection: CGRect(x: 400, y: 10, width: 300, height: 200), 
 assert(toolbarOrigin(selection: desk, bounds: desk, size: bar).y == 8)   // whole screen: inside the bottom edge
 assert(toolbarOrigin(selection: CGRect(x: 1750, y: 400, width: 40, height: 200), bounds: desk, size: bar).x == 1612)   // kept on screen
 print("Screenshot marks OK")
+let ringNow = Date(timeIntervalSince1970: 1_000_000)
+assert(abs(windowElapsed(UsageWindow(label: "5h", percent: 8, resetsAt: ringNow.addingTimeInterval(4 * 3600)), now: ringNow)! - 0.2) < 0.001)
+assert(windowElapsed(UsageWindow(label: "5h", percent: 8, resetsAt: nil), now: ringNow) == nil && windowElapsed(UsageWindow(label: "5h", percent: 8, resetsAt: ringNow.addingTimeInterval(-60)), now: ringNow) == nil)
+assert(windowElapsed(UsageWindow(label: "Battery", percent: 80, resetsAt: ringNow.addingTimeInterval(60)), now: ringNow) == nil)
 assert(trayWindow(count: 5, offset: 0, visible: 7).range == 0..<5 && trayWindow(count: 20, offset: 0, visible: 7).range == 13..<20)
 assert(trayWindow(count: 20, offset: 6, visible: 7).range == 7..<14 && trayWindow(count: 20, offset: 99, visible: 7) == (0..<7, 13))
 assert(trayWindow(count: 8, offset: -3, visible: 7).offset == 0)

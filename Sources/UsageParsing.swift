@@ -7,6 +7,13 @@ struct UsageWindow: Equatable {
     var model = false   // weekly limit of one model (label = its name), next to the overall ones
 }
 
+/// Share of a limit's window that has already passed (0...1), from its reset time; nil when the length or the reset is unknown.
+func windowElapsed(_ window: UsageWindow, now: Date = Date()) -> Double? {
+    let length: TimeInterval? = window.label == "5h" ? 5 * 3600 : window.label == "Week" || window.model ? 7 * 86400 : nil
+    guard let length, let left = window.resetsAt?.timeIntervalSince(now), left > 0, left <= length else { return nil }
+    return 1 - left / length
+}
+
 /// An agent is about to hit a limit when any of its windows is at or above its threshold
 /// (the weekly one has its own, every shorter window uses the 5-hour one).
 func nearLimit(_ windows: [UsageWindow], limit5h: Double = 90, limitWeek: Double = 90) -> Bool {

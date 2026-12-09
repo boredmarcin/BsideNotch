@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- A dot on an agent's ring marks how much of the 5-hour window has passed: the arc short of the dot has room, past it you are ahead of the clock.
 - AirPlay for the Music app: while Music is running, an AirPlay icon joins the music controls; hover it and click a speaker (HomePod, Apple TV) to play there or stop playing there.
 
 ### Changed

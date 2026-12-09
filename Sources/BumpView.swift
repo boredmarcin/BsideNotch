@@ -436,6 +436,16 @@ struct BumpView: View {
                             style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.easeInOut(duration: 0.8), value: percent)
+                // Where the window's time has got to: the arc short of the dot has room, past it runs ahead of the clock.
+                if let elapsed = state.usage[item.id]?.first.flatMap({ windowElapsed($0) }) {
+                    Circle().fill(.yellow)
+                        .frame(width: 3, height: 3)
+                        .padding(0.8)
+                        .background(Circle().fill(.black))
+                        .offset(y: -(Self.itemSize - 4) / 2)
+                        .rotationEffect(.degrees(elapsed * 360))
+                        .accessibilityHidden(true)
+                }
                 glyph
                 if let color = state.agentStatus[item.id]?.color ?? (state.charging.contains(item.id) ? .green : nil) {
                     Circle()
