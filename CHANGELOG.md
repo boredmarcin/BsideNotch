@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+### Changed
+- Tray files are larger thumbnails of a fixed size; they no longer grow under the pointer.
+- The tray's drawer shows five files at a time; scroll over it to reach the rest. A fade marks the side where more wait.
+- Files leave the tray after 30 minutes. Settings > Extras lets you pick 10 minutes, 1 hour or until the app quits.
+
 ### Fixed
-- A tray with many files no longer runs off the strip's window: the drawer shows seven at a time, with a mark at either end; click it or scroll to page through the rest.
+- A tray with many files no longer runs off the strip's window.
 
 ## 0.1.4 - 2026-12-08
 

@@ -23,6 +23,7 @@ enum Prefs {
     static let calendar = "calendar"
     static let pomodoroEdge = "pomodoroEdge"
     static let fileTray = "fileTray"
+    static let trayMinutes = "trayMinutes"   // how long a file waits in the tray; 0 = until the app quits
     static let leftLayout = "leftLayout"
     static let privacyGlow = "privacyGlow"
     static let mirror = "mirror"
@@ -43,7 +44,7 @@ enum Prefs {
             ringWindow: "5h", limit5h: 90.0, limitWeek: 90.0, batteryLow: defaultLowBattery, useDeviceLevel: true,
             alertWave: true, announceConnect: true, announceDisconnect: true,
             leftEnabled: true, rightEnabled: true, stripPosition: "center", stripDisplay: "outer",
-            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "",
+            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, trayMinutes: 30.0, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "",
         ])
     }
 

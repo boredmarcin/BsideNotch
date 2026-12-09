@@ -38,6 +38,9 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             panel.orderFrontRegardless()
             greet()
         }
+        if edge == .right {
+            Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in Task { @MainActor in self?.pruneTray() } }
+        }
     }
 
     /// Launch glow: shows that the app has started.
@@ -206,7 +209,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if let drawer = drawerFrame(strip), drawer.insetBy(dx: 0, dy: -4).contains(point) {
             id = state.drawerOwner   // the drawer stays open while the pointer is in it
             if state.drawerOwner != BumpItem.mirror { inDrawer = drawerIndex(at: point, drawer: drawer.insetBy(dx: 0, dy: -4), count: state.drawer.count,
-                                   item: BumpView.itemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad, big: bigDrawerItem).map { state.drawer[$0].id } }
+                                   item: drawerItemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad).map { state.drawer[$0].id } }
         }
         let drawer = id.map(drawerItems) ?? []
         guard id != state.hovered || inDrawer != state.drawerHovered || drawer.map(\.id) != state.drawer.map(\.id) else { return }
@@ -230,25 +233,48 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private var trayFiles: [URL] = []
-    private var trayOffset = 0   // files hidden on the newest side when a long tray is paged back
-    static let trayVisible = 7   // with the two "more" marks the drawer still fits beside the strip
+    private var trayAdded: [URL: Date] = [:]
+    private var trayOffset = 0   // files hidden on the newest side when a long tray is scrolled back
+    static let trayVisible = 5
 
-    /// The tray's drawer: the files that fit, with a mark at either end when more wait there (click or scroll to page).
+    /// The tray's drawer: the files that fit; the fades tell that more wait on that side (scroll to reach them).
     private func trayItems() -> [BumpItem] {
         let window = trayWindow(count: trayFiles.count, offset: trayOffset, visible: Self.trayVisible)
         trayOffset = window.offset
-        var items = trayFiles[window.range].map { BumpItem(id: "file-\($0.path)", title: $0.lastPathComponent, file: $0) }
-        if window.range.lowerBound > 0 { items.insert(BumpItem(id: BumpItem.trayOlder, symbol: "ellipsis", title: "\(window.range.lowerBound) older"), at: 0) }
-        if window.offset > 0 { items.append(BumpItem(id: BumpItem.trayNewer, symbol: "ellipsis", title: "\(window.offset) newer")) }
-        return items
+        state.drawerOlder = window.range.lowerBound > 0
+        state.drawerNewer = window.offset > 0
+        return trayFiles[window.range].map { BumpItem(id: "file-\($0.path)", title: $0.lastPathComponent, file: $0) }
     }
 
-    private func pageTray(older: Bool) {
-        trayOffset += older ? Self.trayVisible - 1 : 1 - Self.trayVisible
+    private func scrollTray(older: Bool) {
+        trayOffset += older ? 1 : -1
         withAnimation(BumpView.spring) { state.drawer = trayItems() }
     }
 
-    /// Files dropped on the strip: the right edge keeps them in the tray, the left one sends them with AirDrop.
+    private func addFiles(_ urls: [URL]) {
+        for url in urls where !trayFiles.contains(url) { trayFiles.append(url); trayAdded[url] = Date() }
+        updateRightCards()
+    }
+
+    /// Drops the files that have waited longer than the tray keeps them.
+    private func pruneTray() {
+        let minutes = Prefs.double(Prefs.trayMinutes), now = Date()
+        let old = trayFiles.filter { trayExpired(added: trayAdded[$0] ?? now, now: now, minutes: minutes) }
+        guard !old.isEmpty else { return }
+        old.forEach(forget)
+        if state.drawerOwner == BumpItem.tray {
+            if trayFiles.isEmpty { state.drawer = []; state.drawerOwner = nil } else { state.drawer = trayItems() }
+        }
+        updateRightCards()
+    }
+
+    /// Takes a file out of the tray. Shots live in our own folder only for the tray, so leaving it deletes them.
+    private func forget(_ url: URL) {
+        if url.deletingLastPathComponent() == ScreenshotTool.folder { try? FileManager.default.removeItem(at: url) }
+        trayFiles.removeAll { $0 == url }
+        trayAdded[url] = nil
+    }
+
     private func drop(_ urls: [URL]) {
         log.notice("drop \(urls.count) file(s) on \(self.edge == .left ? "left" : "right", privacy: .public)")
         if edge == .left {
@@ -257,24 +283,18 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             airDrop.perform(withItems: urls)
         } else {
             guard Prefs.bool(Prefs.fileTray) else { return }
-            trayFiles += urls.filter { !trayFiles.contains($0) }
-            updateRightCards()
+            addFiles(urls)
         }
     }
 
     /// A screenshot taken with the shortcut: waits in the tray like a dropped file.
     func addToTray(_ url: URL) {
-        guard edge == .right, Prefs.bool(Prefs.fileTray), !trayFiles.contains(url) else { return }
-        trayFiles.append(url)
-        updateRightCards()
+        guard edge == .right, Prefs.bool(Prefs.fileTray) else { return }
+        addFiles([url])
     }
 
     private func removeFile(_ id: String) {
-        // Shots live in our own folder only for the tray; taking one out deletes it.
-        for url in trayFiles where "file-\(url.path)" == id && url.deletingLastPathComponent() == ScreenshotTool.folder {
-            try? FileManager.default.removeItem(at: url)
-        }
-        trayFiles.removeAll { "file-\($0.path)" == id }
+        trayFiles.filter { "file-\($0.path)" == id }.forEach(forget)
         if trayFiles.isEmpty { state.drawer = []; state.drawerOwner = nil } else { state.drawer = drawerItems(for: BumpItem.tray) }
         updateRightCards()
     }
@@ -293,15 +313,12 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         }
         guard !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) else { return nil }
         return sideDrawerFrame(strip: strip, edge: edge, row: row, rows: state.items.count, count: state.drawer.count,
-                               item: BumpView.itemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad, big: bigDrawerItem,
+                               item: drawerItemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad,
                                straight: strip.height - 2 * BumpView.taper, fillet: BumpView.fillet)
     }
 
-    /// A hovered tray file is drawn as a large preview; the drawer and its hit areas grow with it.
-    private var bigDrawerItem: (index: Int, size: CGFloat)? {
-        guard let index = state.drawer.firstIndex(where: { $0.id == state.drawerHovered }), state.drawer[index].file != nil else { return nil }
-        return (index, BumpView.previewSize)
-    }
+    /// Tray files are drawn as thumbnails, larger than the icons of other drawers.
+    private var drawerItemSize: CGFloat { state.drawerOwner == BumpItem.tray ? BumpView.traySize : BumpView.itemSize }
 
     private func setExpanded(_ expanded: Bool) {
         if !expanded {
@@ -356,8 +373,6 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             refreshToggles()
         case BumpItem.pomodoro: onPomodoroTap()
         case let id where AgentActivityMonitor.agents.contains(id): onAgentTap(id)
-        case BumpItem.trayOlder: pageTray(older: true)
-        case BumpItem.trayNewer: pageTray(older: false)
         case let id where id.hasPrefix("file-"):
             if let file = trayFiles.first(where: { "file-\($0.path)" == id }) { NSWorkspace.shared.open(file) }
         case let id where id.hasPrefix("output-"):
@@ -401,13 +416,13 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     func scroll(_ event: NSEvent, at point: CGPoint) {
         // Gesture boundaries reset the gate wherever the pointer is, so a gesture begun beside the strip cannot block the next.
         if !event.phase.isDisjoint(with: [.began, .ended, .cancelled]) { scrollGate.reset() }
-        // Over an open tray that does not fit, scrolling pages through its files instead of the cards.
+        // Over an open tray that does not fit, scrolling moves through its files instead of the cards.
         let longTray = state.drawerOwner == BumpItem.tray && trayFiles.count > Self.trayVisible
         guard state.expanded, state.cards.count > 1 || longTray, let screen = screenFrame, keepOpenFrame(screen).contains(point),
               let delta = scrollGate.feed(delta: event.scrollingDeltaY, precise: event.hasPreciseScrollingDeltas,
                                           inGesture: !event.phase.isEmpty, momentum: !event.momentumPhase.isEmpty, now: Date())
         else { return }
-        if longTray { return pageTray(older: delta < 0) }
+        if longTray { return scrollTray(older: delta < 0) }
         let next = nextCard(state.card, count: state.cards.count, delta: delta)
         guard next != state.card else { return }
         withAnimation(BumpView.spring) {

@@ -53,6 +53,11 @@ func pixelCrop(_ rect: CGRect, view: CGSize, image: CGSize) -> CGRect {
     return scaled.integral.intersection(CGRect(origin: .zero, size: image))
 }
 
+/// A tray file is dropped once it has waited `minutes`; 0 keeps it until the app quits.
+func trayExpired(added: Date, now: Date, minutes: Double) -> Bool {
+    minutes > 0 && now.timeIntervalSince(added) >= minutes * 60
+}
+
 /// Part of a long tray that fits in the drawer: `visible` files ending `offset` files before the newest one.
 /// The offset comes back clamped, so removing files never leaves the window past the list.
 func trayWindow(count: Int, offset: Int, visible: Int) -> (range: Range<Int>, offset: Int) {

@@ -32,6 +32,8 @@ struct HUD: Equatable {
     var drawerOwner: String?          // icon the drawer grows from (audio output, tray)
     var dropTargeted = false          // a file is dragged over the strip
     var drawerHovered: String?
+    var drawerOlder = false           // a long tray has files beyond the drawer's far / near end
+    var drawerNewer = false
 
     /// Red limit / battery alert first, then an agent waiting, then a finished signal.
     var steady: Color?   // calm hairline colour while something lasts (camera green, microphone orange)
@@ -87,8 +89,6 @@ extension BumpItem {
     static let mirror = "Mirror"
     static let pomodoro = "Pomodoro"
     static let tray = "Tray"
-    static let trayOlder = "tray-older"
-    static let trayNewer = "tray-newer"
     static let output = "Output"
     static let controls = [
         BumpItem(id: silent, symbol: "speaker.wave.2.fill", activeSymbol: "speaker.slash.fill"),
@@ -132,7 +132,8 @@ struct BumpView: View {
     static let taper: CGFloat = 64
     static let bubbleRoom: CGFloat = 420   // drawer + bubble; clicks outside the strip and drawer pass through
     static let drawerPad: CGFloat = 10
-    static let previewSize: CGFloat = 64   // hovered tray file
+    static let previewSize: CGFloat = 64   // side tray thumbnails are rendered at
+    static let traySize: CGFloat = 44      // tray file in its drawer
     static let mirrorSize: CGFloat = 140
     static let fillet: CGFloat = 8
     static let minContentHeight: CGFloat = 120
@@ -236,10 +237,9 @@ struct BumpView: View {
             return NotchExt(mid: 0, height: side + 2 * Self.fillet, length: side)
         }
         if state.expanded, !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) {
-            let big = state.drawer.contains { $0.id == state.drawerHovered && $0.file != nil }
-            let tall = big ? Self.previewSize : Self.itemSize
+            let tall = state.drawerOwner == BumpItem.tray ? Self.traySize : Self.itemSize
             let height = tall + 2 * (Self.drawerPad + Self.fillet)
-            let length = CGFloat(state.drawer.count) * pitch - Self.spacing + 2 * Self.drawerPad + (tall - Self.itemSize)
+            let length = CGFloat(state.drawer.count) * (tall + Self.spacing) - Self.spacing + 2 * Self.drawerPad
             return NotchExt(mid: -drawerShift(-(CGFloat(row) - middle) * pitch, half: height / 2, straight: straight),
                             height: height, length: length)
         }
@@ -338,15 +338,19 @@ struct BumpView: View {
             .modifier(Revealed(edge: edge, shown: shown))
     }
 
+    // Older tray files sit at the drawer's leading end, newer at its trailing end.
+    private var fadeLeading: Bool { state.drawerOwner == BumpItem.tray && state.drawerOlder }
+    private var fadeTrailing: Bool { state.drawerOwner == BumpItem.tray && state.drawerNewer }
+
     @ViewBuilder private var drawer: some View {
         let items = drawerOpen ? state.drawer : lastDrawer
         if !items.isEmpty {
             HStack(spacing: Self.spacing) {
                 ForEach(items) { item in
                     let hovered = state.drawerHovered == item.id
-                    let big = hovered && item.file != nil
+                    let side = item.file != nil ? Self.traySize : Self.itemSize
                     icon(item)
-                        .frame(width: big ? Self.previewSize : Self.itemSize, height: big ? Self.previewSize : Self.itemSize)
+                        .frame(width: side, height: side)
                         .contentShape(Rectangle())
                         .background(Circle().fill(.white.opacity(hovered && item.file == nil ? 0.16 : 0)).padding(-1))
                         .scaleEffect(hovered && item.file == nil ? 1.12 : 1)
@@ -366,6 +370,9 @@ struct BumpView: View {
             .padding(.horizontal, Self.drawerPad)
             .padding(.vertical, Self.drawerPad + Self.fillet)
             .foregroundStyle(.white)
+            .mask(LinearGradient(stops: [.init(color: .black.opacity(fadeLeading ? 0 : 1), location: 0), .init(color: .black, location: 0.16),
+                                         .init(color: .black, location: 0.84), .init(color: .black.opacity(fadeTrailing ? 0 : 1), location: 1)],
+                                 startPoint: .leading, endPoint: .trailing))
         }
     }
 
@@ -810,7 +817,7 @@ private struct FileThumbnail: View {
         .animation(.easeOut(duration: 0.2), value: preview != nil)
         .task(id: url) {
             let scale = NSScreen.main?.backingScaleFactor ?? 2
-            let side = BumpView.previewSize   // rendered for the large hover size, scaled down otherwise
+            let side = BumpView.previewSize
             let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: side, height: side), scale: scale,
                                                        representationTypes: .thumbnail)
             preview = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).nsImage

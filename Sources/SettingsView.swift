@@ -950,6 +950,7 @@ private struct RightEdgePane: View {
     @AppStorage(Prefs.rightEnabled) private var rightEnabled = true
     @AppStorage(Prefs.calendar) private var calendar = true
     @AppStorage(Prefs.fileTray) private var fileTray = true
+    @AppStorage(Prefs.trayMinutes) private var trayMinutes = 30.0
     @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
     @AppStorage(Prefs.screenshots) private var screenshots = false
     @AppStorage(Prefs.screenshotFolder) private var screenshotFolder = ""
@@ -987,6 +988,13 @@ private struct RightEdgePane: View {
             }
             Section {
                 Toggle("File tray", isOn: $fileTray)
+                Picker("Keep files in the tray for", selection: $trayMinutes) {
+                    Text("10 minutes").tag(10.0)
+                    Text("30 minutes").tag(30.0)
+                    Text("1 hour").tag(60.0)
+                    Text("Until BsideNotch quits").tag(0.0)
+                }
+                .disabled(!fileTray)
             } header: {
                 Text("Files")
             } footer: {
