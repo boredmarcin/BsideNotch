@@ -89,7 +89,9 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case "privacy" where Prefs.bool(Prefs.privacyGlow):
             return (camera ? [BumpItem(id: "Camera in use", symbol: "video.fill", logoStyle: AnyShapeStyle(Color.green))] : [])
                 + (mic ? [BumpItem(id: "Microphone in use", symbol: "mic.fill", logoStyle: AnyShapeStyle(Color.orange))] : [])
-        case "music" where Prefs.bool(Prefs.musicCard): return BumpItem.music
+        case "music" where Prefs.bool(Prefs.musicCard):
+            let playing = airPlay.filter(\.selected).map(\.name).joined(separator: ", ")
+            return BumpItem.music + (airPlay.count > 1 ? [BumpItem(id: BumpItem.airPlay, symbol: "airplayaudio", title: "AirPlay\n\(playing)")] : [])
         case "batteries" where Prefs.bool(Prefs.batteryCard): return batteryItems
         default: return []
         }
@@ -226,6 +228,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     private func drawerItems(for id: String) -> [BumpItem] {
         switch id {
         case BumpItem.output: outputItems()
+        case BumpItem.airPlay: airPlayItems()
         case BumpItem.mirror: [BumpItem(id: "mirror-view")]
         case BumpItem.tray: trayItems()
         default: []
@@ -300,6 +303,21 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private var outputs: [AudioOutputs.Device] = []
+    private var airPlay: [AirPlayDevice] = []   // speakers of the Music app; empty while it is not running
+
+    private func airPlayItems() -> [BumpItem] {
+        airPlay.map { BumpItem(id: "airplay-\($0.name)", symbol: $0.symbol, title: $0.name, choice: true) }
+    }
+
+    private func refreshAirPlay() {
+        NowPlaying.airPlay { [weak self] devices in
+            guard let self, devices != self.airPlay else { return }
+            self.airPlay = devices
+            if self.edge == .left { self.updateLeftCards() } else { self.updateRightCards() }
+            if self.state.drawerOwner == BumpItem.airPlay { self.state.drawer = self.airPlayItems() }
+            self.state.active = self.state.active.filter { !$0.hasPrefix("airplay-") }.union(devices.filter(\.selected).map { "airplay-\($0.name)" })
+        }
+    }
 
     private func outputItems() -> [BumpItem] {
         outputs.map { BumpItem(id: "output-\($0.id)", symbol: $0.symbol, title: $0.name, choice: true) }
@@ -338,11 +356,12 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             updateLeftCards()
             if !state.drawer.isEmpty { state.drawer = outputItems() }
         }
-        if state.cards.joined().contains(where: { $0.id == BumpItem.music[0].id }) { refreshTrack(after: 0) }
+        if state.cards.joined().contains(where: { $0.id == BumpItem.music[0].id }) { refreshTrack(after: 0); refreshAirPlay() }
         var active: Set<String> = Volume.muted ? [BumpItem.silent] : []
         if KeepAwake.on { active.insert(BumpItem.awake) }
         if Microphone.muted { active.insert(BumpItem.mic) }
         if let current = AudioOutputs.current { active.insert("output-\(current)") }
+        active.formUnion(airPlay.filter(\.selected).map { "airplay-\($0.name)" })
         state.active = active
     }
 
@@ -375,6 +394,9 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case let id where AgentActivityMonitor.agents.contains(id): onAgentTap(id)
         case let id where id.hasPrefix("file-"):
             if let file = trayFiles.first(where: { "file-\($0.path)" == id }) { NSWorkspace.shared.open(file) }
+        case let id where id.hasPrefix("airplay-"):
+            let name = String(id.dropFirst("airplay-".count))
+            NowPlaying.setAirPlay(name, selected: !state.active.contains(id)) { [weak self] in self?.refreshAirPlay() }
         case let id where id.hasPrefix("output-"):
             if let device = UInt32(id.dropFirst("output-".count)) { AudioOutputs.select(device) }
             refreshToggles()

@@ -375,6 +375,8 @@ print("Token cost OK")
 
 assert(trackText("Radiohead - Reckoner\n") == "Radiohead - Reckoner")
 assert(trackText(" - ") == nil)
+assert(airPlayDevices("Computer\tcomputer\ttrue\nKitchen\tHomePod\tfalse\n\nbroken\n") == [AirPlayDevice(name: "Computer", symbol: "laptopcomputer", selected: true), AirPlayDevice(name: "Kitchen", symbol: "homepod.fill", selected: false)])
+assert(appleScriptString("Marcin\'s \"Pod\" \\") == "\"Marcin\'s \\\"Pod\\\" \\\\\"")
 assert(trackText("") == nil)
 assert(trackText("- Episode 12") == "Episode 12")
 print("Track text OK")

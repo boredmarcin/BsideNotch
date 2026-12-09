@@ -36,6 +36,30 @@ func outputSymbol(name: String, kind: String) -> String {
     }
 }
 
+/// Speaker the Music app can play to over AirPlay.
+struct AirPlayDevice: Equatable { let name: String; let symbol: String; let selected: Bool }
+
+/// Music's reply, one "name<tab>kind<tab>selected" line per speaker.
+func airPlayDevices(_ reply: String) -> [AirPlayDevice] {
+    reply.split(separator: "\n").compactMap { line in
+        let f = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+        guard f.count == 3, !f[0].isEmpty else { return nil }
+        let symbol = switch f[1] {
+        case "HomePod": "homepod.fill"
+        case "Apple TV": "appletv.fill"
+        case "computer": "laptopcomputer"
+        case "Bluetooth device": "headphones"
+        default: "hifispeaker.fill"
+        }
+        return AirPlayDevice(name: f[0], symbol: symbol, selected: f[2] == "true")
+    }
+}
+
+/// Text as an AppleScript string literal.
+func appleScriptString(_ text: String) -> String {
+    "\"" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
+}
+
 /// Track line from a player's reply; empty or bare separator means nothing is loaded.
 func trackText(_ reply: String) -> String? {
     let t = reply.trimmingCharacters(in: .whitespacesAndNewlines)

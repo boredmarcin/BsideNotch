@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- AirPlay for the Music app: while Music is running, an AirPlay icon joins the music controls; hover it and click a speaker (HomePod, Apple TV) to play there or stop playing there.
+
 ### Changed
 - Tray files are larger thumbnails of a fixed size; they no longer grow under the pointer.
 - The tray's drawer shows five files at a time; scroll over it to reach the rest. A fade marks the side where more wait.

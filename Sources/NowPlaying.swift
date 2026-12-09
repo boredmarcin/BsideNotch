@@ -44,3 +44,37 @@ extension NowPlaying {
         }
     }
 }
+
+extension NowPlaying {
+    private static var musicRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Music").isEmpty }
+
+    /// Speakers the Music app can play to; empty when Music is not running (it is never launched for this).
+    static func airPlay(_ done: @escaping @MainActor ([AirPlayDevice]) -> Void) {
+        guard musicRunning else { DispatchQueue.main.async { MainActor.assumeIsolated { done([]) } }; return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let source = """
+            tell application "Music"
+                set out to ""
+                repeat with d in AirPlay devices
+                    set out to out & (name of d) & tab & (kind of d as text) & tab & (selected of d as text) & linefeed
+                end repeat
+                return out
+            end tell
+            """
+            var error: NSDictionary?
+            let devices = airPlayDevices(NSAppleScript(source: source)?.executeAndReturnError(&error).stringValue ?? "")
+            DispatchQueue.main.async { MainActor.assumeIsolated { done(devices) } }
+        }
+    }
+
+    /// Adds the speaker to, or takes it out of, the ones Music plays to.
+    static func setAirPlay(_ name: String, selected: Bool, then done: @escaping @MainActor () -> Void) {
+        guard musicRunning else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            var error: NSDictionary?
+            NSAppleScript(source: "tell application \"Music\" to set selected of (first AirPlay device whose name is \(appleScriptString(name))) to \(selected)")?
+                .executeAndReturnError(&error)
+            DispatchQueue.main.async { MainActor.assumeIsolated { done() } }
+        }
+    }
+}

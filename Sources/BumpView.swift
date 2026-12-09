@@ -90,6 +90,7 @@ extension BumpItem {
     static let pomodoro = "Pomodoro"
     static let tray = "Tray"
     static let output = "Output"
+    static let airPlay = "AirPlay"
     static let controls = [
         BumpItem(id: silent, symbol: "speaker.wave.2.fill", activeSymbol: "speaker.slash.fill"),
     ]
@@ -474,7 +475,7 @@ struct BumpView: View {
             }).joined(separator: "\n")
         }
         if BumpItem.music.contains(where: { $0.id == item.id }), let track = state.nowPlaying { return "\(item.id)\n\(track)" }
-        if item.choice { return (item.title ?? item.id) + (state.active.contains(item.id) ? "\nCurrent output" : "") }
+        if item.choice { return (item.title ?? item.id) + (state.active.contains(item.id) ? (item.id.hasPrefix("airplay-") ? "\nPlaying here" : "\nCurrent output") : "") }
         guard item.activeSymbol != nil else { return item.title ?? item.id }
         return "\(item.id) \(state.active.contains(item.id) ? "on" : "off")"
     }
