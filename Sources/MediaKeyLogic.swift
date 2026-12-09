@@ -47,6 +47,7 @@ func airPlayDevices(_ reply: String) -> [AirPlayDevice] {
         let symbol = switch f[1] {
         case "HomePod": "homepod.fill"
         case "Apple TV": "appletv.fill"
+        case "TV": "tv"
         case "computer": "laptopcomputer"
         case "Bluetooth device": "headphones"
         default: "hifispeaker.fill"
