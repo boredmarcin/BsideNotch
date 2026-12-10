@@ -163,7 +163,7 @@ enum AudioOutputs {
     }
 }
 
-/// Keeps the Mac from idle sleep (the display may still sleep) while on - e.g. during long agent runs.
+/// Keeps the Mac and its display from idle sleep while on - e.g. during long agent runs.
 enum KeepAwake {
     nonisolated(unsafe) private static var assertion: IOPMAssertionID = 0
 
