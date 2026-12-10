@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Keep awake now keeps the display on too; before, only the Mac stayed awake and the screen still turned off and locked.
+
 ## 0.1.5 - 2026-12-09
 
 ### Added

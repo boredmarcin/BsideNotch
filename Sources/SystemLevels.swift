@@ -172,7 +172,7 @@ enum KeepAwake {
     static func set(_ on: Bool) {
         if on, assertion == 0 {
             var id: IOPMAssertionID = 0
-            if IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleSystemSleep as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
+            if IOPMAssertionCreateWithName(kIOPMAssertPreventUserIdleDisplaySleep as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
                                            "BsideNotch Keep Awake" as CFString, &id) == kIOReturnSuccess { assertion = id }
         } else if !on, assertion != 0 {
             IOPMAssertionRelease(assertion)
