@@ -5,6 +5,9 @@
 ### Added
 - Demo mode for screenshots and recordings: launched with `-demo YES`, the app shows fixed sample data in place of real limits, sessions, statistics, devices, clipboard and snippets, and saves nothing.
 
+### Fixed
+- Menu bar window: no darker square corners around the rounded glass.
+
 ## 0.1.8 - 2026-12-13
 
 ### Added

@@ -37,6 +37,11 @@ import SwiftUI
         let screen = display?.frame ?? .zero
         let top = display.map { $0.visibleFrame.maxY } ?? anchor.minY   // bottom edge of the menu bar
         let host = NSHostingView(rootView: MenuBarView(close: { [weak self] in self?.close() }))
+        // The window's content is cut to the glass's rounded shape, so nothing of it shows in the square corners.
+        host.wantsLayer = true
+        host.layer?.cornerRadius = 16
+        host.layer?.cornerCurve = .continuous
+        host.layer?.masksToBounds = true
         host.safeAreaRegions = []   // no inset for the menu bar: the glass starts at the panel's top edge
         let size = host.fittingSize
         let x = min(max(anchor.midX - size.width / 2, screen.minX + 8), screen.maxX - size.width - 8)
@@ -48,6 +53,7 @@ import SwiftUI
         panel.level = .popUpMenu
         panel.contentView = host
         panel.makeKeyAndOrderFront(nil)
+        DispatchQueue.main.async { panel.invalidateShadow() }   // the shadow follows the rounded content once it is drawn
         log.info("menu panel: top \(top) anchor \(anchor.minY) frame \(panel.frame.debugDescription, privacy: .public)")
         self.panel = panel
         item.button?.highlight(true)
