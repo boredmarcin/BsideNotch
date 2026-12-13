@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 - 2026-12-13 (security)
 
 - Security: the Claude Code hook now records only the event name, session id, working folder and notification type. Earlier versions stored the whole hook input (prompts, tool input and output) in `claude-events.jsonl` until the next launch. Hooks installed by an earlier version are replaced at launch.
 - The events file and kept screenshots are removed when BsideNotch quits; the hook writes nothing while the app is not running
