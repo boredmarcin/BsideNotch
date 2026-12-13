@@ -2,6 +2,7 @@ import Charts
 import CoreBluetooth
 import ServiceManagement
 import SwiftUI
+import UniformTypeIdentifiers
 
 extension Notification.Name {
     static let previewAlert = Notification.Name("BsideNotchPreviewAlert")
@@ -861,6 +862,7 @@ private struct GeneralPane: View {
     @AppStorage(Prefs.stripDisplay) private var display = "outer"
     @AppStorage(Prefs.checkUpdates) private var checkUpdates = true
     @AppStorage(Prefs.controlLabels) private var controlLabels = true
+    @AppStorage(Prefs.excludedApps) private var excludedApps = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -918,7 +920,41 @@ private struct GeneralPane: View {
                      : "The strips stay on the display with the menu bar. An edge shared with another display is easy to overshoot.")
                     .foregroundStyle(.secondary)
             }
+            Section {
+                ForEach(excluded, id: \.self) { id in
+                    let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+                    LabeledContent {
+                        Button("Remove") { excludedApps = excluded.filter { $0 != id }.joined(separator: "\n") }
+                    } label: {
+                        Label {
+                            Text(url.map { FileManager.default.displayName(atPath: $0.path) } ?? id)
+                        } icon: {
+                            if let url { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 20, height: 20) }
+                        }
+                    }
+                }
+                Button("Add App…") { addExcludedApps() }
+            } header: {
+                Text("Hidden in apps")
+            } footer: {
+                Text("While one of these apps is in front, both strips stay hidden and the volume and brightness keys show the system display.")
+                    .foregroundStyle(.secondary)
+            }
         }
+    }
+
+    private var excluded: [String] { excludedApps.split(separator: "\n").map(String.init) }
+
+    private func addExcludedApps() {
+        let open = NSOpenPanel()
+        open.directoryURL = URL(fileURLWithPath: "/Applications")
+        open.allowedContentTypes = [.application]
+        open.allowsMultipleSelection = true
+        open.prompt = "Add"
+        guard open.runModal() == .OK else { return }
+        var list = excluded
+        for id in open.urls.compactMap({ Bundle(url: $0)?.bundleIdentifier }) where !list.contains(id) { list.append(id) }
+        excludedApps = list.joined(separator: "\n")
     }
 }
 

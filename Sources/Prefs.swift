@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// UserDefaults keys and defaults shared by the settings window (@AppStorage) and the edges.
 enum Prefs {
@@ -37,6 +37,7 @@ enum Prefs {
     static let screenshotFreeze = "screenshotFreeze"   // still image of the screen while the area is selected
     static let screenshotMarks = "screenshotMarks"     // toolbar after the selection; off = the shot is taken at once
     static let screenshotFolder = "screenshotFolder"   // path; "" = where macOS saves screenshots
+    static let excludedApps = "excludedApps"       // "\n"-joined bundle ids
 
     static func register() {
         UserDefaults.standard.register(defaults: [
@@ -44,7 +45,7 @@ enum Prefs {
             ringWindow: "5h", limit5h: 90.0, limitWeek: 90.0, batteryLow: defaultLowBattery, useDeviceLevel: true,
             alertWave: true, announceConnect: true, announceDisconnect: true,
             leftEnabled: true, rightEnabled: true, stripPosition: "center", stripDisplay: "outer",
-            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, trayMinutes: 30.0, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "",
+            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, trayMinutes: 30.0, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "", excludedApps: "",
         ])
     }
 
@@ -52,6 +53,11 @@ enum Prefs {
     static func double(_ key: String) -> Double { UserDefaults.standard.double(forKey: key) }
     static func string(_ key: String) -> String { UserDefaults.standard.string(forKey: key) ?? "" }
     static func list(_ key: String) -> [String] { string(key).split(separator: "\n").map(String.init) }
+
+    /// The app in front is on the "Hidden in apps" list: strips are hidden and the keys keep the system HUD.
+    static var frontExcluded: Bool {
+        NSWorkspace.shared.frontmostApplication?.bundleIdentifier.map(list(excludedApps).contains) ?? false
+    }
 
     /// Agent ids in the user's order; agents added in a later version are appended.
     static var agentOrderList: [String] {

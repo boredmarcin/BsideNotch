@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Hidden in apps (Settings > General): while a chosen app is in front, both strips stay hidden and the volume and brightness keys show the system display.
+
 ## 0.1.7 - 2026-12-13 (security)
 
 - Security: the Claude Code hook now records only the event name, session id, working folder and notification type. Earlier versions stored the whole hook input (prompts, tool input and output) in `claude-events.jsonl` until the next launch. Hooks installed by an earlier version are replaced at launch.

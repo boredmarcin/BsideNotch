@@ -7,6 +7,7 @@ import EventKit
     private let store = EKEventStore()
     private let onChange: (CalendarSummary?) -> Void   // nil = no access yet
     private var timer: Timer?
+    private var lastLog = ""
 
     init(onChange: @escaping (CalendarSummary?) -> Void) { self.onChange = onChange }
 
@@ -36,6 +37,8 @@ import EventKit
         let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? now
         let events = store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: nil))
             .map { TodayEvent(title: $0.title ?? "Event", start: $0.startDate, end: $0.endDate, allDay: $0.isAllDay) }
+        let counts = "\(events.count) today, \(events.filter { $0.end > now }.count) left, \(store.calendars(for: .event).count) calendars"
+        if counts != lastLog { log.info("calendar: \(counts, privacy: .public)"); lastLog = counts }
         onChange(calendarSummary(events, now: now))
     }
 }

@@ -164,6 +164,9 @@ struct BsideNotchApp: App {
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.applyPrefs() }
         }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.edges.forEach { $0.applyPrefs() } }
+        }
         NotificationCenter.default.addObserver(forName: .previewAlert, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.edges.forEach { $0.previewAlert() } }
         }
@@ -217,7 +220,7 @@ struct BsideNotchApp: App {
     }
 
     private func handleKey(_ key: MediaKey, down: Bool, fine: Bool) -> Bool {
-        guard Prefs.bool(Prefs.replaceHUD), Prefs.bool(Prefs.leftEnabled),
+        guard Prefs.bool(Prefs.replaceHUD), Prefs.bool(Prefs.leftEnabled), !Prefs.frontExcluded,
               let hudEdge = edges.first(where: { $0.edge == .left }) else { return false }
         switch key {
         case .volumeUp, .volumeDown, .mute:

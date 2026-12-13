@@ -52,7 +52,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         }
     }
 
-    private var enabled: Bool { Prefs.bool(edge == .left ? Prefs.leftEnabled : Prefs.rightEnabled) }
+    private var enabled: Bool { Prefs.bool(edge == .left ? Prefs.leftEnabled : Prefs.rightEnabled) && !Prefs.frontExcluded }
 
     private var calendar: CalendarSummary?   // nil = no calendar access yet
 
@@ -134,7 +134,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             reposition()
             if !panel.isVisible { panel.orderFrontRegardless() }
         } else if panel.isVisible {
-            log.notice("close: strip turned off")
+            log.notice("close: strip turned off or app excluded")
             setExpanded(false)
             panel.orderOut(nil)
         }
