@@ -1,12 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="BsideNotch icon">
-</p>
-
-<h1 align="center">BsideNotch</h1>
-
-<p align="center">
-  A notch that lives on the side of your screen.<br>
-  AI agent limits on the right, Mac controls on the left.
+  <img src="docs/banner.jpg" alt="BsideNotch - a notch on the side of your screen: AI agents on the right, your Mac on the left">
 </p>
 
 <p align="center">
@@ -103,3 +96,7 @@ Agent logos come from [Simple Icons](https://simpleicons.org) (CC0). The logos a
 ## License
 
 [MIT](LICENSE)
+
+<p align="center">
+  <img src="docs/banner-icon.jpg" alt="BsideNotch: AI agent limits, volume and brightness, clipboard history, snippets">
+</p>
