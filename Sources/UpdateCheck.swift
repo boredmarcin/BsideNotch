@@ -13,6 +13,11 @@ func isNewer(_ remote: String, than local: String) -> Bool {
     return false
 }
 
+/// Only a GitHub page of this repository is ever opened from the update notice.
+func isReleasePage(_ url: URL) -> Bool {
+    url.scheme == "https" && url.host() == "github.com" && url.path().hasPrefix("/boredmarcin/BsideNotch/")
+}
+
 /// Latest GitHub release of this app: tag and page, or nil when the request fails.
 enum UpdateCheck {
     static let latestURL = URL(string: "https://api.github.com/repos/boredmarcin/BsideNotch/releases/latest")!
@@ -24,7 +29,7 @@ enum UpdateCheck {
               (response as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let tag = json["tag_name"] as? String,
-              let page = (json["html_url"] as? String).flatMap(URL.init(string:)) else { return nil }
+              let page = (json["html_url"] as? String).flatMap(URL.init(string:)), isReleasePage(page) else { return nil }
         return (tag.trimmingCharacters(in: CharacterSet(charactersIn: "vV")), page)
     }
 }

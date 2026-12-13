@@ -97,7 +97,7 @@ func codexActivityEvent(line: Data) -> String? {
 }
 
 /// Claude Code settings with the BsideNotch hooks added (each event once) or, with `install: false`, removed.
-/// Hooks of other tools are left as they are.
+/// Hooks of other tools are left as they are; ours are known by the events file they write to, whatever the version.
 func claudeSettings(_ settings: [String: Any], hookCommand: String, install: Bool) -> [String: Any] {
     let events: [(String, String?)] = [
         ("UserPromptSubmit", nil), ("PreToolUse", nil), ("PostToolUse", nil), ("PostToolUseFailure", nil),
@@ -107,7 +107,7 @@ func claudeSettings(_ settings: [String: Any], hookCommand: String, install: Boo
     var settings = settings
     var hooks = settings["hooks"] as? [String: Any] ?? [:]
     func isOurs(_ group: Any) -> Bool {
-        ((group as? [String: Any])?["hooks"] as? [[String: Any]])?.contains { $0["command"] as? String == hookCommand } ?? false
+        ((group as? [String: Any])?["hooks"] as? [[String: Any]])?.contains { ($0["command"] as? String)?.contains("BsideNotch/claude-events.jsonl") == true } ?? false
     }
     for (event, matcher) in events {
         var groups = (hooks[event] as? [Any] ?? []).filter { !isOurs($0) }

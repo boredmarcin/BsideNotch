@@ -549,7 +549,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
            sameDevice(last.name, name) { return }
         lastNotice = (name, connected, Date())
         announcedAt[name] = Date()
-        log.notice("announce \(connected ? "connected" : "disconnected", privacy: .public) \(name, privacy: .public)")
+        log.notice("announce \(connected ? "connected" : "disconnected", privacy: .public) \(name)")
         let item = BumpItem(id: name, symbol: symbol, ring: state.usage[name] != nil)
         showEvent(BumpEvent(item: item, text: "\(name) \(connected ? "connected" : "disconnected")", leaving: !connected))
     }
@@ -571,7 +571,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         let low = lowNow.intersection(lowLastRead)
         lowLastRead = lowNow
         if !low.subtracting(state.low).isEmpty {
-            log.notice("low battery: \(batteries.filter { low.contains($0.name) }.map { "\($0.name) \(Int($0.percent))%" }.joined(separator: ", "), privacy: .public)")
+            log.notice("low battery: \(batteries.filter { low.contains($0.name) }.map { "\($0.name) \(Int($0.percent))%" }.joined(separator: ", "))")
         }
         state.low = low
         state.charging = Set(batteries.filter(\.charging).map(\.name))

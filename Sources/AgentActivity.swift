@@ -4,8 +4,9 @@ import Foundation
 /// Codex from its session logs (no setup). Reports whether any session waits for a decision and when a turn ends.
 @MainActor final class AgentActivityMonitor {
     nonisolated static let eventsURL = URL.applicationSupportDirectory.appending(path: "BsideNotch/claude-events.jsonl")
-    /// Hook command: appends the hook's JSON input as one line; silent and harmless if the app is gone.
-    nonisolated static let hookCommand = #"{ cat; echo; } >> "$HOME/Library/Application Support/BsideNotch/claude-events.jsonl" 2>/dev/null || true"#
+    /// Hook command: appends four fields of the hook's JSON input as one line (never prompts, tool input or output),
+    /// and only while the app runs - the file exists from launch to quit.
+    nonisolated static let hookCommand = #"f="$HOME/Library/Application Support/BsideNotch/claude-events.jsonl"; [ -f "$f" ] && /usr/bin/jq -c '{hook_event_name,session_id,cwd,notification_type}' >> "$f" 2>/dev/null; true"#
 
     typealias Signal = (agent: String, signal: AgentSignal)
     static let agents = ["Claude Code", "Codex"]
@@ -25,7 +26,8 @@ import Foundation
 
     func start() {
         // Events from before this launch say nothing about now.
-        FileManager.default.createFile(atPath: Self.eventsURL.path, contents: nil)
+        try? FileManager.default.removeItem(at: Self.eventsURL)
+        FileManager.default.createFile(atPath: Self.eventsURL.path, contents: nil, attributes: [.posixPermissions: 0o600])
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
@@ -111,6 +113,13 @@ enum ClaudeHooks {
     static var isInstalled: Bool {
         guard let settings = try? read() else { return false }
         return claudeSettings(settings, hookCommand: AgentActivityMonitor.hookCommand, install: true) as NSDictionary == settings as NSDictionary
+    }
+
+    /// Replaces hooks written by an earlier version (they logged the whole hook input) with the current command.
+    static func upgrade() {
+        guard let settings = try? read(), !isInstalled,
+              claudeSettings(settings, hookCommand: AgentActivityMonitor.hookCommand, install: false) as NSDictionary != settings as NSDictionary else { return }
+        try? set(installed: true)
     }
 
     /// Writes the settings back with the hooks added or removed; keeps a one-time backup of the original file.

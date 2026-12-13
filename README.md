@@ -62,7 +62,9 @@ Asked for in the welcome guide, never at launch, and each is optional:
 | Calendar | Today's events |
 | Camera | The mirror |
 
-Live Claude Code status needs a small hook in `~/.claude/settings.json`; Settings > AI Agents > Connect adds it (with a backup) and Disconnect removes it. Usage data comes from the agents' own CLI and local logs - nothing leaves your Mac.
+Live Claude Code status needs a small hook in `~/.claude/settings.json`; Settings > AI Agents > Connect adds it (with a backup) and Disconnect removes it. The hook passes on only the event name, session id, working folder and notification type - never prompts, tool input or output - and only while BsideNotch runs. Usage data comes from the agents' own CLI and local logs - nothing leaves your Mac.
+
+A screenshot taken with Cmd+Shift+2 is copied to the clipboard on its own after 8 seconds unless you close it first, so it also reaches Universal Clipboard and clipboard managers. Shots kept in the tray are deleted when they leave it and when BsideNotch quits.
 
 ## Requirements
 

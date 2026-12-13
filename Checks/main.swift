@@ -221,7 +221,7 @@ assert(hook.event == "Notification" && hook.session == "s1" && hook.detail == "p
 assert(codexActivityEvent(line: Data(#"{"type":"event_msg","payload":{"type":"task_complete"}}"#.utf8)) == "task_complete")
 assert(codexActivityEvent(line: Data(#"{"type":"event_msg","payload":{"type":"token_count"}}"#.utf8)) == nil)
 // Hook install keeps other tools' hooks, is idempotent and removes cleanly
-let cmd = "{ cat; echo; } >> events"
+let cmd = "jq >> BsideNotch/claude-events.jsonl"
 let otherTools: [String: Any] = ["model": "opus", "hooks": ["Stop": [["hooks": [["type": "command", "command": "say done"]]]]]]
 let on = claudeSettings(otherTools, hookCommand: cmd, install: true)
 let stopGroups = (on["hooks"] as! [String: Any])["Stop"] as! [[String: Any]]
@@ -230,6 +230,11 @@ assert(claudeSettings(on, hookCommand: cmd, install: true) as NSDictionary == on
 assert(((on["hooks"] as! [String: Any])["Notification"] as! [[String: Any]])[0]["matcher"] as? String == "permission_prompt|elicitation_dialog")
 assert(claudeSettings(on, hookCommand: cmd, install: false) as NSDictionary == otherTools as NSDictionary)
 assert(claudeSettings([:], hookCommand: cmd, install: false).isEmpty)
+let oldHook: [String: Any] = ["hooks": ["Stop": [["hooks": [["type": "command", "command": #"{ cat; echo; } >> "$HOME/Library/Application Support/BsideNotch/claude-events.jsonl" 2>/dev/null || true"#]]]]]]
+assert(claudeSettings(oldHook, hookCommand: cmd, install: false).isEmpty)
+assert(isReleasePage(URL(string: "https://github.com/boredmarcin/BsideNotch/releases/tag/v0.1.7")!))
+assert(!isReleasePage(URL(string: "https://github.com.evil.io/boredmarcin/BsideNotch/")!))
+assert(!isReleasePage(URL(string: "file:///boredmarcin/BsideNotch/x")!))
 print("Agent activity OK")
 
 // Scrolling: one card per trackpad gesture, momentum ignored

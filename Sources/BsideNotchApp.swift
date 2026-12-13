@@ -54,7 +54,13 @@ struct BsideNotchApp: App {
         }
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        try? FileManager.default.removeItem(at: AgentActivityMonitor.eventsURL)
+        try? FileManager.default.removeItem(at: ScreenshotTool.folder)
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        ClaudeHooks.upgrade()
         menuBar = MenuBarPanel()
         scheduleUpdateCheck()
         ScreenshotTool.shared.onShot = { [weak self] url in self?.edges.first { $0.edge == .right }?.addToTray(url) }
@@ -254,7 +260,7 @@ struct BsideNotchApp: App {
             for i in batteries.indices { batteries[i].low = isLow(batteries[i], fallback: fallback, useDeviceLevel: useDevice) }
             if AppModel.shared.batteries != batteries { AppModel.shared.batteries = batteries }
             let summary = batteries.map { "\($0.name) \(Int($0.percent))% #\($0.connection ?? "-")" }.joined(separator: ", ")
-            if summary != lastBatteryLog { log.info("batteries: \(summary, privacy: .public)") }
+            if summary != lastBatteryLog { log.info("batteries: \(summary)") }
             lastBatteryLog = summary
             let hidden = Prefs.list(Prefs.hiddenDevices)
             controls?.setBatteries(batteries.filter { !hidden.contains($0.name) })
