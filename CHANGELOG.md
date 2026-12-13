@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 - 2026-12-13
 
 ### Added
+- Snippets (Settings > Snippets): type a shortcut such as `:sig` in any app and it is replaced by its text. Keys are watched only while at least one snippet exists; nothing typed is stored.
+- Clipboard history (Settings > Clipboard, off by default): text and images you copy are kept for 7 days on this Mac; ⌘⇧V shows the last 15 with search, Return pastes. Copies marked as secret by password managers and copied files are skipped.
+- Strip look (Settings > General): Black as before, Semi Glass (dark glass that lets the background show through) and an experimental Liquid Glass.
+- Polish translation; the app follows the system language. Other languages are welcome as pull requests to `Sources/Localizable.xcstrings`.
 - Hidden in apps (Settings > General): while a chosen app is in front, both strips stay hidden and the volume and brightness keys show the system display.
 
 ## 0.1.7 - 2026-12-13 (security)

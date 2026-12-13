@@ -1,0 +1,3433 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ""
+          }
+        }
+      }
+    },
+    "\nCurrent output": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\nBieżące wyjście"
+          }
+        }
+      }
+    },
+    "\nPlaying here": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\nGra tutaj"
+          }
+        }
+      }
+    },
+    " (asks)": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (pyta)"
+          }
+        }
+      }
+    },
+    " · %@ · %@ tokens · %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · %1$@ · %2$@ tokenów · %3$@"
+          }
+        }
+      }
+    },
+    " · no activity": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · brak aktywności"
+          }
+        }
+      }
+    },
+    " · resets %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · odnowienie %@"
+          }
+        }
+      }
+    },
+    " · updated %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · aktualizacja %@"
+          }
+        }
+      }
+    },
+    " · ↻ %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · ↻ %@"
+          }
+        }
+      }
+    },
+    "%@ %lld%%": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %lld%%"
+          }
+        }
+      }
+    },
+    "%@ (as macOS)": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (jak macOS)"
+          }
+        }
+      }
+    },
+    "%@ - turned off": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ - wyłączone"
+          }
+        }
+      }
+    },
+    "%@ connected": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ - połączono"
+          }
+        }
+      }
+    },
+    "%@ disconnected": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ - rozłączono"
+          }
+        }
+      }
+    },
+    "%@ · %@ · %@ tokens": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ · %3$@ tokenów"
+          }
+        }
+      }
+    },
+    "%@%@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@%@"
+          }
+        }
+      }
+    },
+    "%lld": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
+    },
+    "%lld days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dni"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dni"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dzień"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dni"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld sessions": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld session"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sessions"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesje"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesji"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesja"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesji"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld sessions: ": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld session: "
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sessions: "
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesje: "
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesji: "
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesja: "
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesji: "
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld%%": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%"
+          }
+        }
+      }
+    },
+    "+%lld more": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld więcej"
+          }
+        }
+      }
+    },
+    ", no activity": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", brak aktywności"
+          }
+        }
+      }
+    },
+    "1 hour": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 godzina"
+          }
+        }
+      }
+    },
+    "10 minutes": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 minut"
+          }
+        }
+      }
+    },
+    "24 hours": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 godziny"
+          }
+        }
+      }
+    },
+    "30 days": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 dni"
+          }
+        }
+      }
+    },
+    "30 minutes": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 minut"
+          }
+        }
+      }
+    },
+    "5-hour": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5-godzinny"
+          }
+        }
+      }
+    },
+    "5-hour limit": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit 5-godzinny"
+          }
+        }
+      }
+    },
+    "5-hour limit alert at": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm limitu 5-godzinnego od"
+          }
+        }
+      }
+    },
+    "5h": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 h"
+          }
+        }
+      }
+    },
+    "7 days": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 dni"
+          }
+        }
+      }
+    },
+    "A notch on the side of your screen. Push the cursor against the right edge for your AI agents, the left edge for volume, brightness and batteries.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notch z boku ekranu. Dociśnij kursor do prawej krawędzi, żeby zobaczyć agentów AI, a do lewej - głośność, jasność i baterie."
+          }
+        }
+      }
+    },
+    "A notch that lives on the side of your screen.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notch, który mieszka z boku ekranu."
+          }
+        }
+      }
+    },
+    "AI Agents": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenci AI"
+          }
+        }
+      }
+    },
+    "AI agents": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenci AI"
+          }
+        }
+      }
+    },
+    "AI agents and their limits are set up in AI Agents.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentów AI i ich limity ustawisz w sekcji Agenci AI."
+          }
+        }
+      }
+    },
+    "API value": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartość API"
+          }
+        }
+      }
+    },
+    "API value per day, last %lld days.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartość API dziennie, ostatnie %lld dni."
+          }
+        }
+      }
+    },
+    "About": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O aplikacji"
+          }
+        }
+      }
+    },
+    "Accessibility access": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostęp do Dostępności"
+          }
+        }
+      }
+    },
+    "Accessibility access granted": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostęp do Dostępności przyznany"
+          }
+        }
+      }
+    },
+    "Activity": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktywność"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj"
+          }
+        }
+      }
+    },
+    "Add App…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj aplikację…"
+          }
+        }
+      }
+    },
+    "Add Snippet": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj skrót"
+          }
+        }
+      }
+    },
+    "Agent logos from Simple Icons (CC0). Trademarks belong to their owners.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logo agentów z Simple Icons (CC0). Znaki towarowe należą do ich właścicieli."
+          }
+        }
+      }
+    },
+    "Agent status": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status agentów"
+          }
+        }
+      }
+    },
+    "Agents on the right edge": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenci na prawej krawędzi"
+          }
+        }
+      }
+    },
+    "AirDrop": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop"
+          }
+        }
+      }
+    },
+    "Alert": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm"
+          }
+        }
+      }
+    },
+    "Alerts": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarmy"
+          }
+        }
+      }
+    },
+    "All day": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cały dzień"
+          }
+        }
+      }
+    },
+    "Allow Bluetooth…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zezwól na Bluetooth…"
+          }
+        }
+      }
+    },
+    "Allow the camera": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zezwól na kamerę"
+          }
+        }
+      }
+    },
+    "Allow…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zezwól…"
+          }
+        }
+      }
+    },
+    "Arrow": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strzałka"
+          }
+        }
+      }
+    },
+    "Asks for access": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poprosi o dostęp"
+          }
+        }
+      }
+    },
+    "Audio output": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyjście audio"
+          }
+        }
+      }
+    },
+    "Audio output switcher": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przełącznik wyjścia audio"
+          }
+        }
+      }
+    },
+    "Audio output: hover the output icon above Silent and pick a device from the drawer (shown with two or more outputs). Music: previous, play / pause and next - work with any player, like the keyboard's media keys.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyjście audio: najedź na ikonę wyjścia nad Wyciszeniem i wybierz urządzenie z szuflady (widoczna przy co najmniej dwóch wyjściach). Muzyka: poprzedni, odtwarzaj / pauza i następny - działają z każdym odtwarzaczem, tak jak klawisze multimedialne."
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatycznie"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wstecz"
+          }
+        }
+      }
+    },
+    "Batteries": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baterie"
+          }
+        }
+      }
+    },
+    "Black": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czarny"
+          }
+        }
+      }
+    },
+    "Blue strip: an agent waits for your decision (Claude Code only). Green waves: an agent finished. Red waves: it stopped on an error. Connecting adds small hooks to ~/.claude/settings.json that write events to a file on this Mac; nothing leaves it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niebieski pasek: agent czeka na Twoją odpowiedź (tylko Claude Code). Zielone fale: agent skończył. Czerwone fale: zatrzymał się na błędzie. Połączenie dodaje do ~/.claude/settings.json małe hooki, które zapisują zdarzenia do pliku na tym Macu; nic go nie opuszcza."
+          }
+        }
+      }
+    },
+    "Bluetooth access": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostęp do Bluetooth"
+          }
+        }
+      }
+    },
+    "Bluetooth access granted": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostęp do Bluetooth przyznany"
+          }
+        }
+      }
+    },
+    "Bluetooth access makes connect and disconnect notices instant.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z dostępem do Bluetooth powiadomienia o połączeniu i rozłączeniu pojawiają się natychmiast."
+          }
+        }
+      }
+    },
+    "Blur": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozmycie"
+          }
+        }
+      }
+    },
+    "Box": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramka"
+          }
+        }
+      }
+    },
+    "BsideNotch": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BsideNotch"
+          }
+        }
+      }
+    },
+    "BsideNotch shows the battery of your trackpad, headphones and other accessories, and greets them the moment they connect. Instant notices need Bluetooth access.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BsideNotch pokazuje baterię gładzika, słuchawek i innych akcesoriów oraz wita je w chwili połączenia. Natychmiastowe powiadomienia wymagają dostępu do Bluetooth."
+          }
+        }
+      }
+    },
+    "CLI not found - install Claude Code to see limits": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie znaleziono CLI - zainstaluj Claude Code, żeby widzieć limity"
+          }
+        }
+      }
+    },
+    "Calendar": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalendarz"
+          }
+        }
+      }
+    },
+    "Calendar card": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta kalendarza"
+          }
+        }
+      }
+    },
+    "Camera": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera"
+          }
+        }
+      }
+    },
+    "Camera & mic": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera i mikrofon"
+          }
+        }
+      }
+    },
+    "Camera access is off\nin Privacy & Security": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostęp do kamery jest wyłączony\nw Prywatność i ochrona"
+          }
+        }
+      }
+    },
+    "Camera in use": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera w użyciu"
+          }
+        }
+      }
+    },
+    "Camera mirror": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lusterko z kamery"
+          }
+        }
+      }
+    },
+    "Camera on hover, left": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera po najechaniu, lewa"
+          }
+        }
+      }
+    },
+    "Centre": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Środek"
+          }
+        }
+      }
+    },
+    "Charging": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ładowanie"
+          }
+        }
+      }
+    },
+    "Check for updates": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzaj aktualizacje"
+          }
+        }
+      }
+    },
+    "Checking…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzam…"
+          }
+        }
+      }
+    },
+    "Choose": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz"
+          }
+        }
+      }
+    },
+    "Choose…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz…"
+          }
+        }
+      }
+    },
+    "Claude Code": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        }
+      }
+    },
+    "Claude Code CLI found": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znaleziono CLI Claude Code"
+          }
+        }
+      }
+    },
+    "Claude Code colours": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolory dla Claude Code"
+          }
+        }
+      }
+    },
+    "Claude Code connected": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code połączony"
+          }
+        }
+      }
+    },
+    "Clear History": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyczyść historię"
+          }
+        }
+      }
+    },
+    "Click the timer to start or stop. The ring fills as the session runs; at the end the strip waves orange.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kliknij minutnik, żeby zacząć albo zatrzymać. Pierścień wypełnia się w trakcie sesji; na koniec pasek faluje na pomarańczowo."
+          }
+        }
+      }
+    },
+    "Click to allow calendar access": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kliknij, żeby zezwolić na dostęp do kalendarza"
+          }
+        }
+      }
+    },
+    "Clipboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schowek"
+          }
+        }
+      }
+    },
+    "Clipboard history with ⌘⇧V": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historia schowka pod ⌘⇧V"
+          }
+        }
+      }
+    },
+    "Codex": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex"
+          }
+        }
+      }
+    },
+    "Codex sessions found": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znaleziono sesje Codex"
+          }
+        }
+      }
+    },
+    "Colour while in use": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolor podczas użycia"
+          }
+        }
+      }
+    },
+    "Connected": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połączono"
+          }
+        }
+      }
+    },
+    "Connect…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połącz…"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dalej"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skopiowano"
+          }
+        }
+      }
+    },
+    "Copies itself when the bar runs out": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skopiuje się sam, gdy pasek dobiegnie końca"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiuj"
+          }
+        }
+      }
+    },
+    "Could not connect": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się połączyć"
+          }
+        }
+      }
+    },
+    "Could not save": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zapisać"
+          }
+        }
+      }
+    },
+    "Could not update %@: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zaktualizować %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Counted from the agents' own logs on this Mac. Tokens include cached input. $ = what the same tokens would cost at API list prices - with a subscription you don't pay per token.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liczone z własnych logów agentów na tym Macu. Tokeny obejmują wejście z cache. $ = ile te same tokeny kosztowałyby po cenach z cennika API - w subskrypcji nie płacisz za token."
+          }
+        }
+      }
+    },
+    "Counting tokens - the first run reads the last 30 days of logs…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liczę tokeny - pierwsze uruchomienie czyta logi z ostatnich 30 dni…"
+          }
+        }
+      }
+    },
+    "Day": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzień"
+          }
+        }
+      }
+    },
+    "Day by day, by model": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzień po dniu, według modelu"
+          }
+        }
+      }
+    },
+    "Denied - turn it on in Privacy & Security": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odmówiono - włącz w Prywatność i ochrona"
+          }
+        }
+      }
+    },
+    "Device batteries card": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta baterii urządzeń"
+          }
+        }
+      }
+    },
+    "Devices": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urządzenia"
+          }
+        }
+      }
+    },
+    "Discard": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odrzuć"
+          }
+        }
+      }
+    },
+    "Discard screenshot": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odrzuć zrzut ekranu"
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozłącz"
+          }
+        }
+      }
+    },
+    "Done (Return)": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gotowe (Return)"
+          }
+        }
+      }
+    },
+    "Download": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobierz"
+          }
+        }
+      }
+    },
+    "Drag files to the left edge and drop them on the strip to send them with AirDrop.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeciągnij pliki do lewej krawędzi i upuść na pasek, żeby wysłać je przez AirDrop."
+          }
+        }
+      }
+    },
+    "Drag files to the right edge and drop them on the strip: they wait in a tray until you drag them out.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeciągnij pliki do prawej krawędzi i upuść na pasek: czekają na półce, aż je wyciągniesz."
+          }
+        }
+      }
+    },
+    "Drag to change the order or move something to another page - on the strip you scroll between pages. Faded items are turned off below.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeciągnij, żeby zmienić kolejność albo przenieść coś na inną stronę - na pasku przewijasz między stronami. Przygaszone elementy są wyłączone poniżej."
+          }
+        }
+      }
+    },
+    "Drag to reorder. Hidden agents are not checked at all.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeciągnij, żeby zmienić kolejność. Ukryci agenci nie są w ogóle sprawdzani."
+          }
+        }
+      }
+    },
+    "Effects": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efekty"
+          }
+        }
+      }
+    },
+    "Event": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydarzenie"
+          }
+        }
+      }
+    },
+    "Extras": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodatki"
+          }
+        }
+      }
+    },
+    "File tray": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Półka na pliki"
+          }
+        }
+      }
+    },
+    "Files": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pliki"
+          }
+        }
+      }
+    },
+    "Finished": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skończył"
+          }
+        }
+      }
+    },
+    "Freeze the screen while selecting": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamroź ekran podczas zaznaczania"
+          }
+        }
+      }
+    },
+    "General": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogólne"
+          }
+        }
+      }
+    },
+    "Grant Access…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przyznaj dostęp…"
+          }
+        }
+      }
+    },
+    "Granted": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przyznano"
+          }
+        }
+      }
+    },
+    "Hidden in apps": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryte w aplikacjach"
+          }
+        }
+      }
+    },
+    "Higher": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyżej"
+          }
+        }
+      }
+    },
+    "History is kept on this Mac only, starting from when BsideNotch first ran.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historia jest przechowywana tylko na tym Macu, od pierwszego uruchomienia BsideNotch."
+          }
+        }
+      }
+    },
+    "Image %lld × %lld": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obraz %lld × %lld"
+          }
+        }
+      }
+    },
+    "Keep awake": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie usypiaj"
+          }
+        }
+      }
+    },
+    "Keep awake off": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie usypiaj wył."
+          }
+        }
+      }
+    },
+    "Keep awake on": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie usypiaj wł."
+          }
+        }
+      }
+    },
+    "Keep files in the tray for": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trzymaj pliki na półce przez"
+          }
+        }
+      }
+    },
+    "Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przechowuje kopiowany tekst i obrazy przez 7 dni, tylko na tym Macu. ⌘⇧V pokazuje ostatnie 15: strzałki wybierają, Return wkleja, ⌘1-9 wklejają od razu. Kopie oznaczone przez menedżery haseł jako tajne są pomijane. Wklejanie wymaga Dostępności; bez niej pozycja jest tylko kopiowana."
+          }
+        }
+      }
+    },
+    "Keys": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klawisze"
+          }
+        }
+      }
+    },
+    "Last 7 days": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostatnie 7 dni"
+          }
+        }
+      }
+    },
+    "Left Edge": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lewa krawędź"
+          }
+        }
+      }
+    },
+    "Left edge": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lewa krawędź"
+          }
+        }
+      }
+    },
+    "Limit renewed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit odnowiony"
+          }
+        }
+      }
+    },
+    "Liquid Glass": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liquid Glass"
+          }
+        }
+      }
+    },
+    "Live status": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status na żywo"
+          }
+        }
+      }
+    },
+    "Look": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wygląd"
+          }
+        }
+      }
+    },
+    "Low battery at": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Słaba bateria od"
+          }
+        }
+      }
+    },
+    "Lower": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niżej"
+          }
+        }
+      }
+    },
+    "Main display": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Główny ekran"
+          }
+        }
+      }
+    },
+    "Mark up before taking the shot (arrows, boxes, blur)": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adnotacje przed zrobieniem zrzutu (strzałki, ramki, rozmycie)"
+          }
+        }
+      }
+    },
+    "Mic mute": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyciszenie mikrofonu"
+          }
+        }
+      }
+    },
+    "Mic mute off": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon włączony"
+          }
+        }
+      }
+    },
+    "Mic mute on": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon wyciszony"
+          }
+        }
+      }
+    },
+    "Microphone in use": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon w użyciu"
+          }
+        }
+      }
+    },
+    "Mirror": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lusterko"
+          }
+        }
+      }
+    },
+    "Model": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model"
+          }
+        }
+      }
+    },
+    "Models": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modele"
+          }
+        }
+      }
+    },
+    "Music": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muzyka"
+          }
+        }
+      }
+    },
+    "Music controls card": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta sterowania muzyką"
+          }
+        }
+      }
+    },
+    "Needs Accessibility (System Settings > Privacy & Security)": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wymaga Dostępności (Ustawienia systemowe > Prywatność i ochrona)"
+          }
+        }
+      }
+    },
+    "Needs Screen Recording - until it is allowed, the system picker is used": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wymaga Nagrywania ekranu - do czasu zgody używany jest systemowy celownik"
+          }
+        }
+      }
+    },
+    "New page": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowa strona"
+          }
+        }
+      }
+    },
+    "Next": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Następny"
+          }
+        }
+      }
+    },
+    "No data": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak danych"
+          }
+        }
+      }
+    },
+    "No data yet": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze brak danych"
+          }
+        }
+      }
+    },
+    "No data yet - appears after the first Codex CLI session": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze brak danych - pojawią się po pierwszej sesji Codex CLI"
+          }
+        }
+      }
+    },
+    "No data yet - needs the Claude Code CLI, signed in with a Pro or Max plan": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze brak danych - potrzebne CLI Claude Code zalogowane na plan Pro albo Max"
+          }
+        }
+      }
+    },
+    "No devices with a battery right now": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teraz nie ma urządzeń z baterią"
+          }
+        }
+      }
+    },
+    "No history yet": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze brak historii"
+          }
+        }
+      }
+    },
+    "No matches": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak wyników"
+          }
+        }
+      }
+    },
+    "No sessions yet - run Codex CLI once": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze brak sesji - uruchom raz Codex CLI"
+          }
+        }
+      }
+    },
+    "Not connected": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie połączono"
+          }
+        }
+      }
+    },
+    "Not granted yet": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze nie przyznano"
+          }
+        }
+      }
+    },
+    "Nothing copied yet": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic jeszcze nie skopiowano"
+          }
+        }
+      }
+    },
+    "Nothing in this range": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic w tym zakresie"
+          }
+        }
+      }
+    },
+    "Nothing more today": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dziś już nic więcej"
+          }
+        }
+      }
+    },
+    "Now": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teraz"
+          }
+        }
+      }
+    },
+    "Now on the other edge - turning it on here moves it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teraz na drugiej krawędzi - włączenie tutaj przeniesie go."
+          }
+        }
+      }
+    },
+    "Once a day BsideNotch asks GitHub for the latest release and shows a dot on the menu bar icon when there is a newer one. Nothing is downloaded on its own.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raz dziennie BsideNotch pyta GitHuba o najnowsze wydanie i pokazuje kropkę na ikonie w pasku menu, gdy jest nowsze. Nic nie pobiera się samo."
+          }
+        }
+      }
+    },
+    "One scroll below the agents. A dot while you have events left today; hover it for the list. Click it to allow access or to open Calendar.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedno przewinięcie pod agentami. Kropka, gdy masz jeszcze dziś wydarzenia; najedź, żeby zobaczyć listę. Kliknij, żeby zezwolić na dostęp albo otworzyć Kalendarz."
+          }
+        }
+      }
+    },
+    "Open BsideNotch at login": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwieraj BsideNotch przy logowaniu"
+          }
+        }
+      }
+    },
+    "Open Privacy Settings…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz ustawienia prywatności…"
+          }
+        }
+      }
+    },
+    "Open System Settings": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz Ustawienia systemowe"
+          }
+        }
+      }
+    },
+    "Open at login": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwieraj przy logowaniu"
+          }
+        }
+      }
+    },
+    "Outer edges": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zewnętrzne krawędzie"
+          }
+        }
+      }
+    },
+    "Output": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyjście"
+          }
+        }
+      }
+    },
+    "Output\n%@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyjście\n%@"
+          }
+        }
+      }
+    },
+    "Page %lld": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strona %lld"
+          }
+        }
+      }
+    },
+    "Pages": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strony"
+          }
+        }
+      }
+    },
+    "Pick what else the strips do. Everything can be changed and rearranged later in Settings.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz, co jeszcze robią paski. Wszystko można później zmienić i przestawić w Ustawieniach."
+          }
+        }
+      }
+    },
+    "Play / Pause": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odtwarzaj / Pauza"
+          }
+        }
+      }
+    },
+    "Play, previous, next": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odtwarzaj, poprzedni, następny"
+          }
+        }
+      }
+    },
+    "Pomodoro": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pomodoro"
+          }
+        }
+      }
+    },
+    "Pomodoro\n%lld min left · click to stop": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pomodoro\nzostało %lld min · kliknij, żeby zatrzymać"
+          }
+        }
+      }
+    },
+    "Pomodoro\nClick to start %lld min": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pomodoro\nKliknij, żeby zacząć %lld min"
+          }
+        }
+      }
+    },
+    "Pomodoro on this edge": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pomodoro na tej krawędzi"
+          }
+        }
+      }
+    },
+    "Position": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Położenie"
+          }
+        }
+      }
+    },
+    "Preview Alert": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podgląd alarmu"
+          }
+        }
+      }
+    },
+    "Previous": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poprzedni"
+          }
+        }
+      }
+    },
+    "Project": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt"
+          }
+        }
+      }
+    },
+    "Push the cursor against the right edge to try it. Settings and this guide are in the menu bar icon.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dociśnij kursor do prawej krawędzi, żeby spróbować. Ustawienia i ten samouczek są pod ikoną w pasku menu."
+          }
+        }
+      }
+    },
+    "Quit": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zakończ"
+          }
+        }
+      }
+    },
+    "Quit BsideNotch": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zakończ BsideNotch"
+          }
+        }
+      }
+    },
+    "Range": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zakres"
+          }
+        }
+      }
+    },
+    "Reading the last 30 days of agent logs, newest first - %lld%%": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czytam logi agentów z ostatnich 30 dni, od najnowszych - %lld%%"
+          }
+        }
+      }
+    },
+    "Reading the volume and brightness keys needs Accessibility access.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odczyt klawiszy głośności i jasności wymaga dostępu do Dostępności."
+          }
+        }
+      }
+    },
+    "Red wave on the strip": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czerwona fala na pasku"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuń"
+          }
+        }
+      }
+    },
+    "Remove from Tray": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuń z półki"
+          }
+        }
+      }
+    },
+    "Remove from tray": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuń z półki"
+          }
+        }
+      }
+    },
+    "Replace the system volume and brightness indicator": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zastąp systemowy wskaźnik głośności i jasności"
+          }
+        }
+      }
+    },
+    "Reset": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przywróć"
+          }
+        }
+      }
+    },
+    "Restore Default Layout": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przywróć domyślny układ"
+          }
+        }
+      }
+    },
+    "Right Edge": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prawa krawędź"
+          }
+        }
+      }
+    },
+    "Right edge": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prawa krawędź"
+          }
+        }
+      }
+    },
+    "Ring": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pierścień"
+          }
+        }
+      }
+    },
+    "Ring shows": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pierścień pokazuje"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisz"
+          }
+        }
+      }
+    },
+    "Save to": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisuj w"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisano"
+          }
+        }
+      }
+    },
+    "Screenshot area selection": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaznaczanie obszaru zrzutu ekranu"
+          }
+        }
+      }
+    },
+    "Screenshot with ⌘⇧2": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zrzut ekranu przez ⌘⇧2"
+          }
+        }
+      }
+    },
+    "Screenshots": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zrzuty ekranu"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukaj"
+          }
+        }
+      }
+    },
+    "Search clipboard…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukaj w schowku…"
+          }
+        }
+      }
+    },
+    "Select an area, then pick Copy or Save in the drawer at the right edge, or drag the shot out. Left alone, it is copied when the bar runs out; the x throws it away. Shots also wait in the tray. With the screen frozen, whatever is open - a slid-out strip, a menu - stays in the shot; Esc cancels.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaznacz obszar, potem wybierz Kopiuj albo Zapisz w szufladzie przy prawej krawędzi albo wyciągnij zrzut. Zostawiony sam, skopiuje się, gdy pasek dobiegnie końca; x go wyrzuca. Zrzuty czekają też na półce. Przy zamrożonym ekranie to, co otwarte - wysunięty pasek, menu - zostaje na zrzucie; Esc anuluje."
+          }
+        }
+      }
+    },
+    "Semi Glass": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semi Glass"
+          }
+        }
+      }
+    },
+    "Semi Glass is dark glass that lets the background show through. Liquid Glass is the system's clear glass - an experiment, hard to read over bright windows.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semi Glass to ciemne szkło, przez które prześwituje tło. Liquid Glass to przezroczyste szkło systemu - eksperyment, słabo czytelny nad jasnymi oknami."
+          }
+        }
+      }
+    },
+    "Session: ": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesja: "
+          }
+        }
+      }
+    },
+    "Session: %lld min": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesja: %lld min"
+          }
+        }
+      }
+    },
+    "Sessions": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesje"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ustawienia…"
+          }
+        }
+      }
+    },
+    "Share": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Udział"
+          }
+        }
+      }
+    },
+    "Shortcut": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skrót"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż"
+          }
+        }
+      }
+    },
+    "Show Again…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż ponownie…"
+          }
+        }
+      }
+    },
+    "Show in Finder": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż w Finderze"
+          }
+        }
+      }
+    },
+    "Show labels of simple controls": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuj etykiety prostych przełączników"
+          }
+        }
+      }
+    },
+    "Show the left strip": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuj lewy pasek"
+          }
+        }
+      }
+    },
+    "Show the right strip": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuj prawy pasek"
+          }
+        }
+      }
+    },
+    "Show when a device connects": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuj, gdy urządzenie się połączy"
+          }
+        }
+      }
+    },
+    "Show when a device disconnects": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuj, gdy urządzenie się rozłączy"
+          }
+        }
+      }
+    },
+    "Show when the camera or a microphone is on": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuj, gdy kamera albo mikrofon są włączone"
+          }
+        }
+      }
+    },
+    "Silent": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyciszenie"
+          }
+        }
+      }
+    },
+    "Silent off": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyciszenie wył."
+          }
+        }
+      }
+    },
+    "Silent on": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyciszenie wł."
+          }
+        }
+      }
+    },
+    "Snippets": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skróty tekstowe"
+          }
+        }
+      }
+    },
+    "Sound": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dźwięk"
+          }
+        }
+      }
+    },
+    "Source code on GitHub": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kod źródłowy na GitHubie"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaczynamy"
+          }
+        }
+      }
+    },
+    "Statistics": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statystyki"
+          }
+        }
+      }
+    },
+    "Stopped on an error": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatrzymał się na błędzie"
+          }
+        }
+      }
+    },
+    "Strips": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paski"
+          }
+        }
+      }
+    },
+    "Summary": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podsumowanie"
+          }
+        }
+      }
+    },
+    "Switch speakers": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przełączanie głośników"
+          }
+        }
+      }
+    },
+    "Text": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekst"
+          }
+        }
+      }
+    },
+    "Text to type": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekst do wpisania"
+          }
+        }
+      }
+    },
+    "The fuller one": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bardziej zapełniony"
+          }
+        }
+      }
+    },
+    "The left strip turns green while a camera is in use and orange for a microphone, like the dots in the menu bar. The mirror shows your camera while you hover its icon; the camera is off otherwise.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lewy pasek robi się zielony, gdy używana jest kamera, i pomarańczowy przy mikrofonie, tak jak kropki w pasku menu. Lusterko pokazuje obraz z kamery, gdy najedziesz na jego ikonę; poza tym kamera jest wyłączona."
+          }
+        }
+      }
+    },
+    "The name next to a control you point at, such as \"Silent off\" or \"Keep awake on\". Labels with information - agent limits, batteries, the calendar, the playing track - always show.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nazwa obok przełącznika, na który wskazujesz, np. \"Wyciszenie wył.\" albo \"Nie usypiaj wł.\". Etykiety z informacją - limity agentów, baterie, kalendarz, odtwarzany utwór - pokazują się zawsze."
+          }
+        }
+      }
+    },
+    "The right edge shows how much of each agent's usage limit is left. Turn off the ones you don't use.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prawa krawędź pokazuje, ile limitu każdego agenta już wykorzystano. Wyłącz tych, których nie używasz."
+          }
+        }
+      }
+    },
+    "The strips sit on the outermost left and right edges of all your displays, where the cursor stops.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paski są na skrajnej lewej i prawej krawędzi wszystkich ekranów, tam gdzie kursor się zatrzymuje."
+          }
+        }
+      }
+    },
+    "The strips stay on the display with the menu bar. An edge shared with another display is easy to overshoot.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paski zostają na ekranie z paskiem menu. Krawędź wspólną z innym ekranem łatwo przestrzelić."
+          }
+        }
+      }
+    },
+    "Time": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czas"
+          }
+        }
+      }
+    },
+    "Timer, left edge": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minutnik, lewa krawędź"
+          }
+        }
+      }
+    },
+    "To show the level on the left edge instead of the system indicator, BsideNotch reads the media keys. macOS asks for Accessibility access for that.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żeby pokazywać poziom na lewej krawędzi zamiast systemowego wskaźnika, BsideNotch odczytuje klawisze multimedialne. macOS prosi o dostęp do Dostępności."
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dziś"
+          }
+        }
+      }
+    },
+    "Today  %@ · %@ tokens · %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dziś  %1$@ · %2$@ tokenów · %3$@"
+          }
+        }
+      }
+    },
+    "Today, right edge": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dziś, prawa krawędź"
+          }
+        }
+      }
+    },
+    "Tokens": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokeny"
+          }
+        }
+      }
+    },
+    "Tray\n%lld files": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tray\n%lld file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tray\n%lld files"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Półka\n%lld pliki"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Półka\n%lld plików"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Półka\n%lld plik"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Półka\n%lld plików"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Tray\n1 file": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Półka\n1 plik"
+          }
+        }
+      }
+    },
+    "Type a shortcut in any app and it is replaced by its text. To spot shortcuts BsideNotch watches the keys you type: it remembers only the last few characters and stores none of them. Password fields are never seen. Snippets are saved unencrypted, so do not keep passwords in them.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz skrót w dowolnej apce, a zostanie zastąpiony swoim tekstem. Żeby wychwycić skróty, BsideNotch obserwuje wpisywane klawisze: pamięta tylko kilka ostatnich znaków i żadnego nie zapisuje. Pól haseł nie widzi wcale. Skróty są zapisane bez szyfrowania, więc nie trzymaj w nich haseł."
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cofnij"
+          }
+        }
+      }
+    },
+    "Until BsideNotch quits": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do zamknięcia BsideNotch"
+          }
+        }
+      }
+    },
+    "Update available - %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostępna aktualizacja - %@"
+          }
+        }
+      }
+    },
+    "Usage is recorded while BsideNotch runs.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wykorzystanie jest zapisywane, gdy BsideNotch działa."
+          }
+        }
+      }
+    },
+    "Usage source coming soon": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Źródło wykorzystania wkrótce"
+          }
+        }
+      }
+    },
+    "Use the device's own warning level when it reports one": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Używaj progu ostrzeżenia urządzenia, gdy go podaje"
+          }
+        }
+      }
+    },
+    "Used": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wykorzystano"
+          }
+        }
+      }
+    },
+    "Version %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wersja %@"
+          }
+        }
+      }
+    },
+    "Volume and brightness keys": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klawisze głośności i jasności"
+          }
+        }
+      }
+    },
+    "W": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "T"
+          }
+        }
+      }
+    },
+    "Waiting for you": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czeka na Ciebie"
+          }
+        }
+      }
+    },
+    "Week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tydzień"
+          }
+        }
+      }
+    },
+    "Weekly": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tygodniowy"
+          }
+        }
+      }
+    },
+    "Weekly limit": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit tygodniowy"
+          }
+        }
+      }
+    },
+    "Weekly limit alert at": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm limitu tygodniowego od"
+          }
+        }
+      }
+    },
+    "Welcome guide": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samouczek"
+          }
+        }
+      }
+    },
+    "Welcome to BsideNotch": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Witaj w BsideNotch"
+          }
+        }
+      }
+    },
+    "While one of these apps is in front, both strips stay hidden and the volume and brightness keys show the system display.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gdy jedna z tych aplikacji jest na wierzchu, oba paski są ukryte, a klawisze głośności i jasności pokazują systemowy wskaźnik."
+          }
+        }
+      }
+    },
+    "Window": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okno"
+          }
+        }
+      }
+    },
+    "With several displays": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przy kilku ekranach"
+          }
+        }
+      }
+    },
+    "Working time counts the gaps between an agent's log entries; pauses over 5 minutes are left out. Sessions running side by side add up.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czas pracy liczy odstępy między wpisami w logu agenta; przerwy dłuższe niż 5 minut są pomijane. Sesje działające równolegle się sumują."
+          }
+        }
+      }
+    },
+    "You can skip this - batteries still show, connect notices may come a few seconds late.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Możesz to pominąć - baterie i tak będą widoczne, powiadomienia o połączeniu mogą przyjść kilka sekund później."
+          }
+        }
+      }
+    },
+    "You can skip this - the keys then keep the system indicator.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Możesz to pominąć - klawisze zostaną wtedy przy systemowym wskaźniku."
+          }
+        }
+      }
+    },
+    "You're all set": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystko gotowe"
+          }
+        }
+      }
+    },
+    "Your AI agents": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoi agenci AI"
+          }
+        }
+      }
+    },
+    "active days of %lld": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aktywne dni z %lld"
+          }
+        }
+      }
+    },
+    "agents worked": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "praca agentów"
+          }
+        }
+      }
+    },
+    "at this pace full %@ · %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "w tym tempie pełny %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "average per session": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "średnio na sesję"
+          }
+        }
+      }
+    },
+    "average session": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "średnia sesja"
+          }
+        }
+      }
+    },
+    "busiest day": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "najbardziej pracowity dzień"
+          }
+        }
+      }
+    },
+    "busiest day · %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "najbardziej pracowity dzień · %@"
+          }
+        }
+      }
+    },
+    "longest session": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "najdłuższa sesja"
+          }
+        }
+      }
+    },
+    "now": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "teraz"
+          }
+        }
+      }
+    },
+    "on track": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "w normie"
+          }
+        }
+      }
+    },
+    "on track · %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "w normie · %@"
+          }
+        }
+      }
+    },
+    "output tokens": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tokeny wyjściowe"
+          }
+        }
+      }
+    },
+    "per active day": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "na aktywny dzień"
+          }
+        }
+      }
+    },
+    "resets %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "odnowienie %@"
+          }
+        }
+      }
+    },
+    "sessions": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sesje"
+          }
+        }
+      }
+    },
+    "streak · longest %lld": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seria · najdłuższa %lld"
+          }
+        }
+      }
+    },
+    "tokens": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tokeny"
+          }
+        }
+      }
+    },
+    "tokens per session": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tokenów na sesję"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

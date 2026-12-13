@@ -49,6 +49,14 @@ A thin black line sits on each edge; push the cursor against it and a bump slide
 - **Camera mirror** on hover, and a green / orange line while a camera or microphone is in use
 - **AirDrop** - drop files on the edge
 
+## Anywhere
+
+- **Clipboard history** - Cmd+Shift+V opens the last 15 things you copied (text and images) with search; Return pastes. A week of history is kept and can be browsed in Settings
+- **Snippets** - type a shortcut such as `:sig` in any app and it is replaced by its text
+- **Three looks** for the strips: black, dark glass, or the system's Liquid Glass (experimental)
+- **Hidden in apps** you choose, e.g. games or full-screen video
+- English and Polish
+
 Scroll on a strip to switch pages. Everything can be turned off and rearranged in Settings, page by page.
 
 ## Permissions
@@ -57,7 +65,7 @@ Asked for in the welcome guide, never at launch, and each is optional:
 
 | Permission | For |
 |---|---|
-| Accessibility | Volume and brightness keys instead of the system HUD |
+| Accessibility | Volume and brightness keys instead of the system HUD; pasting from the clipboard history; snippets |
 | Bluetooth | Instant connect / disconnect notices |
 | Calendar | Today's events |
 | Camera | The mirror |
@@ -65,6 +73,10 @@ Asked for in the welcome guide, never at launch, and each is optional:
 Live Claude Code status needs a small hook in `~/.claude/settings.json`; Settings > AI Agents > Connect adds it (with a backup) and Disconnect removes it. The hook passes on only the event name, session id, working folder and notification type - never prompts, tool input or output - and only while BsideNotch runs. Usage data comes from the agents' own CLI and local logs - nothing leaves your Mac.
 
 A screenshot taken with Cmd+Shift+2 is copied to the clipboard on its own after 8 seconds unless you close it first, so it also reaches Universal Clipboard and clipboard managers. Shots kept in the tray are deleted when they leave it and when BsideNotch quits.
+
+Clipboard history is off until you turn it on. It keeps copied text and images for 7 days in `~/Library/Application Support/BsideNotch/Clipboard`, readable only by your account, and removes older ones by itself. Copies that password managers mark as secret, and copied files, are not recorded.
+
+Snippets need BsideNotch to watch the keys you type in other apps. It does so only while at least one snippet exists, remembers just the last 32 characters in memory and never writes them anywhere; macOS does not show it what you type in password fields. Snippets themselves are saved unencrypted in the app's preferences, so do not keep passwords in them.
 
 ## Requirements
 

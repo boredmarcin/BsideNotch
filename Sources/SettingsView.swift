@@ -9,7 +9,7 @@ extension Notification.Name {
 }
 
 private enum Pane: String, CaseIterable, Identifiable {
-    case general = "General", leftEdge = "Left Edge", rightEdge = "Right Edge", agents = "AI Agents", statistics = "Statistics", alerts = "Alerts", about = "About"
+    case general = "General", leftEdge = "Left Edge", rightEdge = "Right Edge", clipboard = "Clipboard", snippets = "Snippets", agents = "AI Agents", statistics = "Statistics", alerts = "Alerts", about = "About"
     var id: Self { self }
     var symbol: String {
         switch self {
@@ -18,6 +18,8 @@ private enum Pane: String, CaseIterable, Identifiable {
         case .alerts: "exclamationmark.triangle"
         case .leftEdge: "rectangle.lefthalf.inset.filled"
         case .rightEdge: "rectangle.righthalf.inset.filled"
+        case .clipboard: "doc.on.clipboard"
+        case .snippets: "text.cursor"
         case .general: "gearshape"
         case .about: "info.circle"
         }
@@ -29,6 +31,8 @@ private enum Pane: String, CaseIterable, Identifiable {
         case .alerts: .red
         case .leftEdge: .orange
         case .rightEdge: .purple
+        case .clipboard: .green
+        case .snippets: .pink
         case .general: .gray
         case .about: .blue
         }
@@ -43,7 +47,7 @@ struct SettingsView: View {
         NavigationSplitView(columnVisibility: $columns) {
             List(selection: $pane) {
                 ForEach(Pane.allCases) { pane in
-                    Label { Text(pane.rawValue) } icon: { PaneIcon(symbol: pane.symbol, tint: pane.tint) }
+                    Label { Text(localized(pane.rawValue)) } icon: { PaneIcon(symbol: pane.symbol, tint: pane.tint) }
                         .tag(pane)
                 }
             }
@@ -58,12 +62,14 @@ struct SettingsView: View {
                 case .alerts: AlertsPane()
                 case .leftEdge: LeftEdgePane()
                 case .rightEdge: RightEdgePane()
+                case .clipboard: ClipboardPane()
+                case .snippets: SnippetsPane()
                 case .general: GeneralPane()
                 case .about: AboutPane()
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle((pane ?? .agents).rawValue)
+            .navigationTitle(localized((pane ?? .agents).rawValue))
             .animation(.spring(duration: 0.35), value: pane)
         }
         .onChange(of: columns) { columns = .all }   // the sidebar always stays
@@ -182,14 +188,14 @@ private struct AgentRow: View {
 
     private var status: String {
         if let windows = model.usage[item.id], !windows.isEmpty {
-            let parts = windows.map { "\($0.label) \(Int($0.percent.rounded()))%" }.joined(separator: " · ")
-            let at = model.updatedAt[item.id].map { " · updated \($0.formatted(date: .omitted, time: .shortened))" } ?? ""
+            let parts = windows.map { "\(localized($0.label)) \(Int($0.percent.rounded()))%" }.joined(separator: " · ")
+            let at = model.updatedAt[item.id].map { String(localized: " · updated \($0.formatted(date: .omitted, time: .shortened))") } ?? ""
             return parts + at
         }
         switch item.id {
-        case "Claude Code": return "No data yet - needs the Claude Code CLI, signed in with a Pro or Max plan"
-        case "Codex": return "No data yet - appears after the first Codex CLI session"
-        default: return "Usage source coming soon"
+        case "Claude Code": return String(localized: "No data yet - needs the Claude Code CLI, signed in with a Pro or Max plan")
+        case "Codex": return String(localized: "No data yet - appears after the first Codex CLI session")
+        default: return String(localized: "Usage source coming soon")
         }
     }
 }
@@ -231,7 +237,7 @@ private struct ActivitySection: View {
                         try ClaudeHooks.set(installed: !installed)
                         error = nil
                     } catch {
-                        self.error = "Could not update \(ClaudeHooks.settingsURL.path): \(error.localizedDescription)"
+                        self.error = String(localized: "Could not update \(ClaudeHooks.settingsURL.path): \(error.localizedDescription)")
                     }
                     withAnimation(.spring(duration: 0.3)) { installed = ClaudeHooks.isInstalled }
                 }
@@ -374,7 +380,7 @@ private struct ActivityCard: View {
                             .onHover { inside in
                                 if inside { pointed = date } else if pointed == date { pointed = nil }
                             }
-                            .accessibilityLabel(date.formatted(date: .abbreviated, time: .omitted) + (count.map { ", \(money($0.cost))" } ?? ", no activity"))
+                            .accessibilityLabel(date.formatted(date: .abbreviated, time: .omitted) + (count.map { ", \(money($0.cost))" } ?? String(localized: ", no activity")))
                     }
                 }
                 HStack {
@@ -383,7 +389,7 @@ private struct ActivityCard: View {
                     if let pointed {
                         let count = perDay[dayKey(pointed)]
                         Text(pointed.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
-                             + (count.map { " · \(money($0.cost)) · \(compact($0.total)) tokens · \(workTime($0.seconds))" } ?? " · no activity"))
+                             + (count.map { String(localized: " · \(money($0.cost)) · \(compact($0.total)) tokens · \(workTime($0.seconds))") } ?? String(localized: " · no activity")))
                             .foregroundStyle(.primary).monospacedDigit()
                         Spacer()
                     }
@@ -393,7 +399,7 @@ private struct ActivityCard: View {
             }
             HStack(alignment: .top, spacing: 12) {
                 figure("\(perDay.count)", "active days of \(dates.count)")
-                figure("\(streaks.current) days", "streak · longest \(streaks.longest)")
+                figure(String(localized: "\(streaks.current) days"), "streak · longest \(streaks.longest)")
                 figure(sessions > 0 ? money(total.cost / Double(sessions)) : "-", "average per session")
                 figure(sessions > 0 ? compact(total.total / sessions) : "-", "tokens per session")
             }
@@ -409,7 +415,7 @@ private struct ActivityCard: View {
         .padding(.vertical, 4)
     }
 
-    private func figure(_ value: String, _ caption: String) -> some View {
+    private func figure(_ value: String, _ caption: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value).font(.title3.weight(.semibold).monospacedDigit())
             Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
@@ -439,7 +445,7 @@ private struct SummaryTiles: View {
         }
     }
 
-    private func tile(_ value: String, _ caption: String) -> some View {
+    private func tile(_ value: String, _ caption: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value).font(.title2.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
             Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
@@ -586,7 +592,7 @@ private struct AgentChart: View {
                 Chart {
                     ForEach(samples, id: \.at) { s in
                         LineMark(x: .value("Time", s.at), y: .value("Used", s.percent))
-                            .foregroundStyle(by: .value("Window", s.window == "Week" ? "Weekly" : "5-hour"))
+                            .foregroundStyle(by: .value("Window", windowName(s.window)))
                             .interpolationMethod(.monotone)
                     }
                     RuleMark(y: .value("Alert", limit5h))
@@ -608,7 +614,7 @@ private struct AgentChart: View {
                         AxisValueLabel("\(value.as(Int.self) ?? 0)%")
                     }
                 }
-                .chartForegroundStyleScale(["5-hour": Color.mint, "Weekly": Color.indigo])
+                .chartForegroundStyleScale([windowName("5h"): Color.mint, windowName("Week"): Color.indigo])
                 .chartXSelection(value: $hover)
                 .frame(height: 150)
             }
@@ -627,7 +633,7 @@ private struct AgentChart: View {
                 if let s = samples.last(where: { $0.window == window && $0.at <= at }) ?? samples.first(where: { $0.window == window }) {
                     HStack(spacing: 6) {
                         Circle().fill(window == "Week" ? Color.indigo : .mint).frame(width: 7, height: 7)
-                        Text("\(window == "Week" ? "Weekly" : "5-hour") \(Int(s.percent.rounded()))%").monospacedDigit()
+                        Text("\(windowName(window)) \(Int(s.percent.rounded()))%").monospacedDigit()
                     }
                 }
             }
@@ -649,7 +655,7 @@ private struct ForecastLine: View {
         HStack(spacing: 8) {
             Image(systemName: eta == nil ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                 .foregroundStyle(eta == nil ? Color.green : Color.orange)
-            Text(window.label == "Week" ? "Weekly" : window.label).fontWeight(.medium)
+            Text(window.label == "Week" ? windowName(window.label) : window.label).fontWeight(.medium)
             Text("\(Int(window.percent.rounded()))%").monospacedDigit().foregroundStyle(.secondary)
             Spacer()
             Text(detail(eta)).font(.callout).foregroundStyle(.secondary)
@@ -657,9 +663,9 @@ private struct ForecastLine: View {
     }
 
     private func detail(_ eta: Date?) -> String {
-        let reset = window.resetsAt.map { "resets \(when($0))" } ?? ""
-        guard let eta else { return reset.isEmpty ? "on track" : "on track · \(reset)" }
-        return "at this pace full \(when(eta)) · \(reset)"
+        let reset = window.resetsAt.map { String(localized: "resets \(when($0))") } ?? ""
+        guard let eta else { return reset.isEmpty ? String(localized: "on track") : String(localized: "on track · \(reset)") }
+        return String(localized: "at this pace full \(when(eta)) · \(reset)")
     }
 
     private func when(_ date: Date) -> String {
@@ -705,7 +711,7 @@ private struct AlertsPane: View {
 }
 
 private struct PercentSlider: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var value: Double
     let range: ClosedRange<Double>
 
@@ -855,6 +861,11 @@ private struct LeftEdgePane: View {
     }
 }
 
+/// Long name of a usage window ("5h" / "Week") for charts and forecasts.
+private func windowName(_ label: String) -> String {
+    label == "Week" ? String(localized: "Weekly") : label == "5h" ? String(localized: "5-hour") : label
+}
+
 // MARK: - General
 
 private struct GeneralPane: View {
@@ -863,6 +874,7 @@ private struct GeneralPane: View {
     @AppStorage(Prefs.checkUpdates) private var checkUpdates = true
     @AppStorage(Prefs.controlLabels) private var controlLabels = true
     @AppStorage(Prefs.excludedApps) private var excludedApps = ""
+    @AppStorage(Prefs.stripStyle) private var stripStyle = "black"
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -905,8 +917,17 @@ private struct GeneralPane: View {
                     Text("Lower").tag("lower")
                 }
                 .pickerStyle(.segmented)
+                Picker("Look", selection: $stripStyle) {
+                    Text("Black").tag("black")
+                    Text("Semi Glass").tag("semi")
+                    Text("Liquid Glass").tag("glass")
+                }
+                .pickerStyle(.segmented)
             } header: {
                 Text("Strips")
+            } footer: {
+                Text("Semi Glass is dark glass that lets the background show through. Liquid Glass is the system's clear glass - an experiment, hard to read over bright windows.")
+                    .foregroundStyle(.secondary)
             }
             Section {
                 Picker("With several displays", selection: $display) {
@@ -950,7 +971,7 @@ private struct GeneralPane: View {
         open.directoryURL = URL(fileURLWithPath: "/Applications")
         open.allowedContentTypes = [.application]
         open.allowsMultipleSelection = true
-        open.prompt = "Add"
+        open.prompt = String(localized: "Add")
         guard open.runModal() == .OK else { return }
         var list = excluded
         for id in open.urls.compactMap({ Bundle(url: $0)?.bundleIdentifier }) where !list.contains(id) { list.append(id) }
@@ -959,6 +980,81 @@ private struct GeneralPane: View {
 }
 
 // MARK: - About
+
+private struct ClipboardPane: View {
+    @AppStorage(Prefs.clipboard) private var clipboard = false
+    @State private var query = ""
+    private let history = ClipboardHistory.shared
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Clipboard history with ⌘⇧V", isOn: $clipboard)
+                    .onChange(of: clipboard) { history.apply() }
+            } footer: {
+                Text("Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied.").foregroundStyle(.secondary)
+            }
+            Section {
+                TextField("Search", text: $query)
+                let found = clipMatches(history.entries, query: query, limit: 200)
+                if found.isEmpty {
+                    Text(query.isEmpty ? "Nothing copied yet" : "No matches").foregroundStyle(.secondary)
+                }
+                ForEach(found) { entry in
+                    HStack {
+                        ClipRow(entry: entry)
+                        Text(entry.date, format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondary)
+                        Button("Copy") { history.copy(entry) }
+                        Button("Remove") { history.remove(entry) }
+                    }
+                }
+            } header: {
+                HStack {
+                    Text("Last 7 days")
+                    Spacer()
+                    Button("Clear History") { history.clear() }.disabled(history.entries.isEmpty)
+                }
+            }
+        }
+    }
+}
+
+private struct SnippetsPane: View {
+    @State private var snippets = decodeSnippets(Prefs.string(Prefs.snippets))
+    @State private var trusted = AXIsProcessTrusted()
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach($snippets) { $snippet in
+                    HStack(alignment: .firstTextBaseline) {
+                        TextField("Shortcut", text: $snippet.trigger, prompt: Text(verbatim: ":sig"))
+                            .labelsHidden().frame(width: 110).autocorrectionDisabled()
+                        TextField("Text", text: $snippet.text, prompt: Text("Text to type"), axis: .vertical)
+                            .labelsHidden()
+                        Button("Remove") { snippets.removeAll { $0.id == snippet.id } }
+                    }
+                }
+                Button("Add Snippet") { snippets.append(Snippet()) }
+                if !trusted {
+                    Label("Needs Accessibility (System Settings > Privacy & Security)", systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.secondary)
+                }
+            } footer: {
+                Text("Type a shortcut in any app and it is replaced by its text. To spot shortcuts BsideNotch watches the keys you type: it remembers only the last few characters and stores none of them. Password fields are never seen. Snippets are saved unencrypted, so do not keep passwords in them.").foregroundStyle(.secondary)
+            }
+        }
+        .onChange(of: snippets) {
+            // A shortcut longer than what the expander remembers could never match.
+            for index in snippets.indices where snippets[index].trigger.count > snippetMemory {
+                snippets[index].trigger = String(snippets[index].trigger.prefix(snippetMemory))
+            }
+            UserDefaults.standard.set(encodeSnippets(snippets), forKey: Prefs.snippets)
+            SnippetExpander.shared.apply()
+        }
+        .onAppear { trusted = AXIsProcessTrusted() }
+    }
+}
 
 private struct AboutPane: View {
     var body: some View {
@@ -1056,7 +1152,7 @@ private struct RightEdgePane: View {
                 }
                 LabeledContent("Save to") {
                     HStack(spacing: 8) {
-                        Text(screenshotFolder.isEmpty ? "\(ScreenshotTool.saveFolder.lastPathComponent) (as macOS)" : URL(fileURLWithPath: screenshotFolder).lastPathComponent)
+                        Text(screenshotFolder.isEmpty ? String(localized: "\(ScreenshotTool.saveFolder.lastPathComponent) (as macOS)") : URL(fileURLWithPath: screenshotFolder).lastPathComponent)
                             .foregroundStyle(.secondary)
                             .help(ScreenshotTool.saveFolder.path)
                         Button("Choose…") {
@@ -1065,7 +1161,7 @@ private struct RightEdgePane: View {
                             open.canChooseFiles = false
                             open.canCreateDirectories = true
                             open.directoryURL = ScreenshotTool.saveFolder
-                            open.prompt = "Choose"
+                            open.prompt = String(localized: "Choose")
                             if open.runModal() == .OK, let url = open.url { screenshotFolder = url.path }
                         }
                         if !screenshotFolder.isEmpty {
@@ -1111,7 +1207,7 @@ private struct PomodoroSection: View {
 /// The strip's pages side by side, like the strip itself: drag a module up or down, onto another page,
 /// or onto "New page". Pages left empty disappear.
 private struct LayoutEditor: View {
-    static let hint = "Drag to change the order or move something to another page - on the strip you scroll between pages. Faded items are turned off below."
+    static let hint: LocalizedStringKey = "Drag to change the order or move something to another page - on the strip you scroll between pages. Faded items are turned off below."
     let defaults: [LayoutEntry]
     let isOn: (String) -> Bool
     @AppStorage private var text: String
@@ -1184,7 +1280,8 @@ private struct LayoutEditor: View {
     }
 
     private func chip(_ module: String) -> some View {
-        let (name, symbol) = Self.info[module] ?? (module, "square")
+        let (id, symbol) = Self.info[module] ?? (module, "square")
+        let name = localized(id)
         return HStack(spacing: 8) {
             Image(systemName: symbol).frame(width: 18)
             Text(name).font(.callout).lineLimit(1)
@@ -1195,7 +1292,7 @@ private struct LayoutEditor: View {
         .padding(.vertical, 7)
         .background(.white.opacity(0.12), in: Capsule())
         .opacity(isOn(module) ? 1 : 0.4)
-        .help(isOn(module) ? name : "\(name) - turned off")
+        .help(isOn(module) ? name : String(localized: "\(name) - turned off"))
         .contentShape(Capsule())
     }
 

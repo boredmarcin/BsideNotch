@@ -433,3 +433,36 @@ assert(pixelCrop(CGRect(x: 10, y: 20, width: 100, height: 50), view: CGSize(widt
 assert(pixelCrop(CGRect(x: 1750, y: 1100, width: 100, height: 100), view: CGSize(width: 1800, height: 1169), image: CGSize(width: 3600, height: 2338))
        == CGRect(x: 3500, y: 0, width: 100, height: 138))
 print("Drawer shift OK")
+
+// ClipboardLogic
+let clipNow = Date(timeIntervalSince1970: 1_800_000_000)
+let clipOld = ClipEntry(date: clipNow.addingTimeInterval(-8 * 24 * 3600), text: "old")
+let clipA = ClipEntry(date: clipNow.addingTimeInterval(-60), text: "Hello")
+let clipImage = ClipEntry(date: clipNow.addingTimeInterval(-30), digest: "abc", width: 10, height: 10)
+var clips = clipHistory([clipImage, clipA, clipOld], now: clipNow)
+assert(clips == [clipImage, clipA])   // older than a week is dropped
+clips = clipHistory(clips, adding: ClipEntry(date: clipNow, text: "Hello"), now: clipNow)
+assert(clips.count == 2 && clips[0].text == "Hello" && clips[0].date == clipNow)   // same text moves to the top
+clips = clipHistory(clips, adding: ClipEntry(date: clipNow, digest: "abc"), now: clipNow)
+assert(clips.count == 2 && clips[0].digest == "abc")   // same image too
+clips = clipHistory(clips, adding: ClipEntry(date: clipNow, text: "world"), now: clipNow)
+assert(clipMatches(clips, query: "", limit: 2).count == 2)
+assert(clipMatches(clips, query: " hel ", limit: 15).map(\.text) == ["Hello"])   // any case, images never match a query
+assert(clipMatches(clips, query: "zzz", limit: 15).isEmpty)
+print("ClipboardLogic OK")
+
+// SnippetLogic
+var typedTail = ""
+for key in ["a", " ", ":", "m", "d", "x"] { typedTail = snippetTyped(typedTail, characters: key, deleting: false) }
+typedTail = snippetTyped(typedTail, characters: "\u{7F}", deleting: true)   // Delete takes the "x" back
+typedTail = snippetTyped(typedTail, characters: "m", deleting: false)
+assert(typedTail == "a :mdm")
+let snips = [Snippet(trigger: ":mdm", text: "site"), Snippet(trigger: ":kmdm", text: "long"), Snippet(trigger: "", text: "x"), Snippet(trigger: "m", text: "")]
+assert(snippetMatch(typedTail, snips)?.text == "site")
+assert(snippetMatch("ok :kmdm", snips)?.text == "long")   // the longest trigger wins
+assert(snippetMatch(":md", snips) == nil)
+assert(snippetTyped(":md", characters: "\r", deleting: false) == "")   // Return starts over
+assert(snippetTyped(":md", characters: "\u{F700}", deleting: false) == "")   // so does an arrow key
+assert(snippetTyped(String(repeating: "a", count: 40), characters: "b", deleting: false).count == snippetMemory)
+assert(decodeSnippets(encodeSnippets(snips)) == snips && decodeSnippets("junk").isEmpty)
+print("SnippetLogic OK")

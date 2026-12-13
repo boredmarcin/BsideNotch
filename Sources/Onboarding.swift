@@ -99,8 +99,8 @@ private struct OnboardingView: View {
 
 /// Common page layout: artwork, title, text, then the page's own controls.
 private struct PageLayout<Art: View, Controls: View>: View {
-    let title: String
-    let text: String
+    let title: LocalizedStringKey
+    let text: LocalizedStringKey
     var artHeight: CGFloat = 190
     @ViewBuilder var art: Art
     @ViewBuilder var controls: Controls
@@ -141,8 +141,8 @@ private struct StepArt: View {
 
 private struct StatusPill: View {
     let ok: Bool
-    let okText: String
-    let waitingText: String
+    let okText: LocalizedStringKey
+    let waitingText: LocalizedStringKey
     var body: some View {
         Label(ok ? okText : waitingText, systemImage: ok ? "checkmark.circle.fill" : "circle.dashed")
             .foregroundStyle(ok ? Color.green : Color.secondary)
@@ -309,7 +309,7 @@ private struct AgentsPage: View {
         .task { found = await detectAgents() }
     }
 
-    private func detail(_ id: String) -> String {
+    private func detail(_ id: String) -> LocalizedStringKey {
         guard let ok = found[id] else { return "Checking…" }
         if ok { return id == "Claude Code" ? "Claude Code CLI found" : "Codex sessions found" }
         return id == "Claude Code" ? "CLI not found - install Claude Code to see limits" : "No sessions yet - run Codex CLI once"
@@ -374,7 +374,7 @@ private struct ExtrasPage: View {
                     tile("hifispeaker.2.fill", "Audio output", "Switch speakers", $output)
                 }
                 GridRow {
-                    tile("sparkles", "Agent status", hooksError ?? (hooks ? "Claude Code connected" : "Claude Code colours"),
+                    tile("sparkles", "Agent status", hooksError != nil ? "Could not connect" : hooks ? "Claude Code connected" : "Claude Code colours",
                          Binding { hooks } set: { on in
                              do { try ClaudeHooks.set(installed: on); hooksError = nil } catch { hooksError = "Could not connect" }
                              hooks = ClaudeHooks.isInstalled
@@ -396,9 +396,9 @@ private struct ExtrasPage: View {
         }
     }
 
-    private var calendarDetail: String { calendarAccess ? "Today, right edge" : "Asks for access" }
+    private var calendarDetail: LocalizedStringKey { calendarAccess ? "Today, right edge" : "Asks for access" }
 
-    private func tile(_ symbol: String, _ name: String, _ detail: String, _ on: Binding<Bool>) -> some View {
+    private func tile(_ symbol: String, _ name: LocalizedStringKey, _ detail: LocalizedStringKey, _ on: Binding<Bool>) -> some View {
         HStack(spacing: 10) {
             Image(systemName: symbol).font(.system(size: 15, weight: .medium)).frame(width: 22)
             VStack(alignment: .leading, spacing: 1) {

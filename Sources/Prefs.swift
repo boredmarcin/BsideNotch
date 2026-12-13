@@ -37,6 +37,9 @@ enum Prefs {
     static let screenshotFreeze = "screenshotFreeze"   // still image of the screen while the area is selected
     static let screenshotMarks = "screenshotMarks"     // toolbar after the selection; off = the shot is taken at once
     static let screenshotFolder = "screenshotFolder"   // path; "" = where macOS saves screenshots
+    static let stripStyle = "stripStyle"           // "black" | "semi" (dark tinted glass) | "glass" (the system's plain glass)
+    static let clipboard = "clipboard"             // clipboard history with Cmd-Shift-V
+    static let snippets = "snippets"               // JSON list of text shortcuts
     static let excludedApps = "excludedApps"       // "\n"-joined bundle ids
 
     static func register() {
@@ -45,7 +48,7 @@ enum Prefs {
             ringWindow: "5h", limit5h: 90.0, limitWeek: 90.0, batteryLow: defaultLowBattery, useDeviceLevel: true,
             alertWave: true, announceConnect: true, announceDisconnect: true,
             leftEnabled: true, rightEnabled: true, stripPosition: "center", stripDisplay: "outer",
-            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, trayMinutes: 30.0, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "", excludedApps: "",
+            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, trayMinutes: 30.0, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "", excludedApps: "", stripStyle: "black", clipboard: false, snippets: "[]",
         ])
     }
 

@@ -1,0 +1,74 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSAppleEventsUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BsideNotch asks Spotify or Music which track is playing, to show it next to the music controls."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BsideNotch pyta Spotify albo Muzykę, jaki utwór jest odtwarzany, żeby pokazać go przy sterowaniu muzyką."
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BsideNotch shows your camera as a mirror while you hover the mirror icon on the left strip."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BsideNotch pokazuje obraz z kamery jako lusterko, gdy najedziesz na ikonę lusterka na lewym pasku."
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BsideNotch shows a dot when you have events today and lists them when you hover the calendar icon."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BsideNotch pokazuje kropkę, gdy masz dziś wydarzenia, i wyświetla ich listę po najechaniu na ikonę kalendarza."
+          }
+        }
+      }
+    },
+    "NSBluetoothAlwaysUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BsideNotch shows a short notice when a Bluetooth device connects or disconnects."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BsideNotch pokazuje krótkie powiadomienie, gdy urządzenie Bluetooth się połączy albo rozłączy."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

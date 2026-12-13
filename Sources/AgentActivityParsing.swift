@@ -67,9 +67,9 @@ extension ActivityTracker {
     func sessionText(agent: String, now: Date = Date()) -> String? {
         let live = sessions.filter { $0.key.hasPrefix("\(agent)#") && now.timeIntervalSince($0.value.seen) < Self.idle }
             .sorted { $0.value.project < $1.value.project }
-            .map { $0.value.project + (waiting.contains($0.key) ? " (asks)" : "") }
+            .map { $0.value.project + (waiting.contains($0.key) ? String(localized: " (asks)") : "") }
         guard !live.isEmpty else { return nil }
-        return (live.count == 1 ? "Session: " : "\(live.count) sessions: ") + live.joined(separator: ", ")
+        return (live.count == 1 ? String(localized: "Session: ") : String(localized: "\(live.count) sessions: ")) + live.joined(separator: ", ")
     }
 }
 

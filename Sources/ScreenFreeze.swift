@@ -232,16 +232,16 @@ final class FreezeView: NSView {
         sizeTag.cornerRadius = 5
         for part in [dim, canvas, border, live, sizeTag] { layer?.addSublayer(part) }
         buildToolbar()
-        setAccessibilityLabel("Screenshot area selection")
+        setAccessibilityLabel(String(localized: "Screenshot area selection"))
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     private func buildToolbar() {
         let entries: [(symbol: String, label: String, action: Selector)] = [
-            ("arrow.up.right", "Arrow", #selector(pickTool(_:))), ("rectangle", "Box", #selector(pickTool(_:))),
-            ("checkerboard.rectangle", "Blur", #selector(pickTool(_:))), ("arrow.uturn.backward", "Undo", #selector(undo)),
-            ("checkmark", "Done (Return)", #selector(finish)),
+            ("arrow.up.right", String(localized: "Arrow"), #selector(pickTool(_:))), ("rectangle", String(localized: "Box"), #selector(pickTool(_:))),
+            ("checkerboard.rectangle", String(localized: "Blur"), #selector(pickTool(_:))), ("arrow.uturn.backward", String(localized: "Undo"), #selector(undo)),
+            ("checkmark", String(localized: "Done (Return)"), #selector(finish)),
         ]
         let buttons = entries.enumerated().map { index, entry in
             let symbol = NSImage(systemSymbolName: entry.symbol, accessibilityDescription: entry.label)?

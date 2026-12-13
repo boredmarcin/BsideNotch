@@ -53,10 +53,10 @@ enum AgentStatus: Equatable {
     var color: Color { switch self { case .waiting: .blue; case .done: .green; case .failed: .red; case .renewed: .yellow } }
     var text: String {
         switch self {
-        case .waiting: "Waiting for you"
-        case .done: "Finished"
-        case .failed: "Stopped on an error"
-        case .renewed: "Limit renewed"
+        case .waiting: String(localized: "Waiting for you")
+        case .done: String(localized: "Finished")
+        case .failed: String(localized: "Stopped on an error")
+        case .renewed: String(localized: "Limit renewed")
         }
     }
 }
@@ -159,6 +159,7 @@ struct BumpView: View {
     var onDrop: ([URL]) -> Void = { _ in }
     var onRemove: (String) -> Void = { _ in }
 
+    @AppStorage(Prefs.stripStyle) private var stripStyle = "black"
     @State private var shown = NotchExt(mid: 0, height: 0, length: 0)   // drawn extension, animated towards `ext`
     @State private var target: NotchExt?
     @State private var bubbleSize = CGSize.zero
@@ -177,8 +178,10 @@ struct BumpView: View {
             if edge == .left { grown }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
-        // The strip and whatever grows out of it are one black outline; the alert glow follows that same outline.
-        .background { outline.fill(.black) }
+        // The strip and whatever grows out of it are one outline; the alert glow follows that same outline.
+        // On glass the collapsed hairline stays black, or it would vanish over most backgrounds.
+        .background { if stripStyle != "black" { outline.fill(.black).opacity(stripOpen ? 0 : 1) } }
+        .background { StripSurface(shape: outline) }
         .background { if let glow = state.glow { OutlineGlow(style: glow, outline: outline) } }
         .onChange(of: ext) { old, new in grow(from: old, to: new) }
     }
@@ -294,10 +297,21 @@ struct BumpView: View {
         .overlay(alignment: .top) { scrollDash(visible: state.expanded && state.card > 0) }
         .overlay(alignment: .bottom) { scrollDash(visible: state.expanded && state.card < state.cards.count - 1) }
         .clipped()
-        .foregroundStyle(.white)
-        .background(.black, in: SideNotchShape(edge: edge, taper: Self.taper))
+        .foregroundStyle(stripStyle == "glass" ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
+        .background(stripStyle == "black" ? Color.black : .clear, in: SideNotchShape(edge: edge, taper: Self.taper))
         .overlay { if let glow = state.glow, !open { StripGlow(edge: edge, core: true, style: glow) } }
-        .background(alignment: alignment) { if state.greeting { LaunchGlow(edge: edge) } }
+        .background(alignment: alignment) {
+            if state.greeting {
+                // On glass the strip's own shape is cut out of the glow, so it only shines beside the strip.
+                ZStack(alignment: alignment) {
+                    LaunchGlow(edge: edge)
+                    if stripStyle != "black" {
+                        SideNotchShape(edge: edge, taper: Self.taper).fill(.black).blendMode(.destinationOut)
+                    }
+                }
+                .compositingGroup()
+            }
+        }
         .animation(.easeInOut(duration: 0.6), value: state.glow)
         .overlay { if let event = state.event { EventBlink(edge: edge, color: event.leaving ? .red : .green).id(event.id) } }
         .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
@@ -471,23 +485,23 @@ struct BumpView: View {
 
     private func label(_ item: BumpItem) -> String {
         if item.id == BumpItem.pomodoro {
-            guard let end = state.usage[item.id]?.first?.resetsAt else { return "Pomodoro\nClick to start \(Int(Prefs.double(Prefs.pomodoroMinutes))) min" }
-            return "Pomodoro\n\(max(1, Int((end.timeIntervalSinceNow / 60).rounded(.up)))) min left · click to stop"
+            guard let end = state.usage[item.id]?.first?.resetsAt else { return String(localized: "Pomodoro\nClick to start \(Int(Prefs.double(Prefs.pomodoroMinutes))) min") }
+            return String(localized: "Pomodoro\n\(max(1, Int((end.timeIntervalSinceNow / 60).rounded(.up)))) min left · click to stop")
         }
         if item.ring {
             let title = state.agentStatus[item.id].map { "\(item.id) · \($0.text)" } ?? item.id
             let head = [title] + [state.agentSessions[item.id]].compactMap { $0 }
-            guard let windows = state.usage[item.id] else { return (head + ["No data"]).joined(separator: "\n") }
+            guard let windows = state.usage[item.id] else { return (head + [String(localized: "No data")]).joined(separator: "\n") }
             return (head + windows.map { w in
                 let pct = "\(Int(w.percent.rounded()))%"
                 guard !w.label.isEmpty else { return pct }
-                return "\(w.label)  \(pct)" + (w.resetsAt.map { " · resets \(resetText($0))" } ?? "")
+                return "\(localized(w.label))  \(pct)" + (w.resetsAt.map { String(localized: " · resets \(resetText($0))") } ?? "")
             }).joined(separator: "\n")
         }
-        if BumpItem.music.contains(where: { $0.id == item.id }), let track = state.nowPlaying { return "\(item.id)\n\(track)" }
-        if item.choice { return (item.title ?? item.id) + (state.active.contains(item.id) ? (item.id.hasPrefix("airplay-") ? "\nPlaying here" : "\nCurrent output") : "") }
-        guard item.activeSymbol != nil else { return item.title ?? item.id }
-        return "\(item.id) \(state.active.contains(item.id) ? "on" : "off")"
+        if BumpItem.music.contains(where: { $0.id == item.id }), let track = state.nowPlaying { return "\(localized(item.id))\n\(track)" }
+        if item.choice { return (item.title ?? item.id) + (state.active.contains(item.id) ? (item.id.hasPrefix("airplay-") ? String(localized: "\nPlaying here") : String(localized: "\nCurrent output")) : "") }
+        guard item.activeSymbol != nil else { return item.title ?? localized(item.id) }
+        return localized("\(item.id) \(state.active.contains(item.id) ? "on" : "off")")
     }
 
     private func resetText(_ date: Date) -> String {
@@ -533,7 +547,7 @@ struct BumpView: View {
                                 Text("\(Int(window.percent.rounded()))%")
                                     .font(.system(size: 26, weight: .semibold).monospacedDigit())
                                     .foregroundStyle(nearLimit([window], limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek)) ? Color.red : .white)
-                                Text(window.label.lowercased() + (window.resetsAt.map { " · ↻ \(resetText($0))" } ?? ""))
+                                Text(localized(window.label).lowercased() + (window.resetsAt.map { " · ↻ \(resetText($0))" } ?? ""))
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(.white.opacity(0.55))
                             }
@@ -715,7 +729,21 @@ struct NotchExt: Equatable {
     var length: CGFloat
 }
 
-/// The whole black outline as one path: the strip glued to the screen edge plus the extension grown out of it.
+/// The strip's surface in the look chosen in Settings: solid black, dark tinted glass or the system's plain glass.
+struct StripSurface<S: Shape>: View {
+    let shape: S
+    @AppStorage(Prefs.stripStyle) private var style = "black"
+
+    var body: some View {
+        switch style {
+        case "semi": Color.clear.glassEffect(.regular.tint(.black.opacity(0.45)), in: shape).environment(\.colorScheme, .dark)
+        case "glass": Color.clear.glassEffect(.regular, in: shape)
+        default: shape.fill(.black)
+        }
+    }
+}
+
+/// The whole outline as one path: the strip glued to the screen edge plus the extension grown out of it.
 /// Every measure animates, so the extension slides out of the strip and morphs between bubbles and drawers.
 struct NotchOutline: Shape {
     let edge: Edge
@@ -751,9 +779,11 @@ struct NotchOutline: Shape {
 }
 
 /// The alert wave as one blurred layer under the whole outline, spreading up and down from its middle.
+/// Under a glass surface the outline itself is cut out of the glow, leaving only the halo around the edge.
 private struct OutlineGlow: View {
     let style: StripGlowStyle
     let outline: NotchOutline
+    @AppStorage(Prefs.stripStyle) private var stripStyle = "black"
 
     var body: some View {
         TimelineView(.animation) { context in
@@ -765,6 +795,8 @@ private struct OutlineGlow: View {
                     .blur(radius: 7)
             }
         }
+        .overlay { if stripStyle != "black" { outline.fill(.black).blendMode(.destinationOut) } }
+        .compositingGroup()
         .allowsHitTesting(false)
     }
 }

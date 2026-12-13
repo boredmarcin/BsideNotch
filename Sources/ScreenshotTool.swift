@@ -46,6 +46,7 @@ import SwiftUI
             GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
                               MemoryLayout<EventHotKeyID>.size, nil, &id)
             let key = id.id
+            guard (1...3).contains(key) else { return OSStatus(eventNotHandledErr) }   // other ids belong to other tools
             MainActor.assumeIsolated {
                 switch key {
                 case 2: ScreenshotTool.shared.freeze.cancel()
@@ -278,7 +279,7 @@ struct ShotCard: View {
                         .onDrag { NSItemProvider(contentsOf: model.file) ?? NSItemProvider(object: image) }
                         .overlay {
                             if let status = model.status {
-                                Label(status, systemImage: status == "Could not save" ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                                Label(localized(status), systemImage: status == "Could not save" ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 10)
@@ -295,7 +296,7 @@ struct ShotCard: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 12 + Self.fillet)
         .frame(width: Self.width, height: Self.height)
-        .background(.black, in: DrawerShape(edge: .right, fillet: Self.fillet))
+        .background { StripSurface(shape: DrawerShape(edge: .right, fillet: Self.fillet)) }
         .animation(.spring(duration: 0.3), value: model.status)
         .compositingGroup()   // the drawer and everything on it move as one layer
         .offset(x: model.shown ? 0 : Self.width)
@@ -344,7 +345,7 @@ private struct CloseButton: View {
 /// Icon button in the drawer's left column; the name shows as a tooltip.
 private struct ShotButton: View {
     let symbol: String
-    let help: String
+    let help: LocalizedStringKey
     let action: () -> Void
     @State private var hovering = false
 

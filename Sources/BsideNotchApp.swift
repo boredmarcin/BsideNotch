@@ -65,6 +65,8 @@ struct BsideNotchApp: App {
         scheduleUpdateCheck()
         ScreenshotTool.shared.onShot = { [weak self] url in self?.edges.first { $0.edge == .right }?.addToTray(url) }
         ScreenshotTool.shared.apply()
+        ClipboardHistory.shared.apply()
+        SnippetExpander.shared.apply()
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
 
         // Global monitor sees moves over other apps, local one over our own panels; drags and releases count too.

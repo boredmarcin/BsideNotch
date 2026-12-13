@@ -106,7 +106,7 @@ private struct AgentLimits: View {
             ForEach(windows, id: \.label) { w in
                 let near = nearLimit([w], limit5h: limit5h, limitWeek: limitWeek)
                 HStack(spacing: 10) {
-                    Text(w.label == "Week" ? "W" : w.label)
+                    Text(w.label == "Week" ? String(localized: "W", comment: "Short for the weekly limit") : w.label)
                         .font(.caption.weight(.medium)).foregroundStyle(.secondary)
                         .lineLimit(1).frame(width: 36, alignment: .leading)
                     LimitBar(percent: w.percent, style: near ? AnyShapeStyle(.red) : tint)
@@ -125,7 +125,7 @@ private struct AgentLimits: View {
             if let today, !today.isEmpty {
                 let total = today.reduce(into: TokenCount()) { $0.add($1.count) }
                 let count = Set(today.map(\.session)).count
-                Text("Today  \(total.cost.formatted(.currency(code: "USD").precision(.fractionLength(total.cost < 10 ? 2 : 0)))) · \(total.total.formatted(.number.notation(.compactName))) tokens · \(count) \(count == 1 ? "session" : "sessions")")
+                Text("Today  \(total.cost.formatted(.currency(code: "USD").precision(.fractionLength(total.cost < 10 ? 2 : 0)))) · \(total.total.formatted(.number.notation(.compactName))) tokens · \(String(localized: "\(count) sessions"))")
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     .padding(.leading, 24)
             }
@@ -139,7 +139,7 @@ private struct AgentLimits: View {
     private func resetText(_ date: Date?) -> String {
         guard let date else { return "-" }
         let left = date.timeIntervalSince(now)
-        if left <= 0 { return "now" }
+        if left <= 0 { return String(localized: "now") }
         if left < 3600 { return "\(Int(left / 60))m" }
         if left < 86400 { return "\(Int(left / 3600))h \(Int(left.truncatingRemainder(dividingBy: 3600) / 60))m" }
         return date.formatted(.dateTime.weekday(.abbreviated).hour().minute())

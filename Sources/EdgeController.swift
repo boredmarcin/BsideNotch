@@ -73,15 +73,15 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             let hidden = Prefs.list(Prefs.hiddenAgents)
             return Prefs.agentOrderList.filter { !hidden.contains($0) }.compactMap { id in BumpItem.agents.first { $0.id == id } }
         case "tray" where Prefs.bool(Prefs.fileTray) && !trayFiles.isEmpty:
-            return [BumpItem(id: BumpItem.tray, symbol: "tray.full.fill", title: "Tray\n\(trayFiles.count) file\(trayFiles.count == 1 ? "" : "s")")]
+            return [BumpItem(id: BumpItem.tray, symbol: "tray.full.fill", title: trayFiles.count == 1 ? String(localized: "Tray\n1 file") : String(localized: "Tray\n\(trayFiles.count) files"))]
         case "pomodoro" where showsPomodoro:
             return [BumpItem(id: BumpItem.pomodoro, symbol: "timer", ring: true)]
         case "calendar" where Prefs.bool(Prefs.calendar):
-            let lines = calendar?.lines ?? ["Click to allow calendar access"]
-            return [BumpItem(id: BumpItem.calendar, symbol: "calendar", title: (["Today"] + lines).joined(separator: "\n"), dot: calendar?.dot ?? false)]
+            let lines = calendar?.lines ?? [String(localized: "Click to allow calendar access")]
+            return [BumpItem(id: BumpItem.calendar, symbol: "calendar", title: ([String(localized: "Today")] + lines).joined(separator: "\n"), dot: calendar?.dot ?? false)]
         case "output" where outputs.count > 1:
             let device = outputs.first { $0.id == AudioOutputs.current }
-            return [BumpItem(id: BumpItem.output, symbol: device?.symbol ?? "speaker.wave.2", title: device.map { "Output\n\($0.name)" } ?? "Output")]
+            return [BumpItem(id: BumpItem.output, symbol: device?.symbol ?? "speaker.wave.2", title: device.map { String(localized: "Output\n\($0.name)") } ?? String(localized: "Output"))]
         case "silent": return BumpItem.controls
         case "mic": return [BumpItem(id: BumpItem.mic, symbol: "mic.fill", activeSymbol: "mic.slash.fill")]
         case "mirror" where Prefs.bool(Prefs.mirror): return [BumpItem(id: BumpItem.mirror, symbol: "person.crop.circle")]
@@ -551,7 +551,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         announcedAt[name] = Date()
         log.notice("announce \(connected ? "connected" : "disconnected", privacy: .public) \(name)")
         let item = BumpItem(id: name, symbol: symbol, ring: state.usage[name] != nil)
-        showEvent(BumpEvent(item: item, text: "\(name) \(connected ? "connected" : "disconnected")", leaving: !connected))
+        showEvent(BumpEvent(item: item, text: connected ? String(localized: "\(name) connected") : String(localized: "\(name) disconnected"), leaving: !connected))
     }
 
     private func announcedRecently(_ name: String) -> Bool {
