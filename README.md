@@ -19,17 +19,17 @@
 A thin black line sits on each edge; push the cursor against it and a bump slides out.
 
 <p align="center">
-  <img src="docs/agents.jpg" width="32%" alt="Right edge: AI agents with their usage limits">
-  <img src="docs/audio-output.jpg" width="32%" alt="Left edge: audio output drawer">
-  <img src="docs/batteries.jpg" width="32%" alt="Device batteries, charging in green">
+  <img src="docs/agents.jpg" width="32%" alt="Right edge: Claude Code and Codex with their usage limits">
+  <img src="docs/calendar.jpg" width="32%" alt="Today's events on the right edge">
+  <img src="docs/batteries.jpg" width="32%" alt="Device batteries on the left edge">
 </p>
 <p align="center">
   <img src="docs/music.jpg" width="32%" alt="Music controls">
-  <img src="docs/silent.jpg" width="32%" alt="Silent toggle">
+  <img src="docs/controls.jpg" width="32%" alt="Left edge: sound, keep awake and microphone">
   <img src="docs/menu.jpg" width="32%" alt="Menu bar window with limits and batteries">
 </p>
 <p align="center">
-  <img src="docs/settings-left-edge.jpg" width="49%" alt="Settings: pages of the left edge">
+  <img src="docs/settings-clipboard.jpg" width="49%" alt="Settings: clipboard history">
   <img src="docs/settings-statistics.jpg" width="49%" alt="Settings: usage statistics">
 </p>
 

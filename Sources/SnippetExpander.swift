@@ -16,7 +16,7 @@ import Carbon.HIToolbox
 
     /// Reloads the snippets; keys are watched only while there is at least one complete snippet.
     func apply() {
-        snippets = decodeSnippets(Prefs.string(Prefs.snippets)).filter { !$0.trigger.isEmpty && !$0.text.isEmpty }
+        snippets = (Demo.on ? Demo.snippets : decodeSnippets(Prefs.string(Prefs.snippets))).filter { !$0.trigger.isEmpty && !$0.text.isEmpty }
         typed = ""
         // Typing never carries over from one app to the next.
         activation = activation ?? NSWorkspace.shared.notificationCenter.addObserver(

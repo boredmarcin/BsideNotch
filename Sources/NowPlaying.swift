@@ -7,6 +7,7 @@ enum NowPlaying {
 
     /// "Artist - Title", or nil when neither player is running or allowed. Runs off the main thread.
     static func fetch(_ done: @escaping @MainActor (String?) -> Void) {
+        if Demo.on { DispatchQueue.main.async { MainActor.assumeIsolated { done(Demo.track) } }; return }
         let running = players.filter { p in NSRunningApplication.runningApplications(withBundleIdentifier: p.0).isEmpty == false }
         DispatchQueue.global(qos: .userInitiated).async {
             var text: String?
@@ -50,7 +51,7 @@ extension NowPlaying {
 
     /// Speakers the Music app can play to; empty when Music is not running (it is never launched for this).
     static func airPlay(_ done: @escaping @MainActor ([AirPlayDevice]) -> Void) {
-        guard musicRunning else { DispatchQueue.main.async { MainActor.assumeIsolated { done([]) } }; return }
+        guard musicRunning, !Demo.on else { DispatchQueue.main.async { MainActor.assumeIsolated { done([]) } }; return }
         DispatchQueue.global(qos: .userInitiated).async {
             let source = """
             tell application "Music"

@@ -30,6 +30,7 @@ struct UsageSample: Codable, Equatable {
     }()
 
     private init() {
+        if Demo.on { history = Demo.history; return }
         history = (try? JSONDecoder().decode([UsageSample].self, from: Data(contentsOf: historyURL))) ?? []
     }
 
@@ -54,6 +55,7 @@ struct UsageSample: Codable, Equatable {
     }
 
     func refreshTokens() async {
+        if Demo.on { tokens = Demo.tokens; return }
         guard !scanningTokens else { return }
         scanningTokens = true
         // Partial results only on the first scan: a later one must not swap complete figures for half of them.

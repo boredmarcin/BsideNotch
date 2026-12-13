@@ -964,9 +964,10 @@ private struct GeneralPane: View {
         }
     }
 
-    private var excluded: [String] { excludedApps.split(separator: "\n").map(String.init) }
+    private var excluded: [String] { Demo.on ? [] : excludedApps.split(separator: "\n").map(String.init) }
 
     private func addExcludedApps() {
+        guard !Demo.on else { return }
         let open = NSOpenPanel()
         open.directoryURL = URL(fileURLWithPath: "/Applications")
         open.allowedContentTypes = [.application]
@@ -1020,7 +1021,7 @@ private struct ClipboardPane: View {
 }
 
 private struct SnippetsPane: View {
-    @State private var snippets = decodeSnippets(Prefs.string(Prefs.snippets))
+    @State private var snippets = Demo.on ? Demo.snippets : decodeSnippets(Prefs.string(Prefs.snippets))
     @State private var trusted = AXIsProcessTrusted()
 
     var body: some View {
@@ -1049,6 +1050,7 @@ private struct SnippetsPane: View {
             for index in snippets.indices where snippets[index].trigger.count > snippetMemory {
                 snippets[index].trigger = String(snippets[index].trigger.prefix(snippetMemory))
             }
+            guard !Demo.on else { return }
             UserDefaults.standard.set(encodeSnippets(snippets), forKey: Prefs.snippets)
             SnippetExpander.shared.apply()
         }

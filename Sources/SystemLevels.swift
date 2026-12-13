@@ -111,12 +111,14 @@ enum AudioOutputs {
     }
 
     static var current: AudioObjectID? {
+        if Demo.on { return Demo.outputs[0].id }
         var id = AudioObjectID(), size = UInt32(MemoryLayout<AudioObjectID>.size)
         var addr = address(kAudioHardwarePropertyDefaultOutputDevice)
         return AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &id) == noErr ? id : nil
     }
 
     static func select(_ id: AudioObjectID) {
+        guard !Demo.on else { return }
         var addr = address(kAudioHardwarePropertyDefaultOutputDevice), id = id
         AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, UInt32(MemoryLayout<AudioObjectID>.size), &id)
     }
@@ -138,6 +140,7 @@ enum AudioOutputs {
     }
 
     static func list() -> [Device] {
+        if Demo.on { return Demo.outputs }
         var addr = address(kAudioHardwarePropertyDevices), size: UInt32 = 0
         let system = AudioObjectID(kAudioObjectSystemObject)
         guard AudioObjectGetPropertyDataSize(system, &addr, 0, nil, &size) == noErr else { return [] }

@@ -34,6 +34,10 @@ import SwiftUI
 
     /// Starts or stops watching and the shortcut to match the setting.
     func apply() {
+        if Demo.on {
+            entries = Demo.clips
+            loaded = true
+        }
         if !loaded {
             loaded = true
             if let data = try? Data(contentsOf: Self.file) { entries = (try? JSONDecoder().decode([ClipEntry].self, from: data)) ?? [] }
@@ -43,7 +47,7 @@ import SwiftUI
                 MainActor.assumeIsolated { ClipboardHistory.shared.expire() }
             }
         }
-        Prefs.bool(Prefs.clipboard) ? start() : stop()
+        Demo.on || Prefs.bool(Prefs.clipboard) ? start() : stop()
     }
 
     private func start() {
@@ -80,7 +84,7 @@ import SwiftUI
     /// Records the pasteboard's content when it changed: text first, otherwise an image; files and marked copies are left out.
     private func poll() {
         let board = NSPasteboard.general
-        guard board.changeCount != changeCount else { return }
+        guard !Demo.on, board.changeCount != changeCount else { return }
         changeCount = board.changeCount
         // Types and content are read separately: when the pasteboard changes in between, nothing is recorded now and the next poll reads it afresh.
         var unchanged: Bool { board.changeCount == changeCount }
@@ -126,6 +130,7 @@ import SwiftUI
 
     /// Writes the history and deletes image files no entry points to any more.
     private func save() {
+        guard !Demo.on else { return }
         if let data = try? JSONEncoder().encode(entries) {
             try? data.write(to: Self.file, options: .atomic)
             try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: Self.file.path)

@@ -104,18 +104,28 @@ struct BsideNotchApp: App {
             AppModel.shared.record(agent, windows)
             agents?.setUsage(agent, windows)
         }
-        usage?.start()
+        if Demo.on {
+            AppModel.shared.usage = Demo.usage
+            AppModel.shared.updatedAt = Demo.usage.mapValues { _ in Date() }
+            for (agent, windows) in Demo.usage { agents?.setUsage(agent, windows) }
+        } else {
+            usage?.start()
+        }
         activity = AgentActivityMonitor { waiting, signal, sessions, working in
             agents?.setActivity(waiting: waiting, signal: signal, sessions: sessions, working: working)
         }
-        activity?.start()
+        if Demo.on {
+            agents?.setActivity(waiting: [], signal: nil, sessions: Demo.sessions, working: Demo.working)
+        } else {
+            activity?.start()
+        }
         agents?.onAgentTap = { [weak self] agent in
             guard let cwd = self?.activity?.jumpTarget(agent: agent) else { return }
             let found = AgentJump.focus(agent: agent, cwd: cwd)
             log.info("agent jump: \(agent, privacy: .public) \(found ? "host app brought forward" : "no host app found", privacy: .public)")
         }
         calendar = CalendarMonitor { summary in agents?.setCalendar(summary) }
-        calendar?.start()
+        if Demo.on { agents?.setCalendar(Demo.calendar) } else { calendar?.start() }
         edges.forEach { $0.onPomodoroTap = { [weak self] in self?.togglePomodoro() } }
         agents?.onCalendarTap = { [weak self] in
             if CalendarMonitor.authorized {
@@ -261,6 +271,7 @@ struct BsideNotchApp: App {
             if withProfiler { profilerDevices = await BatteryReader.bluetoothProfiler() }
             var batteries = await BatteryReader.powerSources()
             batteries += profilerDevices.filter { p in !batteries.contains { $0.name == p.name } }
+            if Demo.on { batteries = Demo.batteries }
             let fallback = Prefs.double(Prefs.batteryLow), useDevice = Prefs.bool(Prefs.useDeviceLevel)
             for i in batteries.indices { batteries[i].low = isLow(batteries[i], fallback: fallback, useDeviceLevel: useDevice) }
             if AppModel.shared.batteries != batteries { AppModel.shared.batteries = batteries }

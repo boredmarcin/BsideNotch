@@ -539,7 +539,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     /// Connect/disconnect notice; the ring shows only once a battery level for the device is known.
     func announceDevice(name: String, symbol: String, connected: Bool) {
-        guard name != "Mac", enabled, Prefs.bool(connected ? Prefs.announceConnect : Prefs.announceDisconnect),
+        guard !Demo.on, name != "Mac", enabled, Prefs.bool(connected ? Prefs.announceConnect : Prefs.announceDisconnect),
               !Prefs.list(Prefs.hiddenDevices).contains(name) else { return }
         if let last = announcedAt[name], Date().timeIntervalSince(last) < 15, state.event?.item.id == name,
            state.event?.leaving == !connected { return }
