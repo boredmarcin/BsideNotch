@@ -124,6 +124,12 @@ private struct AgentsPane: View {
     @AppStorage(Prefs.agentOrder) private var order = ""
     @AppStorage(Prefs.hiddenAgents) private var hidden = ""
     @AppStorage(Prefs.ringWindow) private var ringWindow = "5h"
+    @AppStorage(Prefs.statusPalette) private var palette = "default"
+    @AppStorage(Prefs.statusSymbols) private var symbols = false
+    @AppStorage(Prefs.colorWaiting) private var waiting = ""
+    @AppStorage(Prefs.colorDone) private var done = ""
+    @AppStorage(Prefs.colorFailed) private var failed = ""
+    @AppStorage(Prefs.colorRenewed) private var renewed = ""
     private var model: AppModel { .shared }
 
     var body: some View {
@@ -153,8 +159,37 @@ private struct AgentsPane: View {
                 }
                 .pickerStyle(.segmented)
             }
+            Section {
+                Picker("Colours", selection: $palette) {
+                    Text("Default").tag("default")
+                    Text("Colour-blind friendly").tag("friendly")
+                    Text("Custom").tag("custom")
+                }
+                .pickerStyle(.segmented)
+                ForEach(Array(["Waiting for you", "Finished", "Stopped on an error", "Limit renewed"].enumerated()), id: \.offset) { index, name in
+                    if palette == "custom" {
+                        ColorPicker(localized(name), selection: customColor(index), supportsOpacity: false)
+                    } else {
+                        LabeledContent(localized(name)) {
+                            Circle().fill(StatusColors.pick(index, palette: palette)).frame(width: 14, height: 14)
+                        }
+                    }
+                }
+                Toggle("Show the state as a symbol", isOn: $symbols)
+            } header: {
+                Text("State colours")
+            } footer: {
+                (Text("The error colour also marks limit and battery alerts, the finished colour also marks charging.") + Text(" With symbols on, an agent's logo turns into ? ✓ ✕ or ↻ while its state lasts.")).foregroundStyle(.secondary)
+            }
         }
     }
+
+    private func customColor(_ index: Int) -> Binding<Color> {
+        let key = StatusColors.customKeys[index]
+        return Binding { Color(hex: custom[index]) } set: { UserDefaults.standard.set($0.hex, forKey: key) }
+    }
+
+    private var custom: [String] { [waiting, done, failed, renewed] }
 
     private func hiddenBinding(_ id: String) -> Binding<Bool> {
         Binding {
@@ -875,6 +910,8 @@ private struct GeneralPane: View {
     @AppStorage(Prefs.controlLabels) private var controlLabels = true
     @AppStorage(Prefs.excludedApps) private var excludedApps = ""
     @AppStorage(Prefs.stripStyle) private var stripStyle = "black"
+    @AppStorage(Prefs.haptics) private var haptics = true
+    @AppStorage(Prefs.agentHaptics) private var agentHaptics = true
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -897,6 +934,13 @@ private struct GeneralPane: View {
                 Toggle("Show labels of simple controls", isOn: $controlLabels)
             } footer: {
                 Text("The name next to a control you point at, such as \"Silent off\" or \"Keep awake on\". Labels with information - agent limits, batteries, the calendar, the playing track - always show.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Haptic feedback", isOn: $haptics)
+                Toggle("Tap when an agent asks, finishes or fails", isOn: $agentHaptics).disabled(!haptics)
+            } footer: {
+                Text("A light tap on a Force Touch trackpad when a strip opens, the pointer moves to another icon, a card changes or a file lands. Agents: two taps when one asks, one when it finishes, three when it stops on an error - felt only if a finger rests on the trackpad at that moment. Mice feel nothing.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {

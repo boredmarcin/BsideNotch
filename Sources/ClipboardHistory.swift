@@ -193,7 +193,10 @@ import SwiftUI
         panel.hasShadow = false
         panel.level = .popUpMenu
         panel.contentView = host
+        // The window fades as a whole: glass inside a faded SwiftUI view loses what is behind it.
+        panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)
+        NSAnimationContext.runAnimationGroup { $0.duration = 0.2; panel.animator().alphaValue = 1 }
         self.panel = panel
         panelState = state
         NotificationCenter.default.addObserver(self, selector: #selector(resigned), name: NSWindow.didResignKeyNotification, object: panel)
@@ -230,6 +233,7 @@ import SwiftUI
         guard let panel, let state = panelState else { return }
         panelState = nil
         withAnimation(.easeIn(duration: 0.16)) { state.visible = false }
+        NSAnimationContext.runAnimationGroup { $0.duration = 0.16; panel.animator().alphaValue = 0 }
         NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: panel)
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
@@ -307,8 +311,9 @@ struct ClipboardPanelView: View {
         }
         .padding(9)
         .frame(width: Self.width)
+        // The system draws tinted glass darker in a key window than in the strips' windows; the veil evens it out.
+        .background { if stripStyle == "semi" { RoundedRectangle(cornerRadius: 18).fill(.white.opacity(0.13)) } }
         .background { StripSurface(shape: RoundedRectangle(cornerRadius: 18)) }
-        .clipShape(RoundedRectangle(cornerRadius: 18))
         // Shadow drawn by hand, with the card cut out of it so it does not show through glass.
         .background {
             RoundedRectangle(cornerRadius: 18).fill(.black.opacity(0.4)).blur(radius: 16).offset(y: 8)
@@ -318,7 +323,6 @@ struct ClipboardPanelView: View {
         .environment(\.colorScheme, stripStyle == "glass" ? scheme : .dark)
         .scaleEffect(state.visible ? 1 : 0.9, anchor: .top)
         .offset(y: state.visible ? 0 : -14)
-        .opacity(state.visible ? 1 : 0)
         .animation(.spring(duration: 0.3, bounce: 0.2), value: shown.count)
         .padding(Self.margin)
         .frame(width: Self.windowSize.width, height: Self.windowSize.height, alignment: .top)

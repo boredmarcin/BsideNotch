@@ -215,6 +215,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         }
         let drawer = id.map(drawerItems) ?? []
         guard id != state.hovered || inDrawer != state.drawerHovered || drawer.map(\.id) != state.drawer.map(\.id) else { return }
+        if (id != nil && id != state.hovered && id != state.drawerOwner) || (inDrawer != nil && inDrawer != state.drawerHovered) { Haptics.tick() }
         // No bounce while a drawer resizes: an overshoot would pull it away from the strip.
         withAnimation(.spring(duration: 0.25, bounce: state.drawerOwner == nil ? 0.3 : 0)) {
             state.hovered = id
@@ -250,8 +251,10 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private func scrollTray(older: Bool) {
+        let before = trayOffset
         trayOffset += older ? 1 : -1
         withAnimation(BumpView.spring) { state.drawer = trayItems() }
+        if trayOffset != before { Haptics.step() }   // trayItems clamps the offset at both ends
     }
 
     private func addFiles(_ urls: [URL]) {
@@ -279,6 +282,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private func drop(_ urls: [URL]) {
+        Haptics.bump()
         log.notice("drop \(urls.count) file(s) on \(self.edge == .left ? "left" : "right", privacy: .public)")
         if edge == .left {
             guard Prefs.bool(Prefs.airDrop), let airDrop = NSSharingService(named: .sendViaAirDrop) else { return }
@@ -339,6 +343,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     private var drawerItemSize: CGFloat { state.drawerOwner == BumpItem.tray ? BumpView.traySize : BumpView.itemSize }
 
     private func setExpanded(_ expanded: Bool) {
+        if expanded && !state.expanded { Haptics.bump() }
         if !expanded {
             panel.ignoresMouseEvents = true
             scrollGate.reset()
@@ -447,6 +452,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if longTray { return scrollTray(older: delta < 0) }
         let next = nextCard(state.card, count: state.cards.count, delta: delta)
         guard next != state.card else { return }
+        Haptics.step()
         withAnimation(BumpView.spring) {
             state.cardStep = next > state.card ? 1 : -1
             state.card = next
@@ -473,6 +479,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     /// Right strip: blue glow while an agent waits; green / red waves when one finishes / fails.
     /// The open strip marks which agent it was with a coloured outline around its logo.
     func setActivity(waiting: Set<String>, signal: AgentActivityMonitor.Signal?, sessions: [String: String], working: Set<String>) {
+        if !waiting.subtracting(waitingAgents).isEmpty { Haptics.agent(.waiting) }
         waitingAgents = waiting
         state.working = working
         state.agentSessions = sessions
@@ -484,6 +491,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     /// Waves in the status colour, then the hairline and the agent's logo outline keep it for 15 s.
     private func mark(_ agent: String, _ status: AgentStatus) {
         recentStatus[agent] = status
+        Haptics.agent(status)
         flash(status.color)
         statusClear[agent]?.cancel()
         statusClear[agent] = Task { [weak self] in

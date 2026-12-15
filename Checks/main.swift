@@ -466,3 +466,8 @@ assert(snippetTyped(":md", characters: "\u{F700}", deleting: false) == "")   // 
 assert(snippetTyped(String(repeating: "a", count: 40), characters: "b", deleting: false).count == snippetMemory)
 assert(decodeSnippets(encodeSnippets(snips)) == snips && decodeSnippets("junk").isEmpty)
 print("SnippetLogic OK")
+
+assert(hexRGB("#FF8000").map { rgbHex($0.r, $0.g, $0.b) } == "#FF8000")
+assert(rgbHex(0, 0.02, 2) == "#0005FF")   // leading zeros kept, values clamped
+assert(hexRGB("#12345") == nil && hexRGB("nothex") == nil)
+print("ColorLogic OK")

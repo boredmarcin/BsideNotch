@@ -1,12 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.1.9 - 2026-12-15
 
 ### Added
+- Haptic feedback on a Force Touch trackpad (Settings > General, on by default): a light tap when a strip opens, the pointer moves to another icon, a card or the tray scrolls, and a file is dragged over or dropped on a strip. Agents tap too, felt when a finger rests on the trackpad: two taps when one asks, one when it finishes, three when it stops on an error (own switch).
+- State colours (Settings > Agents): the default set, a colour-blind friendly set (purple, blue, orange, yellow) or four colours of your own for an agent waiting, finished, stopped on an error and a renewed limit. The error colour also marks limit and battery alerts, the finished colour also marks charging. A switch shows the state as a symbol in place of the logo (? ✓ ✕ ↻), so it reads without colour; it starts on when macOS has "Differentiate without colour" on.
 - Demo mode for screenshots and recordings: launched with `-demo YES`, the app shows fixed sample data in place of real limits, sessions, statistics, devices, clipboard and snippets, and saves nothing.
 
 ### Fixed
 - Menu bar window: no darker square corners around the rounded glass.
+- Clipboard history window in Semi Glass: the same brightness as the strips, where it used to come out much darker.
 
 ## 0.1.8 - 2026-12-13
 

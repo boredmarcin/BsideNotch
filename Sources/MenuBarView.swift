@@ -109,10 +109,10 @@ private struct AgentLimits: View {
                     Text(w.label == "Week" ? String(localized: "W", comment: "Short for the weekly limit") : w.label)
                         .font(.caption.weight(.medium)).foregroundStyle(.secondary)
                         .lineLimit(1).frame(width: 36, alignment: .leading)
-                    LimitBar(percent: w.percent, style: near ? AnyShapeStyle(.red) : tint)
+                    LimitBar(percent: w.percent, style: near ? AnyShapeStyle(StatusColors.failed) : tint)
                     Text("\(Int(w.percent.rounded()))%")
                         .font(.callout.monospacedDigit().weight(.medium))
-                        .foregroundStyle(near ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                        .foregroundStyle(near ? AnyShapeStyle(StatusColors.failed) : AnyShapeStyle(.primary))
                         .frame(width: 38, alignment: .trailing)
                         .contentTransition(.numericText(value: w.percent))
                     Label(resetText(w.resetsAt), systemImage: "arrow.clockwise")
@@ -171,12 +171,12 @@ private struct BatteryRing: View {
                 Circle().stroke(.quaternary, lineWidth: 3)
                 Circle()
                     .trim(from: 0, to: battery.percent / 100)
-                    .stroke(battery.low ? Color.red : battery.charging ? Color.green : Color.primary,
+                    .stroke(battery.low ? StatusColors.failed : battery.charging ? StatusColors.done : Color.primary,
                             style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Image(systemName: battery.symbol).font(.system(size: 15))
                 if battery.charging {
-                    Image(systemName: "bolt.fill").font(.system(size: 9)).foregroundStyle(.green)
+                    Image(systemName: "bolt.fill").font(.system(size: 9)).foregroundStyle(StatusColors.done)
                         .offset(y: 17)
                 }
             }

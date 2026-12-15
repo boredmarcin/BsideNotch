@@ -41,6 +41,16 @@
         }
       }
     },
+    " With symbols on, an agent's logo turns into ? ✓ ✕ or ↻ while its state lasts.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Przy włączonych symbolach logo agenta zmienia się w ? ✓ ✕ albo ↻ na czas trwania stanu."
+          }
+        }
+      }
+    },
     " · %@ · %@ tokens · %@": {
       "localizations": {
         "pl": {
@@ -454,6 +464,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "7 dni"
+          }
+        }
+      }
+    },
+    "A light tap on a Force Touch trackpad when a strip opens, the pointer moves to another icon, a card changes or a file lands. Agents: two taps when one asks, one when it finishes, three when it stops on an error - felt only if a finger rests on the trackpad at that moment. Mice feel nothing.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lekkie stuknięcie gładzika Force Touch, gdy pasek się wysuwa, kursor przechodzi na inną ikonę, zmienia się karta albo upuszczasz plik. Agenci: dwa stuknięcia, gdy agent pyta, jedno, gdy skończył, trzy, gdy zatrzymał się na błędzie - czuć tylko wtedy, gdy palec leży na gładziku. Na myszce nic nie czuć."
           }
         }
       }
@@ -1144,6 +1164,26 @@
         }
       }
     },
+    "Colour-blind friendly": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dla daltonistów"
+          }
+        }
+      }
+    },
+    "Colours": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolory"
+          }
+        }
+      }
+    },
     "Connected": {
       "localizations": {
         "pl": {
@@ -1256,6 +1296,16 @@
         }
       }
     },
+    "Custom": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Własne"
+          }
+        }
+      }
+    },
     "Day": {
       "localizations": {
         "pl": {
@@ -1272,6 +1322,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dzień po dniu, według modelu"
+          }
+        }
+      }
+    },
+    "Default": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Domyślne"
           }
         }
       }
@@ -1456,6 +1516,16 @@
         }
       }
     },
+    "Free": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wolne"
+          }
+        }
+      }
+    },
     "Freeze the screen while selecting": {
       "localizations": {
         "pl": {
@@ -1493,6 +1563,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Przyznano"
+          }
+        }
+      }
+    },
+    "Haptic feedback": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haptyka"
           }
         }
       }
@@ -2620,6 +2700,16 @@
         }
       }
     },
+    "Show the state as a symbol": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuj stan symbolem"
+          }
+        }
+      }
+    },
     "Show when a device connects": {
       "localizations": {
         "pl": {
@@ -2724,6 +2814,16 @@
         }
       }
     },
+    "State colours": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolory stanów"
+          }
+        }
+      }
+    },
     "Statistics": {
       "extractionState": "manual",
       "localizations": {
@@ -2775,6 +2875,16 @@
         }
       }
     },
+    "Tap when an agent asks, finishes or fails": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknięcie, gdy agent pyta, kończy albo ma błąd"
+          }
+        }
+      }
+    },
     "Text": {
       "localizations": {
         "pl": {
@@ -2791,6 +2901,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tekst do wpisania"
+          }
+        }
+      }
+    },
+    "The error colour also marks limit and battery alerts, the finished colour also marks charging.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolor błędu oznacza też alarmy limitu i baterii, a kolor zakończenia - ładowanie."
           }
         }
       }

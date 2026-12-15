@@ -39,8 +39,8 @@ struct HUD: Equatable {
     var steady: Color?   // calm hairline colour while something lasts (camera green, microphone orange)
 
     var glow: StripGlowStyle? {
-        if alert { return StripGlowStyle(color: .red) }
-        if waiting { return StripGlowStyle(color: .blue) }
+        if alert { return StripGlowStyle(color: StatusColors.failed) }
+        if waiting { return StripGlowStyle(color: StatusColors.waiting) }
         if let flash { return flash }
         return steady.map { StripGlowStyle(color: $0, start: .distantPast, waves: 0, base: 0.9) }
     }
@@ -50,7 +50,8 @@ struct HUD: Equatable {
 
 enum AgentStatus: Equatable {
     case waiting, done, failed, renewed
-    var color: Color { switch self { case .waiting: .blue; case .done: .green; case .failed: .red; case .renewed: .yellow } }
+    var color: Color { switch self { case .waiting: StatusColors.waiting; case .done: StatusColors.done; case .failed: StatusColors.failed; case .renewed: StatusColors.renewed } }
+    var symbol: String { switch self { case .waiting: "questionmark"; case .done: "checkmark"; case .failed: "xmark"; case .renewed: "arrow.clockwise" } }
     var text: String {
         switch self {
         case .waiting: String(localized: "Waiting for you")
@@ -313,7 +314,7 @@ struct BumpView: View {
             }
         }
         .animation(.easeInOut(duration: 0.6), value: state.glow)
-        .overlay { if let event = state.event { EventBlink(edge: edge, color: event.leaving ? .red : .green).id(event.id) } }
+        .overlay { if let event = state.event { EventBlink(edge: edge, color: event.leaving ? StatusColors.failed : StatusColors.done).id(event.id) } }
         .contextMenu { Button("Quit BsideNotch") { NSApp.terminate(nil) } }
         .dropDestination(for: URL.self) { urls, _ in
             let files = urls.filter(\.isFileURL)
@@ -321,6 +322,7 @@ struct BumpView: View {
             onDrop(files)
             return true
         } isTargeted: { on in
+            if on { Haptics.tick() }
             withAnimation(.spring(duration: 0.3, bounce: 0.3)) {
                 state.dropTargeted = on
                 if on { state.hovered = nil; state.drawer = []; state.drawerOwner = nil; state.drawerHovered = nil }
@@ -431,6 +433,8 @@ struct BumpView: View {
         let glyph = Group {
             if let file = item.file {
                 FileThumbnail(url: file)
+            } else if Prefs.bool(Prefs.statusSymbols), let status = state.agentStatus[item.id] {
+                Image(systemName: status.symbol).font(.system(size: 11, weight: .bold)).transition(.scale.combined(with: .opacity))
             } else if let logo = item.logo {
                 Image(logo).resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(item.logoStyle)
             } else if let symbol {
@@ -446,7 +450,7 @@ struct BumpView: View {
                 Circle().stroke(.white.opacity(0.25), lineWidth: 2)
                 Circle()
                     .trim(from: 0, to: min(1, (percent ?? 0) / 100))
-                    .stroke(state.low.contains(item.id) ? .red : state.charging.contains(item.id) ? .green : .white,
+                    .stroke(state.low.contains(item.id) ? StatusColors.failed : state.charging.contains(item.id) ? StatusColors.done : .white,
                             style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.easeInOut(duration: 0.8), value: percent)
@@ -461,7 +465,7 @@ struct BumpView: View {
                         .accessibilityHidden(true)
                 }
                 glyph
-                if let color = state.agentStatus[item.id]?.color ?? (state.charging.contains(item.id) ? .green : nil) {
+                if let color = state.agentStatus[item.id]?.color ?? (state.charging.contains(item.id) ? StatusColors.done : nil) {
                     Circle()
                         .stroke(color, lineWidth: 2)
                         .padding(-3.5)
@@ -546,7 +550,7 @@ struct BumpView: View {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text("\(Int(window.percent.rounded()))%")
                                     .font(.system(size: 26, weight: .semibold).monospacedDigit())
-                                    .foregroundStyle(nearLimit([window], limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek)) ? Color.red : .white)
+                                    .foregroundStyle(nearLimit([window], limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek)) ? StatusColors.failed : .white)
                                 Text(localized(window.label).lowercased() + (window.resetsAt.map { " · ↻ \(resetText($0))" } ?? ""))
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(.white.opacity(0.55))
@@ -556,7 +560,7 @@ struct BumpView: View {
                     // Limits of single models: one compact line each under the two main figures.
                     ForEach(windows.filter(\.model), id: \.label) { window in
                         let near = nearLimit([window], limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek))
-                        Text("\(Text("\(window.label) \(Int(window.percent.rounded()))%").foregroundStyle(near ? Color.red : .white))\(Text(window.resetsAt.map { " · ↻ \(resetText($0))" } ?? "").foregroundStyle(.white.opacity(0.55)))")
+                        Text("\(Text("\(window.label) \(Int(window.percent.rounded()))%").foregroundStyle(near ? StatusColors.failed : .white))\(Text(window.resetsAt.map { " · ↻ \(resetText($0))" } ?? "").foregroundStyle(.white.opacity(0.55)))")
                             .font(.caption.monospacedDigit())
                             .lineLimit(1).frame(maxWidth: room, alignment: .leading)
                     }
