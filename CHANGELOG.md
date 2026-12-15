@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Processor & Memory (Settings, off by default): two icons on the left strip with the load in percent under each. Read only while the strip is open, every two seconds.
 - GitHub page on the right strip (Settings > GitHub, off by default): four icons with count badges - pull requests waiting for your review, your open pull requests, today's commits and contributions - each with its own bubble; a click opens GitHub. Signs in with the GitHub CLI or a token kept in the Keychain.
 - Weather widget on the right strip: turn it on and type a city in Settings > Calendar & Weather; the icon shows the sky, its bubble the temperature and today's high and low (from Open-Meteo; only the city name is sent).
 - Music card: a sideways two-finger swipe over the strip changes the track (left = next, right = previous).

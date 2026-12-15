@@ -79,6 +79,16 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case "calendar" where Prefs.bool(Prefs.calendar):
             let lines = calendar?.lines ?? [String(localized: "Click to allow calendar access")]
             return [BumpItem(id: BumpItem.calendar, symbol: "calendar", title: ([String(localized: "Today") + " · " + Date().formatted(.dateTime.weekday(.wide).day().month(.wide))] + lines).joined(separator: "\n"), dot: calendar?.dot ?? false)]
+        case "cpu":
+            let text = cpu.map { "\(Int($0.rounded()))%" }
+            return [BumpItem(id: BumpItem.cpu, symbol: "cpu", title: String(localized: "Processor") + "\n" + (text ?? "…"), caption: text ?? "…")]
+        case "ram":
+            let percent = memory.map { "\(Int((Double($0.used) / Double($0.total) * 100).rounded()))%" }
+            let detail = memory.map { m in
+                let size = { (bytes: UInt64) in bytes.formatted(.byteCount(style: .memory)) }
+                return String(localized: "\(percent ?? "") · \(size(m.used)) of \(size(m.total))")
+            }
+            return [BumpItem(id: BumpItem.ram, symbol: "memorychip", title: String(localized: "Memory") + "\n" + (detail ?? "…"), caption: percent ?? "…")]
         case "weather":
             let now = WeatherMonitor.shared.now
             let city = Prefs.string(Prefs.weatherCity).trimmingCharacters(in: .whitespaces)
@@ -373,7 +383,34 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     /// Tray files are drawn as thumbnails, larger than the icons of other drawers.
     private var drawerItemSize: CGFloat { state.drawerOwner == BumpItem.tray ? BumpView.traySize : BumpView.itemSize }
 
+    private var cpu: Double?
+    private var memory: (used: UInt64, total: UInt64)?
+    private var cpuTicks: [UInt32]?
+    private var loadTimer: Timer?
+
+    /// Processor and memory are read only while the strip is open and one of them is on it: every two seconds, nothing in the background.
+    private func watchLoad(_ on: Bool) {
+        loadTimer?.invalidate()
+        loadTimer = nil
+        guard on, edge == .left, Prefs.moduleOn("cpu", edge: "left") || Prefs.moduleOn("ram", edge: "left") else { return }
+        cpuTicks = SystemLoad.cpuTicks()   // the first reading only sets the starting point
+        readLoad()
+        loadTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.readLoad() }
+        }
+    }
+
+    private func readLoad() {
+        if let old = cpuTicks, let new = SystemLoad.cpuTicks() {
+            cpu = cpuLoad(from: old, to: new) ?? cpu
+            cpuTicks = new
+        }
+        memory = SystemLoad.memory()
+        updateLeftCards()
+    }
+
     private func setExpanded(_ expanded: Bool) {
+        if expanded != state.expanded { watchLoad(expanded) }
         if expanded && !state.expanded { Haptics.bump() }
         if !expanded {
             panel.ignoresMouseEvents = true
@@ -466,7 +503,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     private func updateLeftCards() {
         let cards = leftCards()
-        let look = { (cards: [[BumpItem]]) in cards.map { $0.map { "\($0.id)|\($0.symbol ?? "")" } } }
+        let look = { (cards: [[BumpItem]]) in cards.map { $0.map { "\($0.id)|\($0.symbol ?? "")|\($0.title ?? "")" } } }
         guard look(cards) != look(state.cards) else { return }
         withAnimation(BumpView.spring) {
             state.cards = cards

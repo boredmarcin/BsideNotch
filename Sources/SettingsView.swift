@@ -12,7 +12,7 @@ private enum Pane: String, CaseIterable, Identifiable {
     case general = "General", appearance = "Appearance"
     case leftEdge = "Left Edge", rightEdge = "Right Edge"
     case agents = "AI Agents", github = "GitHub", calendar = "Calendar & Weather", sound = "Sound & Music", batteries = "Batteries & Devices"
-    case camera = "Camera", files = "Files", pomodoro = "Pomodoro"
+    case camera = "Camera", files = "Files", pomodoro = "Pomodoro", system = "Processor & Memory"
     case screenshots = "Screenshots", clipboard = "Clipboard", snippets = "Snippets"
     case statistics = "Statistics", about = "About"
     var id: Self { self }
@@ -21,7 +21,7 @@ private enum Pane: String, CaseIterable, Identifiable {
     static let groups: [(title: String, panes: [Pane])] = [
         ("", [.general, .appearance]),
         ("Strips", [.leftEdge, .rightEdge]),
-        ("On the strips", [.agents, .github, .calendar, .sound, .batteries, .camera, .files, .pomodoro]),
+        ("On the strips", [.agents, .github, .calendar, .sound, .batteries, .system, .camera, .files, .pomodoro]),
         ("Shortcuts", [.screenshots, .clipboard, .snippets]),
         ("", [.statistics, .about]),
     ]
@@ -40,6 +40,7 @@ private enum Pane: String, CaseIterable, Identifiable {
         case .camera: "video.fill"
         case .files: "tray.full.fill"
         case .pomodoro: "timer"
+        case .system: "cpu"
         case .screenshots: "camera.viewfinder"
         case .clipboard: "doc.on.clipboard"
         case .snippets: "text.cursor"
@@ -61,6 +62,7 @@ private enum Pane: String, CaseIterable, Identifiable {
         case .camera: .teal
         case .files: .gray
         case .pomodoro: .pink
+        case .system: .indigo
         case .screenshots: .purple
         case .clipboard: .green
         case .snippets: .pink
@@ -106,6 +108,7 @@ struct SettingsView: View {
                 case .camera: CameraPane()
                 case .files: FilesPane()
                 case .pomodoro: PomodoroPane()
+                case .system: SystemPane()
                 case .screenshots: ScreenshotsPane()
                 case .clipboard: ClipboardPane()
                 case .snippets: SnippetsPane()
@@ -1389,6 +1392,23 @@ private struct ScreenshotsPane: View {
     }
 }
 
+private struct SystemPane: View {
+    @AppStorage(Prefs.cpuCard) private var cpu = false
+    @AppStorage(Prefs.ramCard) private var ram = false
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Processor load", isOn: $cpu)
+                Toggle("Memory in use", isOn: $ram)
+            } footer: {
+                Text("Two icons on the left strip with a percentage under each; hover one for the details. They are read only while the strip is open, every two seconds - nothing runs in the background.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
 /// Pomodoro lives on one edge at a time, or nowhere.
 private struct PomodoroPane: View {
     @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
@@ -1527,7 +1547,8 @@ private struct LayoutEditor: View {
         "privacy": ("Camera & mic", "video.fill"), "mirror": ("Mirror", "person.crop.circle"), "awake": ("Keep awake", "cup.and.heat.waves.fill"),
         "output": ("Audio output", "hifispeaker.2.fill"), "silent": ("Silent", "speaker.slash.fill"),
         "mic": ("Mic mute", "mic.slash.fill"), "pomodoro": ("Pomodoro", "timer"), "music": ("Music", "playpause.fill"), "batteries": ("Batteries", "battery.75percent"),
-        "agents": ("AI agents", "sparkles"), "tray": ("File tray", "tray.full.fill"), "calendar": ("Calendar", "calendar"), "weather": ("Weather", "cloud.sun.fill"),
+        "agents": ("AI agents", "sparkles"), "tray": ("File tray", "tray.full.fill"), "cpu": ("Processor", "cpu"), "ram": ("Memory", "memorychip"),
+        "calendar": ("Calendar", "calendar"), "weather": ("Weather", "cloud.sun.fill"),
         "ghReviews": ("Review requests", "eye"), "ghPulls": ("My pull requests", "arrow.triangle.pull"),
         "ghCommits": ("Commits today", "smallcircle.filled.circle"), "ghContributions": ("Contributions", "square.grid.3x3.fill"),
     ]

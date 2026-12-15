@@ -43,6 +43,8 @@ enum Prefs {
     static let clipboard = "clipboard"             // clipboard history with Cmd-Shift-V
     static let snippets = "snippets"               // JSON list of text shortcuts
     static let weatherCity = "weatherCity"         // city the weather is shown for
+    static let cpuCard = "cpuCard"                 // processor load on the left strip
+    static let ramCard = "ramCard"                 // memory in use on the left strip
     static let hiddenModules = "hiddenModules"     // "\n"-joined "edge.module" turned off with the eye in the page editor
     static let github = "github"                   // GitHub page on the right strip
     static let githubAuth = "githubAuth"           // "gh" (token from the GitHub CLI) | "token" (pasted, kept in the Keychain)
@@ -62,7 +64,7 @@ enum Prefs {
             alertWave: true, announceConnect: true, announceDisconnect: true,
             leftEnabled: true, rightEnabled: true, stripPosition: "center", stripDisplay: "outer",
             replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, trayMinutes: 30.0, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "", excludedApps: "", stripStyle: "black", haptics: true, agentHaptics: true, clipboard: false, snippets: "[]",
-            hiddenModules: "", github: false, githubAuth: "gh", weather: false, weatherCity: "", statusPalette: "default", statusSymbols: NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor, colorWaiting: "#0A84FF", colorDone: "#30D158", colorFailed: "#FF453A", colorRenewed: "#FFD60A",
+            cpuCard: false, ramCard: false, hiddenModules: "", github: false, githubAuth: "gh", weather: false, weatherCity: "", statusPalette: "default", statusSymbols: NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor, colorWaiting: "#0A84FF", colorDone: "#30D158", colorFailed: "#FF453A", colorRenewed: "#FFD60A",
         ])
     }
 
@@ -77,13 +79,13 @@ enum Prefs {
     }
 
     private static let moduleSwitch = ["left.output": audioCard, "left.music": musicCard, "left.batteries": batteryCard, "left.privacy": privacyGlow,
-                                       "left.mirror": mirror, "right.tray": fileTray, "right.calendar": calendar, "right.weather": weather]
+                                       "left.mirror": mirror, "left.cpu": cpuCard, "left.ram": ramCard, "right.tray": fileTray, "right.calendar": calendar, "right.weather": weather]
 
     /// Whether a strip module is turned on: by its own switch where it has one, by the hidden list otherwise.
     /// The four GitHub widgets also need the GitHub page on.
     static func moduleOn(_ module: String, edge: String) -> Bool {
         if module == "pomodoro" { return string(pomodoroEdge) == edge }
-        if let key = moduleSwitch["\(edge).\(module)"] { return bool(key) || (Demo.on && module == "weather") }
+        if let key = moduleSwitch["\(edge).\(module)"] { return bool(key) || (Demo.on && ["weather", "cpu", "ram"].contains(module)) }
         return !list(hiddenModules).contains("\(edge).\(module)") && (!module.hasPrefix("gh") || bool(github) || Demo.on)
     }
 

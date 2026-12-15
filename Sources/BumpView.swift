@@ -90,6 +90,8 @@ extension BumpItem {
     static let silent = "Silent"
     static let calendar = "Calendar"
     static let weather = "Weather"
+    static let cpu = "Processor"
+    static let ram = "Memory"
     static let ghReviews = "GitHub reviews"
     static let ghPulls = "GitHub pull requests"
     static let ghCommits = "GitHub commits"

@@ -151,6 +151,16 @@
         }
       }
     },
+    "%@ · %@ of %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ z %3$@"
+          }
+        }
+      }
+    },
     "%@ · %@ · %@ tokens": {
       "localizations": {
         "pl": {
@@ -2011,6 +2021,26 @@
         }
       }
     },
+    "Memory": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pamięć"
+          }
+        }
+      }
+    },
+    "Memory in use": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zajęta pamięć"
+          }
+        }
+      }
+    },
     "Mic mute": {
       "extractionState": "manual",
       "localizations": {
@@ -2514,6 +2544,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poprzedni"
+          }
+        }
+      }
+    },
+    "Processor": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procesor"
+          }
+        }
+      }
+    },
+    "Processor & Memory": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procesor i pamięć"
+          }
+        }
+      }
+    },
+    "Processor load": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obciążenie procesora"
           }
         }
       }
@@ -3453,6 +3513,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wyłączone"
+          }
+        }
+      }
+    },
+    "Two icons on the left strip with a percentage under each; hover one for the details. They are read only while the strip is open, every two seconds - nothing runs in the background.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dwie ikony na lewym pasku z procentem pod każdą; najedź, żeby zobaczyć szczegóły. Odczyt działa tylko przy wysuniętym pasku, co dwie sekundy - nic nie pracuje w tle."
           }
         }
       }

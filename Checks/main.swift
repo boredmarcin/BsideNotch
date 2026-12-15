@@ -340,14 +340,14 @@ print("Weather OK")
 
 // Strip layout: parse, defaults, moves between pages, empty pages vanish
 let lay = parseLayout("music:1\nbogus:2\nsilent:2", defaults: Layouts.left)
-assert(layoutPages(lay) == [["music", "privacy", "output", "mic", "awake", "pomodoro"], ["silent", "mirror"], ["batteries"]])   // missing modules join their default pages
-assert(layoutPages(parseLayout("", defaults: Layouts.left)) == [["privacy", "output", "silent", "mic", "awake", "pomodoro"], ["music", "mirror"], ["batteries"]])
+assert(layoutPages(lay) == [["music", "privacy", "output", "mic", "awake", "pomodoro"], ["silent", "mirror"], ["batteries", "cpu", "ram"]])   // missing modules join their default pages
+assert(layoutPages(parseLayout("", defaults: Layouts.left)) == [["privacy", "output", "silent", "mic", "awake", "pomodoro"], ["music", "mirror"], ["batteries", "cpu", "ram"]])
 var def = parseLayout("", defaults: Layouts.left)
 def = moveModule(def, "music", toPage: 1, before: "silent")
 def = moveModule(def, "mirror", toPage: 3)
-assert(layoutPages(def) == [["privacy", "output", "music", "silent", "mic", "awake", "pomodoro"], ["batteries", "mirror"]])   // page 2 emptied and gone
+assert(layoutPages(def) == [["privacy", "output", "music", "silent", "mic", "awake", "pomodoro"], ["batteries", "cpu", "ram", "mirror"]])   // page 2 emptied and gone
 def = moveModule(def, "pomodoro", toPage: 3)   // past the last page = new page
-assert(layoutPages(def) == [["privacy", "output", "music", "silent", "mic", "awake"], ["batteries", "mirror"], ["pomodoro"]])
+assert(layoutPages(def) == [["privacy", "output", "music", "silent", "mic", "awake"], ["batteries", "cpu", "ram", "mirror"], ["pomodoro"]])
 assert(parseLayout(layoutText(def), defaults: Layouts.left) == def)
 print("Layout OK")
 
@@ -496,3 +496,8 @@ assert(gitHub.commitsToday == 3 && gitHub.commitRepos == ["app 3"] && gitHub.yea
 assert(gitHub.streak == 2)   // today still empty: the two days before count
 assert(gitHubSummary(Data(#"{"message":"Bad credentials"}"#.utf8)) == nil)
 print("GitHub OK")
+
+assert(cpuLoad(from: [100, 50, 800, 0], to: [130, 60, 860, 0]) == 40)   // 40 of 100 ticks were not idle
+assert(cpuLoad(from: [1, 1, 1, 1], to: [1, 1, 1, 1]) == nil && cpuLoad(from: [UInt32.max, 0, 0, 0], to: [9, 0, 10, 0]) == 50)   // counter wrapped
+assert(memoryUsed(internalPages: 100, purgeable: 20, wired: 30, compressed: 10, pageSize: 4) == 480)
+print("SystemLoad OK")
