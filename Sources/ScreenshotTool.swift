@@ -298,6 +298,7 @@ struct ShotCard: View {
         .frame(width: Self.width, height: Self.height)
         .background { StripSurface(shape: DrawerShape(edge: .right, fillet: Self.fillet)) }
         .animation(.spring(duration: 0.3), value: model.status)
+        .modifier(CalmMotion())
         .compositingGroup()   // the drawer and everything on it move as one layer
         .offset(x: model.shown ? 0 : Self.width)
         .onHover(perform: onHover)

@@ -62,7 +62,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     /// Pages from the layout set in Settings; modules that are off or have nothing to show leave no gap.
     private func cards(_ key: String, defaults: [LayoutEntry]) -> [[BumpItem]] {
         let cards = layoutPages(parseLayout(Prefs.string(key), defaults: defaults))
-            .map { Array($0.flatMap(moduleItems).prefix(BumpView.maxItems)) }
+            .map { Array($0.filter { Prefs.moduleOn($0, edge: edge == .left ? "left" : "right") }.flatMap(moduleItems).prefix(BumpView.maxItems)) }
             .filter { !$0.isEmpty }
         return cards.isEmpty ? [[]] : cards
     }
@@ -78,7 +78,15 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             return [BumpItem(id: BumpItem.pomodoro, symbol: "timer", ring: true)]
         case "calendar" where Prefs.bool(Prefs.calendar):
             let lines = calendar?.lines ?? [String(localized: "Click to allow calendar access")]
-            return [BumpItem(id: BumpItem.calendar, symbol: "calendar", title: ([String(localized: "Today")] + lines).joined(separator: "\n"), dot: calendar?.dot ?? false)]
+            return [BumpItem(id: BumpItem.calendar, symbol: "calendar", title: ([String(localized: "Today") + " · " + Date().formatted(.dateTime.weekday(.wide).day().month(.wide))] + lines).joined(separator: "\n"), dot: calendar?.dot ?? false)]
+        case "weather":
+            let now = WeatherMonitor.shared.now
+            let city = Prefs.string(Prefs.weatherCity).trimmingCharacters(in: .whitespaces)
+            let lines = now.map { ["\(city)", "\(Int($0.temperature.rounded()))°"] } ?? [String(localized: "Weather"), String(localized: "Type a city in Settings > Calendar & Weather")]
+            return [BumpItem(id: BumpItem.weather, symbol: now?.symbol ?? "cloud.sun.fill", title: lines.joined(separator: "\n"), caption: now.map { "\(Int($0.temperature.rounded()))°" })]
+        case "ghReviews", "ghPulls", "ghCommits", "ghContributions":
+            guard Prefs.bool(Prefs.github) || Demo.on else { return [] }
+            return [gitHubItem(module)]
         case "output" where outputs.count > 1:
             let device = outputs.first { $0.id == AudioOutputs.current }
             return [BumpItem(id: BumpItem.output, symbol: device?.symbol ?? "speaker.wave.2", title: device.map { String(localized: "Output\n\($0.name)") } ?? String(localized: "Output"))]
@@ -97,9 +105,31 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         }
     }
 
+    /// One widget of the GitHub page; until an account answers, its bubble says where to set it up.
+    private func gitHubItem(_ module: String) -> BumpItem {
+        let summary = GitHubMonitor.shared.summary
+        let setUp = String(localized: "Set up in Settings > GitHub")
+        switch module {
+        case "ghReviews":
+            let lines = summary.map { s in [String(localized: "\(s.reviewCount) to review")] + s.reviews.map { "\($0.title) (\($0.repo))" } } ?? [String(localized: "Review requests"), setUp]
+            return BumpItem(id: BumpItem.ghReviews, symbol: "eye", title: lines.joined(separator: "\n"), count: summary?.reviewCount, hot: true)
+        case "ghPulls":
+            let lines = summary.map { s in [String(localized: "\(s.mineCount) open")] + s.mine.map { "\($0.title) (\($0.repo))" } } ?? [String(localized: "My pull requests"), setUp]
+            return BumpItem(id: BumpItem.ghPulls, symbol: "arrow.triangle.pull", title: lines.joined(separator: "\n"), count: summary?.mineCount)
+        case "ghCommits":
+            let line = summary.map { String(localized: "\($0.commitsToday) commits today") } ?? [String(localized: "Commits today"), setUp].joined(separator: "\n")
+            return BumpItem(id: BumpItem.ghCommits, symbol: "smallcircle.filled.circle", title: line, count: summary?.commitsToday)
+        default:
+            let line = summary.map { String(localized: "\($0.yearTotal) in the last year") } ?? [String(localized: "Contributions"), setUp].joined(separator: "\n")
+            return BumpItem(id: BumpItem.ghContributions, symbol: "square.grid.3x3.fill", title: line)
+        }
+    }
+
+    func refreshCards() { updateRightCards() }
+
     private func updateRightCards() {
         let cards = rightCards()
-        let look = { (cards: [[BumpItem]]) in cards.map { $0.map { "\($0.id)|\($0.dot)|\($0.title ?? "")" } } }
+        let look = { (cards: [[BumpItem]]) in cards.map { $0.map { "\($0.id)|\($0.dot)|\($0.count ?? -1)|\($0.symbol ?? "")|\($0.title ?? "")" } } }
         guard look(cards) != look(state.cards) else { return }
         withAnimation(BumpView.spring) {
             state.cards = cards
@@ -109,6 +139,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
     func setCalendar(_ summary: CalendarSummary?) {
         calendar = summary
+        state.calendar = summary
         updateRightCards()
     }
 
@@ -389,6 +420,12 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case "Play / Pause": NowPlaying.control(.play); refreshTrack(after: 0.6)
         case "Next": NowPlaying.control(.next); refreshTrack(after: 0.6)
         case BumpItem.calendar: onCalendarTap()
+        case BumpItem.weather:
+            if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.weather") { NSWorkspace.shared.open(app) }
+        case BumpItem.ghReviews: NSWorkspace.shared.open(URL(string: "https://github.com/pulls/review-requested")!)
+        case BumpItem.ghPulls: NSWorkspace.shared.open(URL(string: "https://github.com/pulls")!)
+        case BumpItem.ghCommits, BumpItem.ghContributions:
+            if let login = GitHubMonitor.shared.summary?.login, let url = URL(string: "https://github.com/\(login)") { NSWorkspace.shared.open(url) }
         case BumpItem.awake:
             KeepAwake.set(!KeepAwake.on)
             refreshToggles()
@@ -438,11 +475,20 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     private var scrollGate = ScrollGate()
+    private var swipeGate = ScrollGate()
 
     /// Wheel or two-finger scroll over the open strip moves between cards, one card per gesture.
     func scroll(_ event: NSEvent, at point: CGPoint) {
         // Gesture boundaries reset the gate wherever the pointer is, so a gesture begun beside the strip cannot block the next.
-        if !event.phase.isDisjoint(with: [.began, .ended, .cancelled]) { scrollGate.reset() }
+        if !event.phase.isDisjoint(with: [.began, .ended, .cancelled]) { scrollGate.reset(); swipeGate.reset() }
+        // On the music card a sideways two-finger swipe changes the track: left = next, right = previous.
+        if state.expanded, event.hasPreciseScrollingDeltas, abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY),
+           state.items.contains(where: { $0.id == "Next" }), let screen = screenFrame, keepOpenFrame(screen).contains(point) {
+            guard let delta = swipeGate.feed(delta: event.scrollingDeltaX, inGesture: !event.phase.isEmpty,
+                                             momentum: !event.momentumPhase.isEmpty, now: Date()) else { return }
+            Haptics.step()
+            return tap(delta < 0 ? "Next" : "Previous")
+        }
         // Over an open tray that does not fit, scrolling moves through its files instead of the cards.
         let longTray = state.drawerOwner == BumpItem.tray && trayFiles.count > Self.trayVisible
         guard state.expanded, state.cards.count > 1 || longTray, let screen = screenFrame, keepOpenFrame(screen).contains(point),

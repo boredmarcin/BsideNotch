@@ -325,7 +325,18 @@ let cal = calendarSummary(evs, now: noon)
 assert(cal.dot && cal.lines.count == 3)
 assert(cal.lines[0] == "All day  Holiday" && cal.lines[1] == "Now  Standup" && cal.lines[2].hasSuffix("Call"))
 assert(calendarSummary([evs[0]], now: noon) == CalendarSummary(dot: false, lines: ["Nothing more today"]))
+assert(cal.events.map(\.title) == ["Holiday", "Standup", "Call"] && cal.more == 0)
+assert(calendarUntil(evs[1], now: noon).contains("1") && calendarUntil(evs[3], now: noon) == "Now" && calendarUntil(evs[2], now: noon) == "All day")
 print("Calendar OK")
+
+let forecastJSON = Data(#"{"current":{"temperature_2m":3.4,"weather_code":71,"is_day":0}}"#.utf8)
+assert(weatherNow(forecastJSON) == WeatherNow(temperature: 3.4, symbol: "cloud.snow.fill"))
+let dailyJSON = Data(#"{"current":{"temperature_2m":3.4,"weather_code":3,"is_day":1},"daily":{"temperature_2m_max":[5.5],"temperature_2m_min":[-1.2]}}"#.utf8)
+assert(weatherNow(dailyJSON) == WeatherNow(temperature: 3.4, symbol: "cloud.fill", high: 5.5, low: -1.2))
+assert(weatherSymbol(code: 0, day: false) == "moon.stars.fill" && weatherNow(Data("{}".utf8)) == nil)
+let placeJSON = Data(#"{"results":[{"name":"Warsaw","latitude":52.23,"longitude":21.01}]}"#.utf8)
+assert(weatherPlace(placeJSON)?.latitude == 52.23 && weatherPlace(Data(#"{"results":[]}"#.utf8)) == nil)
+print("Weather OK")
 
 // Strip layout: parse, defaults, moves between pages, empty pages vanish
 let lay = parseLayout("music:1\nbogus:2\nsilent:2", defaults: Layouts.left)
@@ -471,3 +482,17 @@ assert(hexRGB("#FF8000").map { rgbHex($0.r, $0.g, $0.b) } == "#FF8000")
 assert(rgbHex(0, 0.02, 2) == "#0005FF")   // leading zeros kept, values clamped
 assert(hexRGB("#12345") == nil && hexRGB("nothex") == nil)
 print("ColorLogic OK")
+
+let gitHubJSON = Data(#"""
+{"data":{"viewer":{"login":"octo","year":{"contributionCalendar":{"totalContributions":9,"weeks":[{"contributionDays":[{"contributionCount":0},{"contributionCount":4}]},{"contributionDays":[{"contributionCount":5},{"contributionCount":0}]}]}},
+"today":{"totalCommitContributions":3,"commitContributionsByRepository":[{"repository":{"name":"app"},"contributions":{"totalCount":3}}]}},
+"reviews":{"issueCount":7,"nodes":[{"title":"Fix zoom","number":12,"reviewDecision":"REVIEW_REQUIRED","repository":{"nameWithOwner":"a/b"},"commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"SUCCESS"}}}]}}]},
+"mine":{"issueCount":1,"nodes":[{"title":"Add x","number":3,"reviewDecision":null,"repository":{"nameWithOwner":"a/c"},"commits":{"nodes":[{"commit":{"statusCheckRollup":null}}]}}]}}}
+"""#.utf8)
+let gitHub = gitHubSummary(gitHubJSON)!
+assert(gitHub.login == "octo" && gitHub.reviewCount == 7 && gitHub.reviews == [GitHubPull(title: "Fix zoom", repo: "a/b", number: 12, checks: "SUCCESS", review: "REVIEW_REQUIRED")])
+assert(gitHub.mine == [GitHubPull(title: "Add x", repo: "a/c", number: 3, checks: nil, review: nil)])
+assert(gitHub.commitsToday == 3 && gitHub.commitRepos == ["app 3"] && gitHub.yearTotal == 9 && gitHub.days == [0, 4, 5, 0])
+assert(gitHub.streak == 2)   // today still empty: the two days before count
+assert(gitHubSummary(Data(#"{"message":"Bad credentials"}"#.utf8)) == nil)
+print("GitHub OK")

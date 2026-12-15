@@ -25,6 +25,7 @@ struct HUD: Equatable {
     var waiting = false         // an agent waits for a decision: blue glow
     var flash: StripGlowStyle?  // one-off signal, e.g. an agent finished: green waves, then a green hairline
     var agentSessions: [String: String] = [:]   // agent -> "2 sessions: a, b" for the bubble
+    var calendar: CalendarSummary?   // today's events for the calendar bubble; nil = no access yet
     var nowPlaying: String?   // "Artist - Title" under the music controls' labels
     var agentStatus: [String: AgentStatus] = [:]   // outline around an agent's logo on the open strip
     var working: Set<String> = []     // agents in the middle of a turn: their ring breathes
@@ -79,12 +80,20 @@ struct BumpItem: Identifiable {
     var title: String? = nil          // bubble text when the id is not readable
     var choice = false                // one of several (audio outputs): dimmed unless active
     var dot = false                   // small dot at the icon's corner (e.g. events left today)
+    var count: Int? = nil             // number in a badge at the icon's corner
+    var hot = false                   // the badge takes the "waiting for you" colour
+    var caption: String? = nil        // short text under a smaller symbol (the temperature)
     var file: URL? = nil              // file in the tray: its Finder icon, draggable out
 }
 
 extension BumpItem {
     static let silent = "Silent"
     static let calendar = "Calendar"
+    static let weather = "Weather"
+    static let ghReviews = "GitHub reviews"
+    static let ghPulls = "GitHub pull requests"
+    static let ghCommits = "GitHub commits"
+    static let ghContributions = "GitHub contributions"
     static let awake = "Keep awake"
     static let mic = "Mic mute"
     static let mirror = "Mirror"
@@ -168,6 +177,7 @@ struct BumpView: View {
     @State private var lastHovered: String?
     @State private var lastDrawer: [BumpItem] = []
     @State private var lastKind = Grown.bubble
+    @State private var pressed: String?   // icon squeezed for a moment after a click
 
     private var alignment: Alignment { edge == .left ? .leading : .trailing }
     private var outward: HorizontalEdge { edge == .left ? .leading : .trailing }
@@ -185,6 +195,7 @@ struct BumpView: View {
         .background { StripSurface(shape: outline) }
         .background { if let glow = state.glow { OutlineGlow(style: glow, outline: outline) } }
         .onChange(of: ext) { old, new in grow(from: old, to: new) }
+        .modifier(CalmMotion())
     }
 
     private enum Grown { case bubble, drawer, mirror }
@@ -330,6 +341,15 @@ struct BumpView: View {
         }
     }
 
+    /// A click squeezes the icon and lets it spring back, then does its job.
+    private func press(_ id: String) {
+        withAnimation(.easeOut(duration: 0.08)) { pressed = id }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) {
+            withAnimation(.spring(duration: 0.35, bounce: 0.5)) { pressed = nil }
+        }
+        onTap(id)
+    }
+
     /// Current card: its icons.
     private var page: some View {
         VStack(spacing: Self.spacing) {
@@ -337,8 +357,8 @@ struct BumpView: View {
                 icon(item)
                     .frame(width: Self.itemSize, height: Self.itemSize)
                     .contentShape(Rectangle())
-                    .scaleEffect(state.hovered == item.id ? 1.12 : 1)
-                    .onTapGesture { onTap(item.id) }
+                    .scaleEffect(pressed == item.id ? 0.84 : state.hovered == item.id ? 1.12 : 1)
+                    .onTapGesture { press(item.id) }
                     .accessibilityLabel(label(item))
                     .accessibilityAddTraits(item.activeSymbol == nil ? [] : .isButton)
                     .modifier(Appear(delay: Double(index) * 0.035))
@@ -370,8 +390,8 @@ struct BumpView: View {
                         .frame(width: side, height: side)
                         .contentShape(Rectangle())
                         .background(Circle().fill(.white.opacity(hovered && item.file == nil ? 0.16 : 0)).padding(-1))
-                        .scaleEffect(hovered && item.file == nil ? 1.12 : 1)
-                        .onTapGesture { onTap(item.id) }
+                        .scaleEffect(pressed == item.id ? 0.84 : hovered && item.file == nil ? 1.12 : 1)
+                        .onTapGesture { press(item.id) }
                         .modifier(FileDrag(url: item.file, remove: { onRemove(item.id) }))
                         .overlay(alignment: .topTrailing) {
                             if item.file != nil, state.drawerHovered == item.id {
@@ -437,6 +457,12 @@ struct BumpView: View {
                 Image(systemName: status.symbol).font(.system(size: 11, weight: .bold)).transition(.scale.combined(with: .opacity))
             } else if let logo = item.logo {
                 Image(logo).resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(item.logoStyle)
+            } else if let symbol, let caption = item.caption {
+                VStack(spacing: 0) {
+                    Image(systemName: symbol).font(.system(size: 10, weight: .medium)).contentTransition(.symbolEffect(.replace))
+                    Text(caption).font(.system(size: 9.5, weight: .bold).monospacedDigit()).fixedSize()
+                }
+                .foregroundStyle(item.logoStyle)
             } else if let symbol {
                 Image(systemName: symbol)
                     .font(.system(size: item.ring ? 11 : 13, weight: .medium))
@@ -483,6 +509,16 @@ struct BumpView: View {
                         Circle().fill(.white).frame(width: 5, height: 5).offset(x: 3, y: -2)
                             .transition(.scale.combined(with: .opacity))
                     }
+                    if let count = item.count, count > 0 {
+                        Text(count > 99 ? "99+" : "\(count)")
+                            .font(.system(size: 8.5, weight: .heavy).monospacedDigit())
+                            .foregroundStyle(item.hot ? .white : .black)
+                            .padding(.horizontal, 3).frame(minWidth: 12, minHeight: 12)
+                            .background(item.hot ? StatusColors.waiting : .white, in: Capsule())
+                            .contentTransition(.numericText(value: Double(count)))
+                            .offset(x: 7, y: -6)
+                            .transition(.scale.combined(with: .opacity))
+                    }
                 }
         }
     }
@@ -526,6 +562,18 @@ struct BumpView: View {
         }
     }
 
+    private func windowCaption(_ window: UsageWindow) -> String {
+        let reset = window.resetsAt.map { " · ↻ \(resetText($0))" } ?? ""
+        return localized(window.label).lowercased() + reset
+    }
+
+    /// One model's limit in a line: name and percent, then when it resets, dimmed.
+    private func modelLine(_ window: UsageWindow, near: Bool) -> Text {
+        let figure = Text("\(window.label) \(Int(window.percent.rounded()))%").foregroundStyle(near ? StatusColors.failed : .white)
+        let reset = Text(window.resetsAt.map { " · ↻ \(resetText($0))" } ?? "").foregroundStyle(.white.opacity(0.55))
+        return Text("\(figure)\(reset)")
+    }
+
     /// Bubble text grown out of the strip like a drawer (soft fillets where it meets the strip).
     /// Agents get their limits as large figures; everything else is plain text. `text` is the spoken / fallback form.
     private func bubbleBody(_ text: String) -> some View {
@@ -535,7 +583,19 @@ struct BumpView: View {
         // Nothing in the bubble may be wider than the room the panel has for it.
         let room = Self.bubbleRoom - 40
         return Group {
-            if let item, !windows.isEmpty {
+            if let id, id.hasPrefix("GitHub "), let summary = GitHubMonitor.shared.summary {
+                GitHubBubble(widget: id, summary: summary, room: room)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(text)
+            } else if id == BumpItem.weather, let now = WeatherMonitor.shared.now {
+                WeatherBubble(now: now)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(text)
+            } else if id == BumpItem.calendar, let summary = state.calendar {
+                CalendarBubble(summary: summary, room: room)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(text)
+            } else if let item, !windows.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(state.agentStatus[item.id].map { "\(item.id) · \($0.text)" } ?? item.id)
@@ -550,8 +610,10 @@ struct BumpView: View {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text("\(Int(window.percent.rounded()))%")
                                     .font(.system(size: 26, weight: .semibold).monospacedDigit())
+                                    .contentTransition(.numericText(value: window.percent))
+                                    .animation(.spring(duration: 0.45), value: window.percent)
                                     .foregroundStyle(nearLimit([window], limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek)) ? StatusColors.failed : .white)
-                                Text(localized(window.label).lowercased() + (window.resetsAt.map { " · ↻ \(resetText($0))" } ?? ""))
+                                Text(windowCaption(window))
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(.white.opacity(0.55))
                             }
@@ -560,7 +622,7 @@ struct BumpView: View {
                     // Limits of single models: one compact line each under the two main figures.
                     ForEach(windows.filter(\.model), id: \.label) { window in
                         let near = nearLimit([window], limit5h: Prefs.double(Prefs.limit5h), limitWeek: Prefs.double(Prefs.limitWeek))
-                        Text("\(Text("\(window.label) \(Int(window.percent.rounded()))%").foregroundStyle(near ? StatusColors.failed : .white))\(Text(window.resetsAt.map { " · ↻ \(resetText($0))" } ?? "").foregroundStyle(.white.opacity(0.55)))")
+                        modelLine(window, near: near)
                             .font(.caption.monospacedDigit())
                             .lineLimit(1).frame(maxWidth: room, alignment: .leading)
                     }
@@ -572,11 +634,182 @@ struct BumpView: View {
             }
         }
         .fixedSize()
-        .animation(nil, value: text)   // the new label is there at once; only the outline around it moves
+        // Moving to another icon blurs the old content out and the new one in, while the outline morphs around them.
+        .id(id ?? "")
+        .transition(.blurReplace)
+        .animation(.easeOut(duration: 0.25), value: text)
         .onChange(of: state.hovered, initial: true) { _, new in if let new { lastHovered = new } }
         .padding(.horizontal, 12)
             .padding(.vertical, 6 + Self.fillet)
             .foregroundStyle(.white)
+    }
+}
+
+/// Bubble of one GitHub widget: pull requests as a list, commits as a large figure, contributions as a grid of days.
+private struct GitHubBubble: View {
+    let widget: String
+    let summary: GitHubSummary
+    let room: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            switch widget {
+            case BumpItem.ghReviews:
+                Text("\(summary.reviewCount) to review").font(.callout.weight(.semibold))
+                pulls(summary.reviews, more: summary.reviewCount - summary.reviews.count)
+            case BumpItem.ghPulls:
+                Text("\(summary.mineCount) open").font(.callout.weight(.semibold))
+                pulls(summary.mine, more: summary.mineCount - summary.mine.count)
+            case BumpItem.ghCommits:
+                HStack(spacing: 12) {
+                    Text("\(summary.commitsToday)").font(.system(size: 28, weight: .bold).monospacedDigit())
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("commits today").font(.callout.weight(.semibold))
+                        if !summary.commitRepos.isEmpty {
+                            Text(summary.commitRepos.joined(separator: " · ")).font(.caption).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                        }
+                    }
+                }
+            default:
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(summary.yearTotal) in the last year").font(.callout.weight(.semibold))
+                    Spacer(minLength: 12)
+                    Text("\(summary.streak)-day streak").font(.caption).foregroundStyle(.white.opacity(0.55))
+                }
+                grid
+            }
+        }
+        .frame(maxWidth: room, alignment: .leading)
+        .fixedSize()
+    }
+
+    @ViewBuilder private func pulls(_ list: [GitHubPull], more: Int) -> some View {
+        ForEach(list, id: \.number) { pull in
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Circle().fill(colour(pull)).frame(width: 7, height: 7)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(pull.title).font(.callout).lineLimit(1)
+                    Text("\(pull.repo) #\(String(pull.number))\(note(pull))").font(.caption).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                }
+            }
+        }
+        if more > 0 { Text("+\(more) more").font(.caption).foregroundStyle(.white.opacity(0.55)) }
+    }
+
+    /// Checks failed = the error colour, passed or approved = the finished colour, anything still open = the renewed colour.
+    private func colour(_ pull: GitHubPull) -> Color {
+        switch pull.checks {
+        case "FAILURE", "ERROR": StatusColors.failed
+        case "SUCCESS": pull.review == "CHANGES_REQUESTED" ? StatusColors.failed : StatusColors.done
+        case nil: pull.review == "APPROVED" ? StatusColors.done : .white.opacity(0.4)
+        default: StatusColors.renewed
+        }
+    }
+
+    private func note(_ pull: GitHubPull) -> String {
+        let review: String? = switch pull.review {
+        case "APPROVED": String(localized: "approved")
+        case "CHANGES_REQUESTED": String(localized: "changes requested")
+        case "REVIEW_REQUIRED": String(localized: "waits for review")
+        default: nil
+        }
+        let checks: String? = switch pull.checks {
+        case "SUCCESS": String(localized: "checks ✓")
+        case "FAILURE", "ERROR": String(localized: "checks ✕")
+        case nil: nil
+        default: String(localized: "checks running")
+        }
+        return [review, checks].compactMap { $0 }.map { " · " + $0 }.joined()
+    }
+
+    /// The last 15 weeks, a column per week, brighter with more contributions.
+    private var grid: some View {
+        let days = Array(summary.days.suffix(15 * 7))
+        let top = max(days.max() ?? 1, 1)
+        return LazyHGrid(rows: Array(repeating: GridItem(.fixed(8), spacing: 3), count: 7), spacing: 3) {
+            ForEach(Array(days.enumerated()), id: \.offset) { _, count in
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(count == 0 ? AnyShapeStyle(.white.opacity(0.12)) : AnyShapeStyle(StatusColors.done.opacity(0.35 + 0.65 * Double(count) / Double(top))))
+                    .frame(width: 8, height: 8)
+            }
+        }
+    }
+}
+
+/// Weather bubble: the sky and temperature now, the city, and today's high and low.
+private struct WeatherBubble: View {
+    let now: WeatherNow
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: now.symbol).symbolRenderingMode(.multicolor).font(.system(size: 24))
+            Text("\(Int(now.temperature.rounded()))°").font(.system(size: 28, weight: .bold).monospacedDigit())
+                .contentTransition(.numericText(value: now.temperature))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(Prefs.string(Prefs.weatherCity).trimmingCharacters(in: .whitespaces)).font(.callout.weight(.semibold)).lineLimit(1)
+                if let high = now.high, let low = now.low {
+                    Text("↑ \(Int(high.rounded()))°  ↓ \(Int(low.rounded()))°").font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.55))
+                }
+            }
+        }
+        .fixedSize()
+    }
+}
+
+/// Calendar bubble: the day as a calendar leaf, the next event with the time left to it, the rest as a list.
+private struct CalendarBubble: View {
+    let summary: CalendarSummary
+    let room: CGFloat
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(spacing: 0) {
+                        Text(context.date.formatted(.dateTime.weekday(.abbreviated)).uppercased())
+                            .font(.system(size: 10, weight: .bold)).foregroundStyle(.red)
+                        Text(context.date.formatted(.dateTime.day()))
+                            .font(.system(size: 28, weight: .bold).monospacedDigit())
+                    }
+                    if let next = summary.events.first {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(calendarUntil(next, now: context.date))
+                                .font(.caption.weight(.semibold)).foregroundStyle(StatusColors.waiting)
+                            Text(next.title).font(.callout.weight(.semibold)).lineLimit(1)
+                            if !next.allDay {
+                                Text("\(next.start.formatted(date: .omitted, time: .shortened)) - \(next.end.formatted(date: .omitted, time: .shortened))")
+                                    .font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.55))
+                            }
+                        }
+                    } else {
+                        Text(summary.lines.first ?? "").font(.callout).foregroundStyle(.white.opacity(0.55))
+                    }
+                }
+                if summary.events.count > 1 {
+                    Rectangle().fill(.white.opacity(0.12)).frame(height: 1)
+                    ForEach(Array(summary.events.dropFirst().enumerated()), id: \.offset) { _, event in
+                        HStack(spacing: 10) {
+                            Text(event.allDay ? String(localized: "All day") : event.start.formatted(date: .omitted, time: .shortened))
+                                .font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.55))
+                            Text(event.title).font(.callout).lineLimit(1)
+                        }
+                    }
+                    if summary.more > 0 {
+                        Text("+\(summary.more) more").font(.caption).foregroundStyle(.white.opacity(0.55))
+                    }
+                }
+            }
+            .frame(maxWidth: room, alignment: .leading)
+        }
+    }
+}
+
+/// With Reduce Motion on in macOS, every animation below becomes a short ease without bounce.
+struct CalmMotion: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+
+    func body(content: Content) -> some View {
+        content.transaction { if reduce, $0.animation != nil { $0.animation = .easeOut(duration: 0.15) } }
     }
 }
 

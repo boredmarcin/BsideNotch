@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- GitHub page on the right strip (Settings > GitHub, off by default): four icons with count badges - pull requests waiting for your review, your open pull requests, today's commits and contributions - each with its own bubble; a click opens GitHub. Signs in with the GitHub CLI or a token kept in the Keychain.
+- Weather widget on the right strip: turn it on and type a city in Settings > Calendar & Weather; the icon shows the sky, its bubble the temperature and today's high and low (from Open-Meteo; only the city name is sent).
+- Music card: a sideways two-finger swipe over the strip changes the track (left = next, right = previous).
+
+### Changed
+- Settings reorganised: the sidebar is grouped, every feature has its own page with its switch, options, alerts and permissions (Calendar & Weather, Sound & Music, Batteries & Devices, Camera, Files, Pomodoro, Screenshots), a new Appearance page holds the look, state colours, labels and haptics, and the edge pages only arrange the strips - with an eye on every item to turn it on or off, also the ones that had no switch before (Silent, Mic mute, Keep awake, AI agents, single GitHub widgets). The Alerts page is gone - its thresholds moved to AI Agents and Batteries & Devices.
+- Calendar bubble redrawn: the day as a calendar leaf, the next event with the time left to it ("in 2h 15m"), the rest as a list.
+- Animations: bubble content blurs from one icon's to the next, icons squeeze and spring back on a click, limit figures roll to their new value, the menu bar window fades in and out, and Reduce Motion in macOS turns every strip animation into a short ease.
+
 ## 0.1.9 - 2026-12-15
 
 ### Added

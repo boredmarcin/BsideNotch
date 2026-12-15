@@ -181,6 +181,16 @@
         }
       }
     },
+    "%lld commits today": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commity dziś: %lld"
+          }
+        }
+      }
+    },
     "%lld days": {
       "localizations": {
         "en": {
@@ -229,6 +239,26 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld in the last year": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld w ostatnim roku"
+          }
+        }
+      }
+    },
+    "%lld open": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwarte: %lld"
           }
         }
       }
@@ -337,12 +367,32 @@
         }
       }
     },
+    "%lld to review": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do przejrzenia: %lld"
+          }
+        }
+      }
+    },
     "%lld%%": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld%%"
+          }
+        }
+      }
+    },
+    "%lld-day streak": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seria: %lld dni"
           }
         }
       }
@@ -468,6 +518,26 @@
         }
       }
     },
+    "A classic token with the repo and read:user scopes, or a fine-grained one with read access to pull requests. It is kept in your Keychain and sent only to api.github.com.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasyczny token z zakresami repo i read:user albo szczegółowy z odczytem pull requestów. Jest trzymany w Pęku kluczy i wysyłany tylko do api.github.com."
+          }
+        }
+      }
+    },
+    "A dot while you have events left today; hover it for the day, the next event and the time left to it. Click it to allow access or to open Calendar.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kropka, gdy masz jeszcze dziś wydarzenia; najedź, żeby zobaczyć dzień, najbliższe wydarzenie i czas do niego. Kliknij, żeby zezwolić na dostęp albo otworzyć Kalendarz."
+          }
+        }
+      }
+    },
     "A light tap on a Force Touch trackpad when a strip opens, the pointer moves to another icon, a card changes or a file lands. Agents: two taps when one asks, one when it finishes, three when it stops on an error - felt only if a finger rests on the trackpad at that moment. Mice feel nothing.": {
       "localizations": {
         "pl": {
@@ -498,6 +568,16 @@
         }
       }
     },
+    "A page with four icons: pull requests waiting for your review, your open pull requests, today's commits and your contributions. Hover one for the list, click it to open GitHub. Their order and pages are set in Right Edge.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strona z czterema ikonami: pull requesty czekające na Twoje review, Twoje otwarte pull requesty, dzisiejsze commity i kontrybucje. Najedź na ikonę, żeby zobaczyć listę, kliknij, żeby otworzyć GitHuba. Kolejność i strony ustawisz w sekcji Prawa krawędź."
+          }
+        }
+      }
+    },
     "AI Agents": {
       "extractionState": "manual",
       "localizations": {
@@ -515,16 +595,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agenci AI"
-          }
-        }
-      }
-    },
-    "AI agents and their limits are set up in AI Agents.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agentów AI i ich limity ustawisz w sekcji Agenci AI."
           }
         }
       }
@@ -560,6 +630,16 @@
         }
       }
     },
+    "Access token": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token dostępu"
+          }
+        }
+      }
+    },
     "Accessibility access": {
       "localizations": {
         "pl": {
@@ -576,6 +656,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dostęp do Dostępności przyznany"
+          }
+        }
+      }
+    },
+    "Account": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto"
           }
         }
       }
@@ -721,6 +811,26 @@
         }
       }
     },
+    "An icon of the sky on the strip; hover it for the temperature and today's high and low, click it to open Weather. The data comes from Open-Meteo; only the city name is sent.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikona nieba na pasku; najedź, żeby zobaczyć temperaturę oraz dzisiejsze maksimum i minimum, kliknij, żeby otworzyć Pogodę. Dane pochodzą z Open-Meteo; wysyłana jest tylko nazwa miasta."
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wygląd"
+          }
+        }
+      }
+    },
     "Arrow": {
       "localizations": {
         "pl": {
@@ -797,6 +907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Baterie"
+          }
+        }
+      }
+    },
+    "Batteries & Devices": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baterie i urządzenia"
           }
         }
       }
@@ -907,6 +1027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kalendarz"
+          }
+        }
+      }
+    },
+    "Calendar & Weather": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalendarz i pogoda"
           }
         }
       }
@@ -1039,6 +1169,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wybierz…"
+          }
+        }
+      }
+    },
+    "City": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miasto"
+          }
+        }
+      }
+    },
+    "City not found": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie znaleziono miasta"
           }
         }
       }
@@ -1184,6 +1334,16 @@
         }
       }
     },
+    "Commits today": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commity dziś"
+          }
+        }
+      }
+    },
     "Connected": {
       "localizations": {
         "pl": {
@@ -1210,6 +1370,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dalej"
+          }
+        }
+      }
+    },
+    "Contributions": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrybucje"
           }
         }
       }
@@ -1436,12 +1606,12 @@
         }
       }
     },
-    "Drag to change the order or move something to another page - on the strip you scroll between pages. Faded items are turned off below.": {
+    "Drag to change the order or move something to another page - on the strip you scroll between pages. The eye turns an item on or off.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Przeciągnij, żeby zmienić kolejność albo przenieść coś na inną stronę - na pasku przewijasz między stronami. Przygaszone elementy są wyłączone poniżej."
+            "value": "Przeciągnij, żeby zmienić kolejność albo przenieść coś na inną stronę - na pasku przewijasz między stronami. Oczko włącza i wyłącza element."
           }
         }
       }
@@ -1452,16 +1622,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Przeciągnij, żeby zmienić kolejność. Ukryci agenci nie są w ogóle sprawdzani."
-          }
-        }
-      }
-    },
-    "Effects": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Efekty"
           }
         }
       }
@@ -1543,6 +1703,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ogólne"
+          }
+        }
+      }
+    },
+    "GitHub CLI": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub CLI"
+          }
+        }
+      }
+    },
+    "GitHub CLI is not installed or not signed in (run gh auth login)": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub CLI nie jest zainstalowane albo zalogowane (uruchom gh auth login)"
+          }
+        }
+      }
+    },
+    "GitHub could not be reached": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak połączenia z GitHubem"
+          }
+        }
+      }
+    },
+    "GitHub did not accept the token": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub nie przyjął tokenu"
+          }
+        }
+      }
+    },
+    "GitHub page on the right edge": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strona GitHub na prawej krawędzi"
           }
         }
       }
@@ -1707,6 +1917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lewa krawędź"
+          }
+        }
+      }
+    },
+    "Limit alerts": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarmy limitów"
           }
         }
       }
@@ -1885,6 +2105,16 @@
         }
       }
     },
+    "My pull requests": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moje pull requesty"
+          }
+        }
+      }
+    },
     "Needs Accessibility (System Settings > Privacy & Security)": {
       "localizations": {
         "pl": {
@@ -2006,6 +2236,16 @@
         }
       }
     },
+    "No token saved": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak zapisanego tokenu"
+          }
+        }
+      }
+    },
     "Not connected": {
       "localizations": {
         "pl": {
@@ -2066,12 +2306,22 @@
         }
       }
     },
-    "Now on the other edge - turning it on here moves it.": {
+    "Off": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teraz na drugiej krawędzi - włączenie tutaj przeniesie go."
+            "value": "Wyłączony"
+          }
+        }
+      }
+    },
+    "On the strips": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na paskach"
           }
         }
       }
@@ -2082,16 +2332,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Raz dziennie BsideNotch pyta GitHuba o najnowsze wydanie i pokazuje kropkę na ikonie w pasku menu, gdy jest nowsze. Nic nie pobiera się samo."
-          }
-        }
-      }
-    },
-    "One scroll below the agents. A dot while you have events left today; hover it for the list. Click it to allow access or to open Calendar.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jedno przewinięcie pod agentami. Kropka, gdy masz jeszcze dziś wydarzenia; najedź, żeby zobaczyć listę. Kliknij, żeby zezwolić na dostęp albo otworzyć Kalendarz."
           }
         }
       }
@@ -2243,16 +2483,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pomodoro\nKliknij, żeby zacząć %lld min"
-          }
-        }
-      }
-    },
-    "Pomodoro on this edge": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pomodoro na tej krawędzi"
           }
         }
       }
@@ -2428,6 +2658,16 @@
         }
       }
     },
+    "Review requests": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do przejrzenia"
+          }
+        }
+      }
+    },
     "Right Edge": {
       "extractionState": "manual",
       "localizations": {
@@ -2496,6 +2736,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zapisano"
+          }
+        }
+      }
+    },
+    "Saved in the Keychain": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisany w Pęku kluczy"
           }
         }
       }
@@ -2610,6 +2860,16 @@
         }
       }
     },
+    "Set up in Settings > GitHub": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ustaw w Ustawienia > GitHub"
+          }
+        }
+      }
+    },
     "Settings…": {
       "localizations": {
         "pl": {
@@ -2636,6 +2896,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skrót"
+          }
+        }
+      }
+    },
+    "Shortcuts": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skróty klawiszowe"
           }
         }
       }
@@ -2740,6 +3010,16 @@
         }
       }
     },
+    "Sign in with": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logowanie przez"
+          }
+        }
+      }
+    },
     "Silent": {
       "extractionState": "manual",
       "localizations": {
@@ -2790,6 +3070,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dźwięk"
+          }
+        }
+      }
+    },
+    "Sound & Music": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dźwięk i muzyka"
           }
         }
       }
@@ -2985,6 +3275,16 @@
         }
       }
     },
+    "Timer on": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minutnik na"
+          }
+        }
+      }
+    },
     "Timer, left edge": {
       "localizations": {
         "pl": {
@@ -3035,12 +3335,32 @@
         }
       }
     },
+    "Token": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token"
+          }
+        }
+      }
+    },
     "Tokens": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Tokeny"
+          }
+        }
+      }
+    },
+    "Tray": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Półka na pliki"
           }
         }
       }
@@ -3103,6 +3423,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Półka\n1 plik"
+          }
+        }
+      }
+    },
+    "Turn off %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyłącz: %@"
+          }
+        }
+      }
+    },
+    "Turn on %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włącz: %@"
+          }
+        }
+      }
+    },
+    "Turned off": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyłączone"
+          }
+        }
+      }
+    },
+    "Type a city": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz miasto"
+          }
+        }
+      }
+    },
+    "Type a city in Settings > Calendar & Weather": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz miasto w Ustawienia > Kalendarz i pogoda"
           }
         }
       }
@@ -3187,6 +3557,16 @@
         }
       }
     },
+    "Uses the account the gh command is signed in to; nothing to set up here. BsideNotch asks gh for its token each time it reads and does not store it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Używa konta, na które zalogowane jest polecenie gh; nic nie trzeba tu ustawiać. BsideNotch przy każdym odczycie prosi gh o token i nigdzie go nie zapisuje."
+          }
+        }
+      }
+    },
     "Version %@": {
       "localizations": {
         "pl": {
@@ -3223,6 +3603,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Czeka na Ciebie"
+          }
+        }
+      }
+    },
+    "Weather": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pogoda"
           }
         }
       }
@@ -3388,6 +3778,16 @@
         }
       }
     },
+    "approved": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zatwierdzony"
+          }
+        }
+      }
+    },
     "at this pace full %@ · %@": {
       "localizations": {
         "pl": {
@@ -3434,6 +3834,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "najbardziej pracowity dzień · %@"
+          }
+        }
+      }
+    },
+    "changes requested": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "do poprawy"
+          }
+        }
+      }
+    },
+    "checks running": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "testy w toku"
+          }
+        }
+      }
+    },
+    "checks ✓": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "testy ✓"
+          }
+        }
+      }
+    },
+    "checks ✕": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "testy ✕"
+          }
+        }
+      }
+    },
+    "commits today": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "commity dziś"
+          }
+        }
+      }
+    },
+    "e.g. Warsaw": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "np. Warszawa"
+          }
+        }
+      }
+    },
+    "ghp_… or github_pat_…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ghp_… albo github_pat_…"
+          }
+        }
+      }
+    },
+    "in %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "za %@"
           }
         }
       }
@@ -3544,6 +4024,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "tokenów na sesję"
+          }
+        }
+      }
+    },
+    "waits for review": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "czeka na review"
           }
         }
       }

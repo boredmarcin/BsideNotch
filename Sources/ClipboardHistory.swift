@@ -321,6 +321,7 @@ struct ClipboardPanelView: View {
                 .compositingGroup()
         }
         .environment(\.colorScheme, stripStyle == "glass" ? scheme : .dark)
+        .modifier(CalmMotion())
         .scaleEffect(state.visible ? 1 : 0.9, anchor: .top)
         .offset(y: state.visible ? 0 : -14)
         .animation(.spring(duration: 0.3, bounce: 0.2), value: shown.count)

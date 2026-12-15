@@ -18,7 +18,21 @@ import Foundation
 
     static let sessions = ["Claude Code": String(localized: "\(2) sessions: ") + "website, api", "Codex": String(localized: "Session: ") + "mobile-app"]
     static let working: Set = ["Claude Code"]
-    static let calendar = CalendarSummary(dot: true, lines: ["10:00  Design review", "14:30  Lunch with Alex", "16:00  Release notes"])
+    static let calendar = CalendarSummary(dot: true, lines: ["10:00  Design review", "14:30  Lunch with Alex", "16:00  Release notes"], events: [
+        TodayEvent(title: "Design review", start: Date().addingTimeInterval(45 * 60), end: Date().addingTimeInterval(105 * 60), allDay: false),
+        TodayEvent(title: "Lunch with Alex", start: Date().addingTimeInterval(3 * 3600), end: Date().addingTimeInterval(4 * 3600), allDay: false),
+        TodayEvent(title: "Release notes", start: Date().addingTimeInterval(5 * 3600), end: Date().addingTimeInterval(6 * 3600), allDay: false),
+    ])
+    static let github = GitHubSummary(login: "octocat", reviews: [
+        GitHubPull(title: "Fix zoom rounding at 400%", repo: "acme/viewer", number: 1262, checks: "SUCCESS", review: "REVIEW_REQUIRED"),
+        GitHubPull(title: "Add export presets", repo: "acme/viewer", number: 1249, checks: "PENDING", review: "REVIEW_REQUIRED"),
+    ], reviewCount: 2, mine: [
+        GitHubPull(title: "Gallery: lazy thumbnails", repo: "acme/viewer", number: 1258, checks: "SUCCESS", review: "APPROVED"),
+        GitHubPull(title: "Histogram clipping overlay", repo: "acme/viewer", number: 1251, checks: "FAILURE", review: nil),
+        GitHubPull(title: "Loader cleanup", repo: "acme/tools", number: 1240, checks: "PENDING", review: "REVIEW_REQUIRED"),
+    ], mineCount: 3, commitsToday: 7, commitRepos: ["viewer 5", "tools 2"], yearTotal: 312,
+        days: (0..<105).map { [0, 2, 5, 1, 0, 3, 8, 4, 0, 1, 6][$0 * 7 % 11] })
+    static let weather = WeatherNow(temperature: 12, symbol: "cloud.sun.fill", high: 14, low: 6)
 
     static let batteries = [
         DeviceBattery(name: "AirPods Pro", percent: 86, symbol: batterySymbol(name: "AirPods Pro", kind: "")),

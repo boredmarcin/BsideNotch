@@ -67,6 +67,7 @@ struct BsideNotchApp: App {
         ScreenshotTool.shared.apply()
         ClipboardHistory.shared.apply()
         SnippetExpander.shared.apply()
+        WeatherMonitor.shared.apply()
         edges = [EdgeController(edge: .left), EdgeController(edge: .right)]
 
         // Global monitor sees moves over other apps, local one over our own panels; drags and releases count too.
@@ -124,6 +125,9 @@ struct BsideNotchApp: App {
             let found = AgentJump.focus(agent: agent, cwd: cwd)
             log.info("agent jump: \(agent, privacy: .public) \(found ? "host app brought forward" : "no host app found", privacy: .public)")
         }
+        GitHubMonitor.shared.onChange = { agents?.refreshCards() }
+        WeatherMonitor.shared.onChange = { agents?.refreshCards() }
+        GitHubMonitor.shared.apply()
         calendar = CalendarMonitor { summary in agents?.setCalendar(summary) }
         if Demo.on { agents?.setCalendar(Demo.calendar) } else { calendar?.start() }
         edges.forEach { $0.onPomodoroTap = { [weak self] in self?.togglePomodoro() } }

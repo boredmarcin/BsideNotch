@@ -65,6 +65,10 @@ Asked for in the welcome guide, never at launch, and each is optional:
 
 Live Claude Code status needs a small hook in `~/.claude/settings.json`; Settings > AI Agents > Connect adds it (with a backup) and Disconnect removes it. The hook passes on only the event name, session id, working folder and notification type - never prompts, tool input or output - and only while BsideNotch runs. Usage data comes from the agents' own CLI and local logs - nothing leaves your Mac.
 
+The weather widget is off until you turn it on and type a city in Settings > Calendar & Weather; then the city name goes to [Open-Meteo](https://open-meteo.com) to get its temperature, and nothing else.
+
+The GitHub page is off until you turn it on in Settings > GitHub. It then asks api.github.com every five minutes for your pull requests, review requests and contributions, with the token of the GitHub CLI (`gh`) or one you paste, which is kept in the Keychain.
+
 A screenshot taken with Cmd+Shift+2 is copied to the clipboard on its own after 8 seconds unless you close it first, so it also reaches Universal Clipboard and clipboard managers. Shots kept in the tray are deleted when they leave it and when BsideNotch quits.
 
 Clipboard history is off until you turn it on. It keeps copied text and images for 7 days in `~/Library/Application Support/BsideNotch/Clipboard`, readable only by your account, and removes older ones by itself. Copies that password managers mark as secret, and copied files, are not recorded.

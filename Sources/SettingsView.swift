@@ -9,31 +9,62 @@ extension Notification.Name {
 }
 
 private enum Pane: String, CaseIterable, Identifiable {
-    case general = "General", leftEdge = "Left Edge", rightEdge = "Right Edge", clipboard = "Clipboard", snippets = "Snippets", agents = "AI Agents", statistics = "Statistics", alerts = "Alerts", about = "About"
+    case general = "General", appearance = "Appearance"
+    case leftEdge = "Left Edge", rightEdge = "Right Edge"
+    case agents = "AI Agents", github = "GitHub", calendar = "Calendar & Weather", sound = "Sound & Music", batteries = "Batteries & Devices"
+    case camera = "Camera", files = "Files", pomodoro = "Pomodoro"
+    case screenshots = "Screenshots", clipboard = "Clipboard", snippets = "Snippets"
+    case statistics = "Statistics", about = "About"
     var id: Self { self }
+
+    /// Sidebar groups in order; an empty title = no heading.
+    static let groups: [(title: String, panes: [Pane])] = [
+        ("", [.general, .appearance]),
+        ("Strips", [.leftEdge, .rightEdge]),
+        ("On the strips", [.agents, .github, .calendar, .sound, .batteries, .camera, .files, .pomodoro]),
+        ("Shortcuts", [.screenshots, .clipboard, .snippets]),
+        ("", [.statistics, .about]),
+    ]
+
     var symbol: String {
         switch self {
-        case .agents: "circle.circle"
-        case .statistics: "chart.xyaxis.line"
-        case .alerts: "exclamationmark.triangle"
+        case .general: "gearshape"
+        case .appearance: "paintbrush"
         case .leftEdge: "rectangle.lefthalf.inset.filled"
         case .rightEdge: "rectangle.righthalf.inset.filled"
+        case .agents: "circle.circle"
+        case .github: "arrow.triangle.pull"
+        case .calendar: "calendar"
+        case .sound: "speaker.wave.2.fill"
+        case .batteries: "battery.75percent"
+        case .camera: "video.fill"
+        case .files: "tray.full.fill"
+        case .pomodoro: "timer"
+        case .screenshots: "camera.viewfinder"
         case .clipboard: "doc.on.clipboard"
         case .snippets: "text.cursor"
-        case .general: "gearshape"
+        case .statistics: "chart.xyaxis.line"
         case .about: "info.circle"
         }
     }
     var tint: Color {
         switch self {
-        case .agents: .indigo
-        case .statistics: .teal
-        case .alerts: .red
+        case .general: .gray
+        case .appearance: .blue
         case .leftEdge: .orange
         case .rightEdge: .purple
+        case .agents: .indigo
+        case .github: .black
+        case .calendar: .red
+        case .sound: .orange
+        case .batteries: .green
+        case .camera: .teal
+        case .files: .gray
+        case .pomodoro: .pink
+        case .screenshots: .purple
         case .clipboard: .green
         case .snippets: .pink
-        case .general: .gray
+        case .statistics: .teal
         case .about: .blue
         }
     }
@@ -46,9 +77,15 @@ struct SettingsView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
             List(selection: $pane) {
-                ForEach(Pane.allCases) { pane in
-                    Label { Text(localized(pane.rawValue)) } icon: { PaneIcon(symbol: pane.symbol, tint: pane.tint) }
-                        .tag(pane)
+                ForEach(Pane.groups, id: \.panes) { group in
+                    Section {
+                        ForEach(group.panes) { pane in
+                            Label { Text(localized(pane.rawValue)) } icon: { PaneIcon(symbol: pane.symbol, tint: pane.tint) }
+                                .tag(pane)
+                        }
+                    } header: {
+                        if !group.title.isEmpty { Text(localized(group.title)) }
+                    }
                 }
             }
             .safeAreaInset(edge: .top) { SidebarHeader() }
@@ -56,20 +93,28 @@ struct SettingsView: View {
             .toolbar(removing: .sidebarToggle)
         } detail: {
             Group {
-                switch pane ?? .agents {
-                case .agents: AgentsPane()
-                case .statistics: StatisticsPane()
-                case .alerts: AlertsPane()
+                switch pane ?? .general {
+                case .general: GeneralPane()
+                case .appearance: AppearancePane()
                 case .leftEdge: LeftEdgePane()
                 case .rightEdge: RightEdgePane()
+                case .agents: AgentsPane()
+                case .github: GitHubPane()
+                case .calendar: CalendarPane()
+                case .sound: SoundPane()
+                case .batteries: BatteriesPane()
+                case .camera: CameraPane()
+                case .files: FilesPane()
+                case .pomodoro: PomodoroPane()
+                case .screenshots: ScreenshotsPane()
                 case .clipboard: ClipboardPane()
                 case .snippets: SnippetsPane()
-                case .general: GeneralPane()
+                case .statistics: StatisticsPane()
                 case .about: AboutPane()
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(localized((pane ?? .agents).rawValue))
+            .navigationTitle(localized((pane ?? .general).rawValue))
             .animation(.spring(duration: 0.35), value: pane)
         }
         .onChange(of: columns) { columns = .all }   // the sidebar always stays
@@ -124,12 +169,10 @@ private struct AgentsPane: View {
     @AppStorage(Prefs.agentOrder) private var order = ""
     @AppStorage(Prefs.hiddenAgents) private var hidden = ""
     @AppStorage(Prefs.ringWindow) private var ringWindow = "5h"
-    @AppStorage(Prefs.statusPalette) private var palette = "default"
-    @AppStorage(Prefs.statusSymbols) private var symbols = false
-    @AppStorage(Prefs.colorWaiting) private var waiting = ""
-    @AppStorage(Prefs.colorDone) private var done = ""
-    @AppStorage(Prefs.colorFailed) private var failed = ""
-    @AppStorage(Prefs.colorRenewed) private var renewed = ""
+    @AppStorage(Prefs.limit5h) private var limit5h = 90.0
+    @AppStorage(Prefs.limitWeek) private var limitWeek = 90.0
+    @AppStorage(Prefs.haptics) private var haptics = true
+    @AppStorage(Prefs.agentHaptics) private var agentHaptics = true
     private var model: AppModel { .shared }
 
     var body: some View {
@@ -159,37 +202,13 @@ private struct AgentsPane: View {
                 }
                 .pickerStyle(.segmented)
             }
-            Section {
-                Picker("Colours", selection: $palette) {
-                    Text("Default").tag("default")
-                    Text("Colour-blind friendly").tag("friendly")
-                    Text("Custom").tag("custom")
-                }
-                .pickerStyle(.segmented)
-                ForEach(Array(["Waiting for you", "Finished", "Stopped on an error", "Limit renewed"].enumerated()), id: \.offset) { index, name in
-                    if palette == "custom" {
-                        ColorPicker(localized(name), selection: customColor(index), supportsOpacity: false)
-                    } else {
-                        LabeledContent(localized(name)) {
-                            Circle().fill(StatusColors.pick(index, palette: palette)).frame(width: 14, height: 14)
-                        }
-                    }
-                }
-                Toggle("Show the state as a symbol", isOn: $symbols)
-            } header: {
-                Text("State colours")
-            } footer: {
-                (Text("The error colour also marks limit and battery alerts, the finished colour also marks charging.") + Text(" With symbols on, an agent's logo turns into ? ✓ ✕ or ↻ while its state lasts.")).foregroundStyle(.secondary)
+            Section("Limit alerts") {
+                PercentSlider(title: "5-hour limit alert at", value: $limit5h, range: 50...100)
+                PercentSlider(title: "Weekly limit alert at", value: $limitWeek, range: 50...100)
+                Toggle("Tap when an agent asks, finishes or fails", isOn: $agentHaptics).disabled(!haptics)
             }
         }
     }
-
-    private func customColor(_ index: Int) -> Binding<Color> {
-        let key = StatusColors.customKeys[index]
-        return Binding { Color(hex: custom[index]) } set: { UserDefaults.standard.set($0.hex, forKey: key) }
-    }
-
-    private var custom: [String] { [waiting, done, failed, renewed] }
 
     private func hiddenBinding(_ id: String) -> Binding<Bool> {
         Binding {
@@ -709,41 +728,6 @@ private struct ForecastLine: View {
     }
 }
 
-private struct AlertsPane: View {
-    @AppStorage(Prefs.limit5h) private var limit5h = 90.0
-    @AppStorage(Prefs.limitWeek) private var limitWeek = 90.0
-    @AppStorage(Prefs.batteryLow) private var batteryLow = defaultLowBattery
-    @AppStorage(Prefs.useDeviceLevel) private var useDeviceLevel = true
-    @AppStorage(Prefs.alertWave) private var alertWave = true
-    @AppStorage(Prefs.announceConnect) private var announceConnect = true
-    @AppStorage(Prefs.announceDisconnect) private var announceDisconnect = true
-
-    var body: some View {
-        Form {
-            Section("AI agents") {
-                PercentSlider(title: "5-hour limit alert at", value: $limit5h, range: 50...100)
-                PercentSlider(title: "Weekly limit alert at", value: $limitWeek, range: 50...100)
-            }
-            Section("Batteries") {
-                PercentSlider(title: "Low battery at", value: $batteryLow, range: 5...50)
-                Toggle("Use the device's own warning level when it reports one", isOn: $useDeviceLevel)
-            }
-            Section {
-                Toggle("Red wave on the strip", isOn: $alertWave)
-                Toggle("Show when a device connects", isOn: $announceConnect)
-                Toggle("Show when a device disconnects", isOn: $announceDisconnect)
-            } header: {
-                Text("Effects")
-            } footer: {
-                HStack {
-                    Spacer()
-                    Button("Preview Alert", systemImage: "play.fill") { NotificationCenter.default.post(name: .previewAlert, object: nil) }
-                        .disabled(!alertWave)
-                }
-            }
-        }
-    }
-}
 
 private struct PercentSlider: View {
     let title: LocalizedStringKey
@@ -765,19 +749,7 @@ private struct PercentSlider: View {
 // MARK: - Left Edge
 
 private struct LeftEdgePane: View {
-    @AppStorage(Prefs.replaceHUD) private var replaceHUD = true
-    @AppStorage(Prefs.batteryCard) private var batteryCard = true
-    @AppStorage(Prefs.musicCard) private var musicCard = true
-    @AppStorage(Prefs.audioCard) private var audioCard = true
-    @AppStorage(Prefs.hiddenDevices) private var hiddenDevices = ""
     @AppStorage(Prefs.leftEnabled) private var leftEnabled = true
-    @AppStorage(Prefs.airDrop) private var airDrop = true
-    @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
-    @AppStorage(Prefs.privacyGlow) private var privacyGlow = true
-    @AppStorage(Prefs.mirror) private var mirror = true
-    @State private var trusted = AXIsProcessTrusted()
-    @State private var bluetooth = CBManager.authorization
-    private var model: AppModel { .shared }
 
     var body: some View {
         Form {
@@ -785,22 +757,24 @@ private struct LeftEdgePane: View {
                 Toggle("Show the left strip", isOn: $leftEnabled)
             }
             Section {
-                LayoutEditor(key: Prefs.leftLayout, defaults: Layouts.left) { module in
-                    switch module {
-                    case "output": audioCard
-                    case "music": musicCard
-                    case "batteries": batteryCard
-                    case "pomodoro": pomodoroEdge == "left"
-                    case "privacy": privacyGlow
-                    case "mirror": mirror
-                    default: true
-                    }
-                }
+                LayoutEditor(key: Prefs.leftLayout, defaults: Layouts.left, edge: "left")
             } header: {
                 Text("Pages")
             } footer: {
                 Text(LayoutEditor.hint).foregroundStyle(.secondary)
             }
+        }
+    }
+}
+
+private struct SoundPane: View {
+    @AppStorage(Prefs.replaceHUD) private var replaceHUD = true
+    @AppStorage(Prefs.musicCard) private var musicCard = true
+    @AppStorage(Prefs.audioCard) private var audioCard = true
+    @State private var trusted = AXIsProcessTrusted()
+
+    var body: some View {
+        Form {
             Section {
                 Toggle("Replace the system volume and brightness indicator", isOn: $replaceHUD)
                 LabeledContent("Accessibility access") {
@@ -825,6 +799,22 @@ private struct LeftEdgePane: View {
             } footer: {
                 Text("Audio output: hover the output icon above Silent and pick a device from the drawer (shown with two or more outputs). Music: previous, play / pause and next - work with any player, like the keyboard's media keys.").foregroundStyle(.secondary)
             }
+        }
+        .task {
+            while !Task.isCancelled {
+                trusted = AXIsProcessTrusted()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+}
+
+private struct CameraPane: View {
+    @AppStorage(Prefs.privacyGlow) private var privacyGlow = true
+    @AppStorage(Prefs.mirror) private var mirror = true
+
+    var body: some View {
+        Form {
             Section {
                 Toggle("Show when the camera or a microphone is on", isOn: $privacyGlow)
                 Toggle("Camera mirror", isOn: $mirror)
@@ -833,14 +823,22 @@ private struct LeftEdgePane: View {
             } footer: {
                 Text("The left strip turns green while a camera is in use and orange for a microphone, like the dots in the menu bar. The mirror shows your camera while you hover its icon; the camera is off otherwise.").foregroundStyle(.secondary)
             }
-            Section {
-                Toggle("AirDrop", isOn: $airDrop)
-            } header: {
-                Text("Files")
-            } footer: {
-                Text("Drag files to the left edge and drop them on the strip to send them with AirDrop.").foregroundStyle(.secondary)
-            }
-            PomodoroSection(edge: "left")
+        }
+    }
+}
+
+private struct BatteriesPane: View {
+    @AppStorage(Prefs.batteryCard) private var batteryCard = true
+    @AppStorage(Prefs.hiddenDevices) private var hiddenDevices = ""
+    @AppStorage(Prefs.batteryLow) private var batteryLow = defaultLowBattery
+    @AppStorage(Prefs.useDeviceLevel) private var useDeviceLevel = true
+    @AppStorage(Prefs.announceConnect) private var announceConnect = true
+    @AppStorage(Prefs.announceDisconnect) private var announceDisconnect = true
+    @State private var bluetooth = CBManager.authorization
+    private var model: AppModel { .shared }
+
+    var body: some View {
+        Form {
             Section {
                 Toggle("Device batteries card", isOn: $batteryCard)
                 LabeledContent("Bluetooth access") {
@@ -875,10 +873,15 @@ private struct LeftEdgePane: View {
                     .disabled(!batteryCard)
                 }
             }
+            Section("Alerts") {
+                PercentSlider(title: "Low battery at", value: $batteryLow, range: 5...50)
+                Toggle("Use the device's own warning level when it reports one", isOn: $useDeviceLevel)
+                Toggle("Show when a device connects", isOn: $announceConnect)
+                Toggle("Show when a device disconnects", isOn: $announceDisconnect)
+            }
         }
         .task {
             while !Task.isCancelled {
-                trusted = AXIsProcessTrusted()
                 bluetooth = CBManager.authorization
                 try? await Task.sleep(for: .seconds(2))
             }
@@ -904,14 +907,8 @@ private func windowName(_ label: String) -> String {
 // MARK: - General
 
 private struct GeneralPane: View {
-    @AppStorage(Prefs.stripPosition) private var position = "center"
-    @AppStorage(Prefs.stripDisplay) private var display = "outer"
     @AppStorage(Prefs.checkUpdates) private var checkUpdates = true
-    @AppStorage(Prefs.controlLabels) private var controlLabels = true
     @AppStorage(Prefs.excludedApps) private var excludedApps = ""
-    @AppStorage(Prefs.stripStyle) private var stripStyle = "black"
-    @AppStorage(Prefs.haptics) private var haptics = true
-    @AppStorage(Prefs.agentHaptics) private var agentHaptics = true
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -931,19 +928,6 @@ private struct GeneralPane: View {
                 if let loginError { Text(loginError).font(.caption).foregroundStyle(.red) }
             }
             Section {
-                Toggle("Show labels of simple controls", isOn: $controlLabels)
-            } footer: {
-                Text("The name next to a control you point at, such as \"Silent off\" or \"Keep awake on\". Labels with information - agent limits, batteries, the calendar, the playing track - always show.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Section {
-                Toggle("Haptic feedback", isOn: $haptics)
-                Toggle("Tap when an agent asks, finishes or fails", isOn: $agentHaptics).disabled(!haptics)
-            } footer: {
-                Text("A light tap on a Force Touch trackpad when a strip opens, the pointer moves to another icon, a card changes or a file lands. Agents: two taps when one asks, one when it finishes, three when it stops on an error - felt only if a finger rests on the trackpad at that moment. Mice feel nothing.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Section {
                 Toggle("Check for updates", isOn: $checkUpdates)
             } footer: {
                 Text("Once a day BsideNotch asks GitHub for the latest release and shows a dot on the menu bar icon when there is a newer one. Nothing is downloaded on its own.")
@@ -953,37 +937,6 @@ private struct GeneralPane: View {
                 LabeledContent("Welcome guide") {
                     Button("Show Again…") { NotificationCenter.default.post(name: .showOnboarding, object: nil) }
                 }
-            }
-            Section {
-                Picker("Position", selection: $position) {
-                    Text("Higher").tag("upper")
-                    Text("Centre").tag("center")
-                    Text("Lower").tag("lower")
-                }
-                .pickerStyle(.segmented)
-                Picker("Look", selection: $stripStyle) {
-                    Text("Black").tag("black")
-                    Text("Semi Glass").tag("semi")
-                    Text("Liquid Glass").tag("glass")
-                }
-                .pickerStyle(.segmented)
-            } header: {
-                Text("Strips")
-            } footer: {
-                Text("Semi Glass is dark glass that lets the background show through. Liquid Glass is the system's clear glass - an experiment, hard to read over bright windows.")
-                    .foregroundStyle(.secondary)
-            }
-            Section {
-                Picker("With several displays", selection: $display) {
-                    Text("Outer edges").tag("outer")
-                    Text("Main display").tag("main")
-                }
-                .pickerStyle(.segmented)
-            } footer: {
-                Text(display == "outer"
-                     ? "The strips sit on the outermost left and right edges of all your displays, where the cursor stops."
-                     : "The strips stay on the display with the menu bar. An edge shared with another display is easy to overshoot.")
-                    .foregroundStyle(.secondary)
             }
             Section {
                 ForEach(excluded, id: \.self) { id in
@@ -1022,6 +975,109 @@ private struct GeneralPane: View {
         for id in open.urls.compactMap({ Bundle(url: $0)?.bundleIdentifier }) where !list.contains(id) { list.append(id) }
         excludedApps = list.joined(separator: "\n")
     }
+}
+
+private struct AppearancePane: View {
+    @AppStorage(Prefs.stripPosition) private var position = "center"
+    @AppStorage(Prefs.stripDisplay) private var display = "outer"
+    @AppStorage(Prefs.stripStyle) private var stripStyle = "black"
+    @AppStorage(Prefs.controlLabels) private var controlLabels = true
+    @AppStorage(Prefs.haptics) private var haptics = true
+    @AppStorage(Prefs.alertWave) private var alertWave = true
+    @AppStorage(Prefs.statusPalette) private var palette = "default"
+    @AppStorage(Prefs.statusSymbols) private var symbols = false
+    @AppStorage(Prefs.colorWaiting) private var waiting = ""
+    @AppStorage(Prefs.colorDone) private var done = ""
+    @AppStorage(Prefs.colorFailed) private var failed = ""
+    @AppStorage(Prefs.colorRenewed) private var renewed = ""
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Position", selection: $position) {
+                    Text("Higher").tag("upper")
+                    Text("Centre").tag("center")
+                    Text("Lower").tag("lower")
+                }
+                .pickerStyle(.segmented)
+                Picker("Look", selection: $stripStyle) {
+                    Text("Black").tag("black")
+                    Text("Semi Glass").tag("semi")
+                    Text("Liquid Glass").tag("glass")
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text("Strips")
+            } footer: {
+                Text("Semi Glass is dark glass that lets the background show through. Liquid Glass is the system's clear glass - an experiment, hard to read over bright windows.")
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                Picker("With several displays", selection: $display) {
+                    Text("Outer edges").tag("outer")
+                    Text("Main display").tag("main")
+                }
+                .pickerStyle(.segmented)
+            } footer: {
+                Text(display == "outer"
+                     ? "The strips sit on the outermost left and right edges of all your displays, where the cursor stops."
+                     : "The strips stay on the display with the menu bar. An edge shared with another display is easy to overshoot.")
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                Picker("Colours", selection: $palette) {
+                    Text("Default").tag("default")
+                    Text("Colour-blind friendly").tag("friendly")
+                    Text("Custom").tag("custom")
+                }
+                .pickerStyle(.segmented)
+                ForEach(Array(["Waiting for you", "Finished", "Stopped on an error", "Limit renewed"].enumerated()), id: \.offset) { index, name in
+                    if palette == "custom" {
+                        ColorPicker(localized(name), selection: customColor(index), supportsOpacity: false)
+                    } else {
+                        LabeledContent(localized(name)) {
+                            Circle().fill(StatusColors.pick(index, palette: palette)).frame(width: 14, height: 14)
+                        }
+                    }
+                }
+                Toggle("Show the state as a symbol", isOn: $symbols)
+            } header: {
+                Text("State colours")
+            } footer: {
+                (Text("The error colour also marks limit and battery alerts, the finished colour also marks charging.") + Text(" With symbols on, an agent's logo turns into ? ✓ ✕ or ↻ while its state lasts.")).foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Show labels of simple controls", isOn: $controlLabels)
+            } footer: {
+                Text("The name next to a control you point at, such as \"Silent off\" or \"Keep awake on\". Labels with information - agent limits, batteries, the calendar, the playing track - always show.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Haptic feedback", isOn: $haptics)
+            } footer: {
+                Text("A light tap on a Force Touch trackpad when a strip opens, the pointer moves to another icon, a card changes or a file lands. Agents: two taps when one asks, one when it finishes, three when it stops on an error - felt only if a finger rests on the trackpad at that moment. Mice feel nothing.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Red wave on the strip", isOn: $alertWave)
+            } header: {
+                Text("Alerts")
+            } footer: {
+                HStack {
+                    Spacer()
+                    Button("Preview Alert", systemImage: "play.fill") { NotificationCenter.default.post(name: .previewAlert, object: nil) }
+                        .disabled(!alertWave)
+                }
+            }
+        }
+    }
+
+    private func customColor(_ index: Int) -> Binding<Color> {
+        let key = StatusColors.customKeys[index]
+        return Binding { Color(hex: custom[index]) } set: { UserDefaults.standard.set($0.hex, forKey: key) }
+    }
+
+    private var custom: [String] { [waiting, done, failed, renewed] }
 }
 
 // MARK: - About
@@ -1102,6 +1158,64 @@ private struct SnippetsPane: View {
     }
 }
 
+private struct GitHubPane: View {
+    @AppStorage(Prefs.github) private var on = false
+    @AppStorage(Prefs.githubAuth) private var auth = "gh"
+    @State private var token = ""
+    @State private var saved = GitHubMonitor.savedToken != nil
+    private var monitor: GitHubMonitor { .shared }
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("GitHub page on the right edge", isOn: $on)
+                    .onChange(of: on) { monitor.apply() }
+            } footer: {
+                Text("A page with four icons: pull requests waiting for your review, your open pull requests, today's commits and your contributions. Hover one for the list, click it to open GitHub. Their order and pages are set in Right Edge.")
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                Picker("Sign in with", selection: $auth) {
+                    Text("GitHub CLI").tag("gh")
+                    Text("Access token").tag("token")
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: auth) { monitor.apply() }
+                if auth == "token" {
+                    HStack {
+                        SecureField("Token", text: $token, prompt: Text(saved ? "Saved in the Keychain" : "ghp_… or github_pat_…"))
+                            .onSubmit(save)
+                        Button("Save", action: save).disabled(token.isEmpty)
+                        if saved { Button("Remove") { token = ""; GitHubMonitor.save(token: ""); saved = false; monitor.apply() } }
+                    }
+                }
+                LabeledContent("Account") {
+                    if let login = monitor.summary?.login {
+                        Label(login, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    } else {
+                        Text(on ? monitor.problem ?? String(localized: "Checking…") : String(localized: "Turned off")).foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text("Account")
+            } footer: {
+                (auth == "gh"
+                 ? Text("Uses the account the gh command is signed in to; nothing to set up here. BsideNotch asks gh for its token each time it reads and does not store it.")
+                 : Text("A classic token with the repo and read:user scopes, or a fine-grained one with read access to pull requests. It is kept in your Keychain and sent only to api.github.com."))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func save() {
+        guard !token.isEmpty else { return }
+        GitHubMonitor.save(token: token)
+        token = ""
+        saved = true
+        monitor.apply()
+    }
+}
+
 private struct AboutPane: View {
     var body: some View {
         VStack(spacing: 14) {
@@ -1126,44 +1240,74 @@ private struct AboutPane: View {
 
 private struct RightEdgePane: View {
     @AppStorage(Prefs.rightEnabled) private var rightEnabled = true
-    @AppStorage(Prefs.calendar) private var calendar = true
-    @AppStorage(Prefs.fileTray) private var fileTray = true
-    @AppStorage(Prefs.trayMinutes) private var trayMinutes = 30.0
-    @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
-    @AppStorage(Prefs.screenshots) private var screenshots = false
-    @AppStorage(Prefs.screenshotFolder) private var screenshotFolder = ""
-    @AppStorage(Prefs.screenshotFreeze) private var screenshotFreeze = false
-    @AppStorage(Prefs.screenshotMarks) private var screenshotMarks = true
 
     var body: some View {
         Form {
             Section {
                 Toggle("Show the right strip", isOn: $rightEnabled)
-            } footer: {
-                Text("AI agents and their limits are set up in AI Agents.").foregroundStyle(.secondary)
             }
             Section {
-                LayoutEditor(key: Prefs.rightLayout, defaults: Layouts.right) { module in
-                    switch module {
-                    case "tray": fileTray
-                    case "calendar": calendar
-                    case "pomodoro": pomodoroEdge == "right"
-                    default: true
-                    }
-                }
+                LayoutEditor(key: Prefs.rightLayout, defaults: Layouts.right, edge: "right")
             } header: {
                 Text("Pages")
             } footer: {
                 Text(LayoutEditor.hint).foregroundStyle(.secondary)
             }
+        }
+    }
+}
+
+private struct CalendarPane: View {
+    @AppStorage(Prefs.calendar) private var calendar = true
+    @AppStorage(Prefs.weather) private var weather = false
+    @AppStorage(Prefs.weatherCity) private var weatherCity = ""
+
+    var body: some View {
+        Form {
             Section {
                 Toggle("Calendar card", isOn: $calendar)
             } header: {
                 Text("Calendar")
             } footer: {
-                Text("One scroll below the agents. A dot while you have events left today; hover it for the list. Click it to allow access or to open Calendar.")
+                Text("A dot while you have events left today; hover it for the day, the next event and the time left to it. Click it to allow access or to open Calendar.")
                     .foregroundStyle(.secondary)
             }
+            Section {
+                Toggle("Weather", isOn: $weather)
+                    .onChange(of: weather) { WeatherMonitor.shared.apply() }
+                if weather {
+                    TextField("City", text: $weatherCity, prompt: Text("e.g. Warsaw"))
+                        // Looked up once typing pauses, so no Return is needed.
+                        .task(id: weatherCity) {
+                            guard (try? await Task.sleep(for: .milliseconds(700))) != nil else { return }
+                            WeatherMonitor.shared.apply()
+                        }
+                    LabeledContent("Now") {
+                        if let now = WeatherMonitor.shared.now {
+                            Label("\(Int(now.temperature.rounded()))°", systemImage: now.symbol).symbolRenderingMode(.multicolor)
+                        } else {
+                            Text(weatherCity.trimmingCharacters(in: .whitespaces).isEmpty ? String(localized: "Type a city") : WeatherMonitor.shared.missing ? String(localized: "City not found") : String(localized: "Checking…"))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } header: {
+                Text("Weather")
+            } footer: {
+                Text("An icon of the sky on the strip; hover it for the temperature and today's high and low, click it to open Weather. The data comes from Open-Meteo; only the city name is sent.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private struct FilesPane: View {
+    @AppStorage(Prefs.fileTray) private var fileTray = true
+    @AppStorage(Prefs.trayMinutes) private var trayMinutes = 30.0
+    @AppStorage(Prefs.airDrop) private var airDrop = true
+
+    var body: some View {
+        Form {
             Section {
                 Toggle("File tray", isOn: $fileTray)
                 Picker("Keep files in the tray for", selection: $trayMinutes) {
@@ -1174,10 +1318,29 @@ private struct RightEdgePane: View {
                 }
                 .disabled(!fileTray)
             } header: {
-                Text("Files")
+                Text("Tray")
             } footer: {
                 Text("Drag files to the right edge and drop them on the strip: they wait in a tray until you drag them out.").foregroundStyle(.secondary)
             }
+            Section {
+                Toggle("AirDrop", isOn: $airDrop)
+            } header: {
+                Text("AirDrop")
+            } footer: {
+                Text("Drag files to the left edge and drop them on the strip to send them with AirDrop.").foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private struct ScreenshotsPane: View {
+    @AppStorage(Prefs.screenshots) private var screenshots = false
+    @AppStorage(Prefs.screenshotFolder) private var screenshotFolder = ""
+    @AppStorage(Prefs.screenshotFreeze) private var screenshotFreeze = false
+    @AppStorage(Prefs.screenshotMarks) private var screenshotMarks = true
+
+    var body: some View {
+        Form {
             Section {
                 Toggle("Screenshot with ⌘⇧2", isOn: $screenshots)
                     .onChange(of: screenshots) { ScreenshotTool.shared.apply() }
@@ -1222,30 +1385,30 @@ private struct RightEdgePane: View {
                 Text("Select an area, then pick Copy or Save in the drawer at the right edge, or drag the shot out. Left alone, it is copied when the bar runs out; the x throws it away. Shots also wait in the tray. With the screen frozen, whatever is open - a slid-out strip, a menu - stays in the shot; Esc cancels.")
                     .foregroundStyle(.secondary)
             }
-            PomodoroSection(edge: "right")
         }
     }
 }
 
-/// Pomodoro lives on one edge: turning it on here moves it from the other one.
-private struct PomodoroSection: View {
-    let edge: String
+/// Pomodoro lives on one edge at a time, or nowhere.
+private struct PomodoroPane: View {
     @AppStorage(Prefs.pomodoroEdge) private var pomodoroEdge = "left"
     @AppStorage(Prefs.pomodoroMinutes) private var pomodoroMinutes = 25.0
 
     var body: some View {
-        Section {
-            Toggle("Pomodoro on this edge", isOn: Binding { pomodoroEdge == edge } set: { pomodoroEdge = $0 ? edge : "off" })
-            if pomodoroEdge == edge {
+        Form {
+            Section {
+                Picker("Timer on", selection: $pomodoroEdge) {
+                    Text("Off").tag("off")
+                    Text("Left edge").tag("left")
+                    Text("Right edge").tag("right")
+                }
+                .pickerStyle(.segmented)
                 Stepper("Session: \(Int(pomodoroMinutes)) min", value: $pomodoroMinutes, in: 5...90, step: 5)
+                    .disabled(pomodoroEdge == "off")
+            } footer: {
+                Text("Click the timer to start or stop. The ring fills as the session runs; at the end the strip waves orange.")
+                    .foregroundStyle(.secondary)
             }
-        } header: {
-            Text("Pomodoro")
-        } footer: {
-            Text(pomodoroEdge != edge && pomodoroEdge != "off"
-                 ? "Now on the other edge - turning it on here moves it."
-                 : "Click the timer to start or stop. The ring fills as the session runs; at the end the strip waves orange.")
-                .foregroundStyle(.secondary)
         }
     }
 }
@@ -1253,17 +1416,20 @@ private struct PomodoroSection: View {
 /// The strip's pages side by side, like the strip itself: drag a module up or down, onto another page,
 /// or onto "New page". Pages left empty disappear.
 private struct LayoutEditor: View {
-    static let hint: LocalizedStringKey = "Drag to change the order or move something to another page - on the strip you scroll between pages. Faded items are turned off below."
+    static let hint: LocalizedStringKey = "Drag to change the order or move something to another page - on the strip you scroll between pages. The eye turns an item on or off."
     let defaults: [LayoutEntry]
-    let isOn: (String) -> Bool
+    let edge: String   // "left" | "right"
     @AppStorage private var text: String
     @State private var target: Int?
+    @State private var changes = 0   // counts settings changes, so the eyes follow switches flipped on other pages
 
-    init(key: String, defaults: [LayoutEntry], isOn: @escaping (String) -> Bool) {
+    init(key: String, defaults: [LayoutEntry], edge: String) {
         self.defaults = defaults
-        self.isOn = isOn
+        self.edge = edge
         _text = AppStorage(wrappedValue: "", key)
     }
+
+    private func isOn(_ module: String) -> Bool { changes >= 0 && Prefs.moduleOn(module, edge: edge) }
 
     private var entries: [LayoutEntry] { parseLayout(text, defaults: defaults) }
 
@@ -1279,6 +1445,7 @@ private struct LayoutEditor: View {
                 }
                 .padding(.vertical, 4)
             }
+            .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: RunLoop.main)) { _ in changes += 1 }
             if !text.isEmpty {
                 Button("Restore Default Layout") { withAnimation(.spring(duration: 0.35)) { text = "" } }
                     .buttonStyle(.link)
@@ -1332,6 +1499,13 @@ private struct LayoutEditor: View {
             Image(systemName: symbol).frame(width: 18)
             Text(name).font(.callout).lineLimit(1)
             Spacer(minLength: 0)
+            Button {
+                withAnimation(.spring(duration: 0.3)) { Prefs.setModule(module, edge: edge, on: !isOn(module)) }
+            } label: {
+                Image(systemName: isOn(module) ? "eye" : "eye.slash").font(.caption).contentTransition(.symbolEffect(.replace))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isOn(module) ? String(localized: "Turn off \(name)") : String(localized: "Turn on \(name)"))
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 10)
@@ -1353,6 +1527,8 @@ private struct LayoutEditor: View {
         "privacy": ("Camera & mic", "video.fill"), "mirror": ("Mirror", "person.crop.circle"), "awake": ("Keep awake", "cup.and.heat.waves.fill"),
         "output": ("Audio output", "hifispeaker.2.fill"), "silent": ("Silent", "speaker.slash.fill"),
         "mic": ("Mic mute", "mic.slash.fill"), "pomodoro": ("Pomodoro", "timer"), "music": ("Music", "playpause.fill"), "batteries": ("Batteries", "battery.75percent"),
-        "agents": ("AI agents", "sparkles"), "tray": ("File tray", "tray.full.fill"), "calendar": ("Calendar", "calendar"),
+        "agents": ("AI agents", "sparkles"), "tray": ("File tray", "tray.full.fill"), "calendar": ("Calendar", "calendar"), "weather": ("Weather", "cloud.sun.fill"),
+        "ghReviews": ("Review requests", "eye"), "ghPulls": ("My pull requests", "arrow.triangle.pull"),
+        "ghCommits": ("Commits today", "smallcircle.filled.circle"), "ghContributions": ("Contributions", "square.grid.3x3.fill"),
     ]
 }

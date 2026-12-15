@@ -52,7 +52,17 @@ import SwiftUI
         panel.hasShadow = true
         panel.level = .popUpMenu
         panel.contentView = host
+        // Fades in while dropping the last few points from under the menu bar.
+        let rest = panel.frame
+        panel.alphaValue = 0
+        panel.setFrame(rest.offsetBy(dx: 0, dy: 8), display: false)
         panel.makeKeyAndOrderFront(nil)
+        NSAnimationContext.runAnimationGroup {
+            $0.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.18
+            $0.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().alphaValue = 1
+            panel.animator().setFrame(rest, display: true)
+        }
         DispatchQueue.main.async { panel.invalidateShadow() }   // the shadow follows the rounded content once it is drawn
         log.info("menu panel: top \(top) anchor \(anchor.minY) frame \(panel.frame.debugDescription, privacy: .public)")
         self.panel = panel
@@ -71,7 +81,8 @@ import SwiftUI
         NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: panel)
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
         clickMonitor = nil
-        panel.orderOut(nil)
+        NSAnimationContext.runAnimationGroup({ $0.duration = 0.12; panel.animator().alphaValue = 0 },
+                                             completionHandler: { MainActor.assumeIsolated { panel.orderOut(nil) } })
         self.panel = nil
         closedAt = Date()
         item.button?.highlight(false)

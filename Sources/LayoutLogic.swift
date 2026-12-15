@@ -11,7 +11,8 @@ enum Layouts {
                        LayoutEntry(module: "awake", page: 1), LayoutEntry(module: "pomodoro", page: 1),
                        LayoutEntry(module: "music", page: 2), LayoutEntry(module: "mirror", page: 2), LayoutEntry(module: "batteries", page: 3)]
     static let right = [LayoutEntry(module: "agents", page: 1), LayoutEntry(module: "tray", page: 1), LayoutEntry(module: "pomodoro", page: 1),
-                        LayoutEntry(module: "calendar", page: 2)]
+                        LayoutEntry(module: "calendar", page: 2), LayoutEntry(module: "weather", page: 2),
+                        LayoutEntry(module: "ghReviews", page: 3), LayoutEntry(module: "ghPulls", page: 3), LayoutEntry(module: "ghCommits", page: 3), LayoutEntry(module: "ghContributions", page: 3)]
 }
 
 /// "module:page" lines in order; unknown modules dropped, missing ones added on their default page.
