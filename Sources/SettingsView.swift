@@ -1415,6 +1415,7 @@ private struct ScreenshotsPane: View {
 private struct MenuBarPane: View {
     @AppStorage(Prefs.menuHide) private var hide = false
     @AppStorage(Prefs.menuHideSeconds) private var seconds = 10.0
+    @AppStorage(Prefs.hideOverrideIcon) private var hideOverride = false
 
     var body: some View {
         Form {
@@ -1433,6 +1434,18 @@ private struct MenuBarPane: View {
             } footer: {
                 Text("Adds a separator and an arrow to the menu bar. Hold ⌘ and drag the icons you rarely need to the left of the separator; the arrow shows and hides them. Icons stay shown while the pointer is in the menu bar.")
                     .foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Hide the System & App Protection Override icon", isOn: $hideOverride)
+                    .onChange(of: hideOverride) { MenuBarRestriction.shared.apply() }
+                    .disabled(!MenuBarRestriction.supported || !MenuBarRestriction.inApplications)
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    if !MenuBarRestriction.supported { Text("Not available in this version of macOS.") }
+                    else if !MenuBarRestriction.inApplications { Text("BsideNotch must run from the Applications folder for this.") }
+                    Text("Takes the icon macOS shows while an app uses accessibility access off the menu bar. This relies on a part of macOS 27 that is not public and may stop working after a system update. An app started from outside the Applications folder loses its menu bar icon while this is on.")
+                }
+                .foregroundStyle(.secondary)
             }
         }
     }

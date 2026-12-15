@@ -46,7 +46,7 @@ A thin black line sits on each edge; push the cursor against it and a bump slide
 
 - **Clipboard history** - Cmd+Shift+V opens the last 15 things you copied (text and images) with search; Return pastes. A week of history is kept and can be browsed in Settings
 - **Snippets** - type a shortcut such as `:sig` in any app and it is replaced by its text
-- **Hidden menu bar icons** - drag the icons you rarely need behind a separator; an arrow shows them and they hide again by themselves
+- **Hidden menu bar icons** - drag the icons you rarely need behind a separator; an arrow shows them and they hide again by themselves. On macOS 27 a switch also removes the System & App Protection Override icon; that one uses a private part of macOS and may stop working after a system update
 - **Three looks** for the strips: black, dark glass, or the system's Liquid Glass (experimental)
 - **Hidden in apps** you choose, e.g. games or full-screen video
 - English and Polish

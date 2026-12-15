@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Hide the System & App Protection Override icon (Settings > Menu Bar, off by default, macOS 27): takes the icon macOS shows while an app uses accessibility access off the menu bar. It relies on a part of macOS that is not public, so a system update may switch it off; BsideNotch must run from the Applications folder, and apps started from elsewhere lose their menu bar icon while it is on.
 - Hide menu bar icons (Settings > Menu Bar, off by default): a separator and an arrow join the menu bar; icons ⌘-dragged to the left of the separator hide, the arrow shows them, and they hide again after a delay you choose. Needs no permission. Tested on macOS 27 on a display with a camera housing.
 - Quick notes (Settings > Clipboard, off by default): ⌘⇧1 opens a field, Return keeps the note. Notes have their own tab in the ⌘⇧V window next to Copies (Tab switches), paste like any other entry and never expire.
 - Processor & Memory (Settings, off by default): two icons on the left strip with the load in percent under each. Read only while the strip is open, every two seconds.

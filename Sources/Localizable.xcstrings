@@ -1061,6 +1061,16 @@
         }
       }
     },
+    "BsideNotch must run from the Applications folder for this.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do tego BsideNotch musi działać z folderu Aplikacje."
+          }
+        }
+      }
+    },
     "BsideNotch shows the battery of your trackpad, headphones and other accessories, and greets them the moment they connect. Instant notices need Bluetooth access.": {
       "localizations": {
         "pl": {
@@ -1877,6 +1887,16 @@
         }
       }
     },
+    "Hide the System & App Protection Override icon": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryj ikonę „Obejście ochrony systemowej i aplikacji”"
+          }
+        }
+      }
+    },
     "Hide them again after": {
       "localizations": {
         "pl": {
@@ -2392,6 +2412,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brak zapisanego tokenu"
+          }
+        }
+      }
+    },
+    "Not available in this version of macOS.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niedostępne w tej wersji macOS."
           }
         }
       }
@@ -3391,6 +3421,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Przełączanie głośników"
+          }
+        }
+      }
+    },
+    "Takes the icon macOS shows while an app uses accessibility access off the menu bar. This relies on a part of macOS 27 that is not public and may stop working after a system update. An app started from outside the Applications folder loses its menu bar icon while this is on.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuwa z paska menu ikonę, którą macOS pokazuje, gdy aplikacja korzysta z dostępności. Opiera się na niepublicznej części macOS 27 i może przestać działać po aktualizacji systemu. Aplikacja uruchomiona spoza folderu Aplikacje traci przy tym swoją ikonę w pasku menu."
           }
         }
       }

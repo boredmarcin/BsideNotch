@@ -63,6 +63,7 @@ struct BsideNotchApp: App {
         ClaudeHooks.upgrade()
         menuBar = MenuBarPanel()
         MenuBarHider.shared.apply()
+        MenuBarRestriction.shared.apply()
         scheduleUpdateCheck()
         ScreenshotTool.shared.onShot = { [weak self] url in self?.edges.first { $0.edge == .right }?.addToTray(url) }
         ScreenshotTool.shared.apply()
