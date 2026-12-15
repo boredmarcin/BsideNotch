@@ -3,8 +3,9 @@
 ## Unreleased
 
 ### Added
+- Quick notes can also go to the Notes app (Settings > Clipboard, off by default): each note typed under ⌘⇧1 is added at the end of one note with a name you choose (BsideNotch to start with); the note is made when it is missing. macOS asks once whether BsideNotch may control Notes.
 - Hide the System & App Protection Override icon (Settings > Menu Bar, off by default, macOS 27): takes the icon macOS shows while an app uses accessibility access off the menu bar. It relies on a part of macOS that is not public, so a system update may switch it off; BsideNotch must run from the Applications folder, and apps started from elsewhere lose their menu bar icon while it is on.
-- Hide menu bar icons (Settings > Menu Bar, off by default): a separator and an arrow join the menu bar; icons ⌘-dragged to the left of the separator hide, the arrow shows them, and they hide again after a delay you choose. Needs no permission. Tested on macOS 27 on a display with a camera housing.
+- Hide menu bar icons (Settings > Menu Bar, off by default): a separator and an arrow join the menu bar; icons ⌘-dragged to the left of the separator hide, the arrow shows them, and they hide again after a delay you choose. Needs no permission. Icons do not fold away while another app's menu is open. Tested on macOS 27 on a display with a camera housing.
 - Quick notes (Settings > Clipboard, off by default): ⌘⇧1 opens a field, Return keeps the note. Notes have their own tab in the ⌘⇧V window next to Copies (Tab switches), paste like any other entry and never expire.
 - Processor & Memory (Settings, off by default): two icons on the left strip with the load in percent under each. Read only while the strip is open, every two seconds.
 - GitHub page on the right strip (Settings > GitHub, off by default): four icons with count badges - pull requests waiting for your review, your open pull requests, today's commits and contributions - each with its own bubble; a click opens GitHub. Signs in with the GitHub CLI or a token kept in the Keychain.

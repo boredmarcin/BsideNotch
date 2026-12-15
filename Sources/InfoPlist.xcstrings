@@ -7,13 +7,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "BsideNotch asks Spotify or Music which track is playing, to show it next to the music controls."
+            "value": "BsideNotch asks Spotify or Music which track is playing, and adds your quick notes to the Notes app when you turn that on."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "BsideNotch pyta Spotify albo Muzykę, jaki utwór jest odtwarzany, żeby pokazać go przy sterowaniu muzyką."
+            "value": "BsideNotch pyta Spotify albo Muzykę, jaki utwór jest odtwarzany, i dopisuje szybkie notatki do aplikacji Notatki, gdy to włączysz."
           }
         }
       }

@@ -468,6 +468,10 @@ assert(clipHistory(clips, adding: ClipEntry(date: clipNow, text: "Hello", note: 
 let copiesTab = clipCopies(clips, query: "", limit: 15, lastNote: true)
 assert(copiesTab.first == clipNote && copiesTab.filter { $0.text == "Hello" }.count == 1)   // the note leads and its copy is not repeated
 assert(!clipCopies(clips, query: "", limit: 15, lastNote: false).contains(clipNote))   // the same note again replaces it
+assert(noteHTML("a < b & c\nd") == "<div>a &lt; b &amp; c<br>d</div>")
+let noteScript = notesAppendScript(title: "My \"notes\"", text: "say \"hi\"\\")
+assert(noteScript.contains("whose name is \"My \\\"notes\\\"\""))                       // quotes cannot end the AppleScript string
+assert(noteScript.contains("<div><h1>My \\\"notes\\\"</h1></div><div>say \\\"hi\\\"\\\\</div>"))
 print("ClipboardLogic OK")
 
 // SnippetLogic

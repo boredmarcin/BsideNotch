@@ -46,3 +46,37 @@ func clipMatches(_ entries: [ClipEntry], query: String, limit: Int, notes: Bool?
     let found = query.isEmpty ? entries : entries.filter { $0.text?.localizedCaseInsensitiveContains(query) ?? false }
     return Array(found.prefix(limit))
 }
+
+/// Text as the HTML the Notes app keeps a note's body in: one block, line breaks kept.
+func noteHTML(_ text: String) -> String {
+    let escaped = text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
+    return "<div>" + escaped.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\n", with: "<br>") + "</div>"
+}
+
+/// AppleScript that puts `text` at the end of the Notes note called `title`; the note is made when there is none.
+/// A note's name is its first line, so a new note starts with the title as a heading.
+/// shortcut: deleted notes are skipped by the folder's scripting name "Recently Deleted", which Notes reports in English
+/// on a Polish system too; check other accounts and languages if a deleted note ever gets the text.
+/// shortcut: appending rewrites the note's whole body, which may drop what HTML cannot carry (checklists, attachments);
+/// move to a note per entry if people keep more than text in that note.
+func notesAppendScript(title: String, text: String) -> String {
+    """
+    tell application "Notes"
+        set target to missing value
+        repeat with f in folders
+            if name of f is not "Recently Deleted" then
+                set found to (notes of f whose name is \(appleScriptString(title)))
+                if found is not {} then
+                    set target to item 1 of found
+                    exit repeat
+                end if
+            end if
+        end repeat
+        if target is missing value then
+            make new note with properties {body:\(appleScriptString("<div><h1>" + noteHTML(title).dropFirst(5).dropLast(6) + "</h1></div>" + noteHTML(text)))}
+        else
+            set body of target to (body of target) & \(appleScriptString(noteHTML(text)))
+        end if
+    end tell
+    """
+}

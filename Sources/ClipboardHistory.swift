@@ -211,6 +211,14 @@ import SwiftUI
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         add(ClipEntry(date: Date(), text: text, note: true))   // in demo mode it lives until the app quits
+        let title = Prefs.string(Prefs.notesAppTitle).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Prefs.bool(Prefs.notesToApp), !title.isEmpty, !Demo.on else { return }
+        let source = notesAppendScript(title: title, text: text)
+        DispatchQueue.global(qos: .utility).async {
+            var error: NSDictionary?
+            NSAppleScript(source: source)?.executeAndReturnError(&error)
+            if let error { log.error("note to the Notes app failed: \(error[NSAppleScript.errorMessage] as? String ?? "", privacy: .public)") }
+        }
     }
 
     private func toggleNote() {

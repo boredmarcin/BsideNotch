@@ -89,7 +89,15 @@ import AppKit
         }
     }
 
-    /// Folds the icons again after the chosen delay; waits on while the pointer is still in the menu bar,
+    /// Another app has a menu open (a window at the menu level).
+    private var menuOpen: Bool {
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[CFString: Any]] ?? []
+        return windows.contains {
+            ($0[kCGWindowLayer] as? Int) == Int(CGWindowLevelForKey(.popUpMenuWindow)) && ($0[kCGWindowOwnerPID] as? pid_t) != getpid()
+        }
+    }
+
+    /// Folds the icons again after the chosen delay; waits on while the pointer is still in the menu bar, a menu is open,
     /// a mouse button is down or ⌘ is held, so an icon being dragged across the separator is never folded away.
     private func schedule() {
         timer?.invalidate()
@@ -99,7 +107,7 @@ import AppKit
             MainActor.assumeIsolated {
                 guard let self else { return }
                 let inMenuBar = NSScreen.screens.contains { $0.frame.contains(NSEvent.mouseLocation) && NSEvent.mouseLocation.y >= $0.visibleFrame.maxY }
-                let busy = inMenuBar || NSEvent.pressedMouseButtons != 0 || NSEvent.modifierFlags.contains(.command)
+                let busy = inMenuBar || self.menuOpen || NSEvent.pressedMouseButtons != 0 || NSEvent.modifierFlags.contains(.command)
                 if busy { self.schedule() } else { self.set(folded: true) }
             }
         }

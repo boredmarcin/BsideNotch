@@ -1091,6 +1091,8 @@ private struct AppearancePane: View {
 private struct ClipboardPane: View {
     @AppStorage(Prefs.clipboard) private var clipboard = false
     @AppStorage(Prefs.notes) private var notes = false
+    @AppStorage(Prefs.notesToApp) private var notesToApp = false
+    @AppStorage(Prefs.notesAppTitle) private var notesAppTitle = "BsideNotch"
     @State private var query = ""
     private let history = ClipboardHistory.shared
 
@@ -1103,6 +1105,14 @@ private struct ClipboardPane: View {
                     .onChange(of: notes) { history.apply() }
             } footer: {
                 Text("Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied. ⌘⇧1 opens a field for a note: Return keeps it, Escape throws it away. Notes sit on their own tab under ⌘⇧V (Tab switches) and stay until you remove them.").foregroundStyle(.secondary)
+            }
+            if notes {
+                Section {
+                    Toggle("Also add quick notes to the Notes app", isOn: $notesToApp)
+                    TextField("Note name", text: $notesAppTitle).disabled(!notesToApp)
+                } footer: {
+                    Text("Each quick note is also added at the end of the note with this name in the Notes app; the note is made when it is missing. macOS asks once whether BsideNotch may control Notes. Notes stay in BsideNotch as before.").foregroundStyle(.secondary)
+                }
             }
             if notes || history.entries.contains(where: \.isNote) {
                 Section("Notes") {

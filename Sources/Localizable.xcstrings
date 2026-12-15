@@ -871,6 +871,16 @@
         }
       }
     },
+    "Also add quick notes to the Notes app": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopisuj szybkie notatki także do aplikacji Notatki"
+          }
+        }
+      }
+    },
     "An icon of the sky on the strip; hover it for the temperature and today's high and low, click it to open Weather. The data comes from Open-Meteo; only the city name is sent.": {
       "localizations": {
         "pl": {
@@ -1706,6 +1716,16 @@
         }
       }
     },
+    "Each quick note is also added at the end of the note with this name in the Notes app; the note is made when it is missing. macOS asks once whether BsideNotch may control Notes. Notes stay in BsideNotch as before.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Każda szybka notatka jest też dopisywana na końcu notatki o tej nazwie w aplikacji Notatki; gdy takiej nie ma, zostanie utworzona. macOS zapyta raz, czy BsideNotch może sterować Notatkami. Notatki zostają w BsideNotch jak dotąd."
+          }
+        }
+      }
+    },
     "Event": {
       "localizations": {
         "pl": {
@@ -2442,6 +2462,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jeszcze nie przyznano"
+          }
+        }
+      }
+    },
+    "Note name": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nazwa notatki"
           }
         }
       }

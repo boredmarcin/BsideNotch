@@ -72,7 +72,7 @@ The GitHub page is off until you turn it on in Settings > GitHub. It then asks a
 
 A screenshot taken with Cmd+Shift+2 is copied to the clipboard on its own after 8 seconds unless you close it first, so it also reaches Universal Clipboard and clipboard managers. Shots kept in the tray are deleted when they leave it and when BsideNotch quits.
 
-Clipboard history is off until you turn it on. It keeps copied text and images for 7 days in `~/Library/Application Support/BsideNotch/Clipboard`, readable only by your account, and removes older ones by itself. Copies that password managers mark as secret, and copied files, are not recorded. Quick notes typed under ⌘⇧1 are kept in the same folder until you remove them.
+Clipboard history is off until you turn it on. It keeps copied text and images for 7 days in `~/Library/Application Support/BsideNotch/Clipboard`, readable only by your account, and removes older ones by itself. Copies that password managers mark as secret, and copied files, are not recorded. Quick notes typed under ⌘⇧1 are kept in the same folder until you remove them. With "Also add quick notes to the Notes app" on, each one is also added to a note in Notes (macOS asks for permission to control Notes the first time).
 
 Snippets need BsideNotch to watch the keys you type in other apps. It does so only while at least one snippet exists, remembers just the last 32 characters in memory and never writes them anywhere; macOS does not show it what you type in password fields. Snippets themselves are saved unencrypted in the app's preferences, so do not keep passwords in them.
 
