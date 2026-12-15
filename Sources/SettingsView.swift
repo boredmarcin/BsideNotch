@@ -9,7 +9,7 @@ extension Notification.Name {
 }
 
 private enum Pane: String, CaseIterable, Identifiable {
-    case general = "General", appearance = "Appearance"
+    case general = "General", appearance = "Appearance", menuBar = "Menu Bar"
     case leftEdge = "Left Edge", rightEdge = "Right Edge"
     case agents = "AI Agents", github = "GitHub", calendar = "Calendar & Weather", sound = "Sound & Music", batteries = "Batteries & Devices"
     case camera = "Camera", files = "Files", pomodoro = "Pomodoro", system = "Processor & Memory"
@@ -19,7 +19,7 @@ private enum Pane: String, CaseIterable, Identifiable {
 
     /// Sidebar groups in order; an empty title = no heading.
     static let groups: [(title: String, panes: [Pane])] = [
-        ("", [.general, .appearance]),
+        ("", [.general, .appearance, .menuBar]),
         ("Strips", [.leftEdge, .rightEdge]),
         ("On the strips", [.agents, .github, .calendar, .sound, .batteries, .system, .camera, .files, .pomodoro]),
         ("Shortcuts", [.screenshots, .clipboard, .snippets]),
@@ -30,6 +30,7 @@ private enum Pane: String, CaseIterable, Identifiable {
         switch self {
         case .general: "gearshape"
         case .appearance: "paintbrush"
+        case .menuBar: "menubar.rectangle"
         case .leftEdge: "rectangle.lefthalf.inset.filled"
         case .rightEdge: "rectangle.righthalf.inset.filled"
         case .agents: "circle.circle"
@@ -52,6 +53,7 @@ private enum Pane: String, CaseIterable, Identifiable {
         switch self {
         case .general: .gray
         case .appearance: .blue
+        case .menuBar: .gray
         case .leftEdge: .orange
         case .rightEdge: .purple
         case .agents: .indigo
@@ -98,6 +100,7 @@ struct SettingsView: View {
                 switch pane ?? .general {
                 case .general: GeneralPane()
                 case .appearance: AppearancePane()
+                case .menuBar: MenuBarPane()
                 case .leftEdge: LeftEdgePane()
                 case .rightEdge: RightEdgePane()
                 case .agents: AgentsPane()
@@ -1087,6 +1090,7 @@ private struct AppearancePane: View {
 
 private struct ClipboardPane: View {
     @AppStorage(Prefs.clipboard) private var clipboard = false
+    @AppStorage(Prefs.notes) private var notes = false
     @State private var query = ""
     private let history = ClipboardHistory.shared
 
@@ -1095,12 +1099,28 @@ private struct ClipboardPane: View {
             Section {
                 Toggle("Clipboard history with ⌘⇧V", isOn: $clipboard)
                     .onChange(of: clipboard) { history.apply() }
+                Toggle("Quick notes with ⌘⇧1", isOn: $notes)
+                    .onChange(of: notes) { history.apply() }
             } footer: {
-                Text("Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied.").foregroundStyle(.secondary)
+                Text("Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied. ⌘⇧1 opens a field for a note: Return keeps it, Escape throws it away. Notes sit on their own tab under ⌘⇧V (Tab switches) and stay until you remove them.").foregroundStyle(.secondary)
+            }
+            if notes || history.entries.contains(where: \.isNote) {
+                Section("Notes") {
+                    let kept = clipMatches(history.entries, query: "", limit: 200, notes: true)
+                    if kept.isEmpty { Text("No notes yet - press ⌘⇧1 to write one").foregroundStyle(.secondary) }
+                    ForEach(kept) { entry in
+                        HStack {
+                            ClipRow(entry: entry)
+                            Text(entry.date, format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondary)
+                            Button("Copy") { history.copy(entry) }
+                            Button("Remove") { history.remove(entry) }
+                        }
+                    }
+                }
             }
             Section {
                 TextField("Search", text: $query)
-                let found = clipMatches(history.entries, query: query, limit: 200)
+                let found = clipMatches(history.entries, query: query, limit: 200, notes: false)
                 if found.isEmpty {
                     Text(query.isEmpty ? "Nothing copied yet" : "No matches").foregroundStyle(.secondary)
                 }
@@ -1116,7 +1136,7 @@ private struct ClipboardPane: View {
                 HStack {
                     Text("Last 7 days")
                     Spacer()
-                    Button("Clear History") { history.clear() }.disabled(history.entries.isEmpty)
+                    Button("Clear History") { history.clear() }.disabled(!history.entries.contains { !$0.isNote })
                 }
             }
         }
@@ -1386,6 +1406,32 @@ private struct ScreenshotsPane: View {
                 Text("Screenshots")
             } footer: {
                 Text("Select an area, then pick Copy or Save in the drawer at the right edge, or drag the shot out. Left alone, it is copied when the bar runs out; the x throws it away. Shots also wait in the tray. With the screen frozen, whatever is open - a slid-out strip, a menu - stays in the shot; Esc cancels.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private struct MenuBarPane: View {
+    @AppStorage(Prefs.menuHide) private var hide = false
+    @AppStorage(Prefs.menuHideSeconds) private var seconds = 10.0
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Hide menu bar icons", isOn: $hide)
+                    .onChange(of: hide) { MenuBarHider.shared.apply() }
+                Picker("Hide them again after", selection: $seconds) {
+                    Text("5 seconds").tag(5.0)
+                    Text("10 seconds").tag(10.0)
+                    Text("30 seconds").tag(30.0)
+                    Text("1 minute").tag(60.0)
+                    Text("Only on a click").tag(0.0)
+                }
+                .onChange(of: seconds) { MenuBarHider.shared.apply() }
+                .disabled(!hide)
+            } footer: {
+                Text("Adds a separator and an arrow to the menu bar. Hold ⌘ and drag the icons you rarely need to the left of the separator; the arrow shows and hides them. Icons stay shown while the pointer is in the menu bar.")
                     .foregroundStyle(.secondary)
             }
         }

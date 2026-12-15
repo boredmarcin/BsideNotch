@@ -5,6 +5,7 @@ import SwiftUI
 
 /// Clipboard history: watches the pasteboard for copied text and images, keeps a week of them on disk,
 /// and shows the newest ones in a panel under Cmd-Shift-V; picking one pastes it into the app in front.
+/// Quick notes typed under Cmd-Shift-1 live in the same panel, on their own tab, and never expire.
 @MainActor @Observable final class ClipboardHistory {
     static let shared = ClipboardHistory()
     static let panelLimit = 15
@@ -18,8 +19,12 @@ import SwiftUI
 
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var changeCount = 0
+    @ObservationIgnored private var noteChange = -1   // pasteboard change made by copying a note
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private var hotKey: EventHotKeyRef?
+    @ObservationIgnored private var noteKey: EventHotKeyRef?
+    @ObservationIgnored private var notePanel: NSPanel?
+    @ObservationIgnored private var noteMonitor: Any?
     @ObservationIgnored private var handler: EventHandlerRef?
     @ObservationIgnored private var panel: NSPanel?
     @ObservationIgnored private var panelState: ClipPanelState?
@@ -35,7 +40,7 @@ import SwiftUI
     /// Starts or stops watching and the shortcut to match the setting.
     func apply() {
         if Demo.on {
-            entries = Demo.clips
+            entries = Demo.notes + Demo.clips
             loaded = true
         }
         if !loaded {
@@ -47,50 +52,72 @@ import SwiftUI
                 MainActor.assumeIsolated { ClipboardHistory.shared.expire() }
             }
         }
-        Demo.on || Prefs.bool(Prefs.clipboard) ? start() : stop()
+        watch(Self.copiesOn)
+        shortcuts(panel: Self.copiesOn || Self.notesOn, note: Self.notesOn)
+        if !Self.copiesOn && !Self.notesOn { close() }
+        if !Self.notesOn { closeNote() }
     }
 
-    private func start() {
-        guard timer == nil else { return }
-        try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    static var copiesOn: Bool { Demo.on || Prefs.bool(Prefs.clipboard) }
+    static var notesOn: Bool { Demo.on || Prefs.bool(Prefs.notes) }
+
+    /// The pasteboard is polled only while the history of copies is on.
+    private func watch(_ on: Bool) {
+        guard on != (timer != nil) else { return }
+        timer?.invalidate()
+        timer = nil
+        guard on else { return }
         changeCount = NSPasteboard.general.changeCount   // what is on the pasteboard at start is not recorded
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
             MainActor.assumeIsolated { ClipboardHistory.shared.poll() }
         }
-        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
-            var id = EventHotKeyID()
-            GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
-                              MemoryLayout<EventHotKeyID>.size, nil, &id)
-            guard id.id == 4 else { return OSStatus(eventNotHandledErr) }   // other ids belong to the screenshot tool
-            MainActor.assumeIsolated { ClipboardHistory.shared.toggle() }
-            return noErr
-        }, 1, &spec, nil, &handler)
-        let id = EventHotKeyID(signature: OSType(0x4253_4e53), id: 4)   // "BSNS"
-        let status = RegisterEventHotKey(UInt32(kVK_ANSI_V), UInt32(cmdKey | shiftKey), id, GetApplicationEventTarget(), 0, &hotKey)
-        if status != noErr { log.error("clipboard shortcut taken (\(status)), another app may own Cmd-Shift-V") }
     }
 
-    private func stop() {
-        close()
-        timer?.invalidate()
-        timer = nil
+    /// Cmd-Shift-V opens the panel, Cmd-Shift-1 a field for a new note; each is registered only while its feature is on.
+    private func shortcuts(panel: Bool, note: Bool) {
         if let hotKey { UnregisterEventHotKey(hotKey) }
-        if let handler { RemoveEventHandler(handler) }
+        if let noteKey { UnregisterEventHotKey(noteKey) }
         hotKey = nil
-        handler = nil
+        noteKey = nil
+        guard panel || note else {
+            if let handler { RemoveEventHandler(handler) }
+            handler = nil
+            return
+        }
+        if handler == nil {
+            var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+            InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
+                var id = EventHotKeyID()
+                GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+                                  MemoryLayout<EventHotKeyID>.size, nil, &id)
+                guard id.id == 4 || id.id == 5 else { return OSStatus(eventNotHandledErr) }   // other ids belong to the screenshot tool
+                let note = id.id == 5
+                MainActor.assumeIsolated { note ? ClipboardHistory.shared.toggleNote() : ClipboardHistory.shared.toggle() }
+                return noErr
+            }, 1, &spec, nil, &handler)
+        }
+        let signature = OSType(0x4253_4e53)   // "BSNS"
+        if panel {
+            let status = RegisterEventHotKey(UInt32(kVK_ANSI_V), UInt32(cmdKey | shiftKey), EventHotKeyID(signature: signature, id: 4), GetApplicationEventTarget(), 0, &hotKey)
+            if status != noErr { log.error("clipboard shortcut taken (\(status)), another app may own Cmd-Shift-V") }
+        }
+        if note {
+            let status = RegisterEventHotKey(UInt32(kVK_ANSI_1), UInt32(cmdKey | shiftKey), EventHotKeyID(signature: signature, id: 5), GetApplicationEventTarget(), 0, &noteKey)
+            if status != noErr { log.error("note shortcut taken (\(status)), another app may own Cmd-Shift-1") }
+        }
     }
 
     /// Records the pasteboard's content when it changed: text first, otherwise an image; files and marked copies are left out.
     private func poll() {
         let board = NSPasteboard.general
-        guard !Demo.on, board.changeCount != changeCount else { return }
+        guard board.changeCount != changeCount else { return }
         changeCount = board.changeCount
+        if Demo.on, changeCount != noteChange { return }   // in demo mode only a pasted note joins the sample copies
         // Types and content are read separately: when the pasteboard changes in between, nothing is recorded now and the next poll reads it afresh.
         var unchanged: Bool { board.changeCount == changeCount }
         let types = board.types ?? []
         guard !types.contains(.fileURL), !types.contains(where: { Self.skipped.contains($0.rawValue) }) else { return }
-        let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let app = changeCount == noteChange ? ClipEntry.noteApp : NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         if let text = board.string(forType: .string) {
             guard unchanged, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, text.utf8.count <= 1_000_000 else { return }
             add(ClipEntry(date: Date(), text: text, app: app))
@@ -123,14 +150,16 @@ import SwiftUI
         save()
     }
 
+    /// Removes every copy; notes stay.
     func clear() {
-        entries = []
+        entries = entries.filter(\.isNote)
         save()
     }
 
     /// Writes the history and deletes image files no entry points to any more.
     private func save() {
         guard !Demo.on else { return }
+        try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         if let data = try? JSONEncoder().encode(entries) {
             try? data.write(to: Self.file, options: .atomic)
             try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: Self.file.path)
@@ -142,7 +171,7 @@ import SwiftUI
         }
     }
 
-    /// Puts the entry back on the pasteboard; the next poll then moves it to the top of the history.
+    /// Puts the entry back on the pasteboard; the next poll then moves a copy to the top of the history.
     func copy(_ entry: ClipEntry) {
         let board = NSPasteboard.general
         board.clearContents()
@@ -152,6 +181,7 @@ import SwiftUI
             board.setData(png, forType: .png)
             if let tiff = NSImage(data: png)?.tiffRepresentation { board.setData(tiff, forType: .tiff) }
         }
+        if entry.isNote { noteChange = board.changeCount }   // the copy this makes in the history keeps the note icon
     }
 
     /// Copies the entry, closes the panel and presses Cmd-V in the app in front (needs Accessibility; without it the entry is only copied).
@@ -174,12 +204,65 @@ import SwiftUI
         }
     }
 
+    // MARK: Notes
+
+    /// Keeps a typed note: trimmed, on top of the notes, in place of an earlier one with the same text.
+    func addNote(_ text: String) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        add(ClipEntry(date: Date(), text: text, note: true))   // in demo mode it lives until the app quits
+    }
+
+    private func toggleNote() {
+        if notePanel != nil { closeNote(); return }
+        close()
+        let host = NSHostingView(rootView: NoteFieldView(save: { [weak self] text in
+            self?.addNote(text)
+            self?.closeNote()
+        }))
+        host.sizingOptions = []
+        let size = NoteFieldView.windowSize
+        let screen = (NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main)?.visibleFrame ?? .zero
+        let panel = Panel(contentRect: NSRect(x: screen.midX - size.width / 2, y: screen.midY + screen.height * 0.18 - size.height,
+                                              width: size.width, height: size.height),
+                          styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.level = .popUpMenu
+        panel.contentView = host
+        panel.alphaValue = 0
+        panel.makeKeyAndOrderFront(nil)
+        NSAnimationContext.runAnimationGroup { $0.duration = 0.2; panel.animator().alphaValue = 1 }
+        notePanel = panel
+        NotificationCenter.default.addObserver(self, selector: #selector(noteResigned), name: NSWindow.didResignKeyNotification, object: panel)
+        noteMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard Int(event.keyCode) == kVK_Escape, MainActor.assumeIsolated({ event.window === ClipboardHistory.shared.notePanel }) else { return event }
+            MainActor.assumeIsolated { ClipboardHistory.shared.closeNote() }
+            return nil
+        }
+    }
+
+    @objc private func noteResigned() { closeNote() }
+
+    private func closeNote() {
+        guard let panel = notePanel else { return }
+        notePanel = nil
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: panel)
+        if let noteMonitor { NSEvent.removeMonitor(noteMonitor) }
+        noteMonitor = nil
+        NSAnimationContext.runAnimationGroup({ $0.duration = 0.14; panel.animator().alphaValue = 0 },
+                                             completionHandler: { MainActor.assumeIsolated { panel.orderOut(nil) } })
+    }
+
     // MARK: Panel
 
     private func toggle() {
         if panel != nil { close(); return }
+        closeNote()
         entries = clipHistory(entries, now: Date())
         let state = ClipPanelState()
+        state.notes = !Self.copiesOn
         let host = NSHostingView(rootView: ClipboardPanelView(state: state, pick: { [weak self] in self?.paste($0) }))
         host.sizingOptions = []
         // The window is as tall as the fullest list and clear; the card inside hangs from its top and animates on its own.
@@ -214,6 +297,7 @@ import SwiftUI
         let shown = state.shown
         switch Int(event.keyCode) {
         case kVK_Escape: close()
+        case kVK_Tab where state.tabs: state.notes.toggle()
         case kVK_DownArrow: state.selection = min(state.selection + 1, max(shown.count - 1, 0))
         case kVK_UpArrow: state.selection = max(state.selection - 1, 0)
         case kVK_Return, kVK_ANSI_KeypadEnter:
@@ -252,7 +336,13 @@ import SwiftUI
     var query = "" { didSet { selection = 0 } }
     var selection = 0
     var visible = false
-    var shown: [ClipEntry] { clipMatches(ClipboardHistory.shared.entries, query: query, limit: ClipboardHistory.panelLimit) }
+    var notes = false { didSet { selection = 0 } }   // the Notes tab is showing
+    var tabs: Bool { ClipboardHistory.copiesOn && ClipboardHistory.notesOn }
+    var shown: [ClipEntry] {
+        let all = ClipboardHistory.shared.entries
+        return notes ? clipMatches(all, query: query, limit: ClipboardHistory.panelLimit, notes: true)
+            : clipCopies(all, query: query, limit: ClipboardHistory.panelLimit, lastNote: ClipboardHistory.notesOn)
+    }
 }
 
 /// The Cmd-Shift-V panel: a search field over the newest entries, on the same surface as the strips.
@@ -272,15 +362,23 @@ struct ClipboardPanelView: View {
     var body: some View {
         let shown = state.shown
         VStack(spacing: 6) {
-            TextField("Search clipboard…", text: $state.query)
+            TextField(state.notes ? "Search notes…" : "Search clipboard…", text: $state.query)
                 .textFieldStyle(.plain)
                 .font(.system(size: 14))
                 .focused($searching)
                 .padding(.horizontal, 10)
                 .frame(height: 32)
                 .background(.primary.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
+            if state.tabs {
+                HStack(spacing: 4) {
+                    tab("Copies", notes: false)
+                    tab("Notes", notes: true)
+                    Spacer()
+                    Text("⇥").font(.system(size: 11)).foregroundStyle(.secondary).padding(.trailing, 8)
+                }
+            }
             if shown.isEmpty {
-                Text(state.query.isEmpty ? "Nothing copied yet" : "No matches")
+                Text(!state.query.isEmpty ? "No matches" : state.notes ? "No notes yet - press ⌘⇧1 to write one" : "Nothing copied yet")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity).frame(height: Self.rowHeight * 2)
             } else {
@@ -290,6 +388,9 @@ struct ClipboardPanelView: View {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { index, entry in
                         HStack(spacing: 8) {
                             ClipRow(entry: entry)
+                            if entry.isNote, !state.notes {
+                                Text("Last note").font(.system(size: 11)).foregroundStyle(.secondary).fixedSize()
+                            }
                             Text(index == state.selection ? "↵" : index < 9 ? "⌘\(index + 1)" : "")
                                 .font(.system(size: 11)).foregroundStyle(.secondary)
                         }
@@ -334,13 +435,72 @@ struct ClipboardPanelView: View {
     }
 }
 
+extension ClipboardPanelView {
+    fileprivate func tab(_ title: LocalizedStringKey, notes: Bool) -> some View {
+        Text(title)
+            .font(.system(size: 12, weight: .medium))
+            .padding(.horizontal, 10).frame(height: 22)
+            .background(.primary.opacity(state.notes == notes ? 0.18 : 0), in: Capsule())
+            .foregroundStyle(state.notes == notes ? .primary : .secondary)
+            .contentShape(Capsule())
+            .onTapGesture { state.notes = notes }
+    }
+}
+
+/// The Cmd-Shift-1 field: type a note, Return keeps it, Escape throws it away.
+struct NoteFieldView: View {
+    static let width: CGFloat = 400
+    static let margin: CGFloat = 40
+    static let windowSize = CGSize(width: width + 2 * margin, height: 170 + 2 * margin)
+
+    let save: (String) -> Void
+    @State private var text = ""
+    @AppStorage(Prefs.stripStyle) private var stripStyle = "black"
+    @Environment(\.colorScheme) private var scheme
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "note.text").font(.system(size: 14)).foregroundStyle(.secondary).padding(.top, 2)
+            TextField("New note…", text: $text, axis: .vertical)
+                .textFieldStyle(.plain)
+                .font(.system(size: 14))
+                .lineLimit(1...6)
+                .autocorrectionDisabled()            // no correction marks or inline suggestions drawn under the text
+                .writingToolsBehavior(.disabled)
+                .focused($typing)
+                .onSubmit {
+                    typing = false   // or Return selects the whole text for the moment the field fades out
+                    save(text)
+                }
+            Text("↵").font(.system(size: 11)).foregroundStyle(.secondary).padding(.top, 3)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .frame(width: Self.width)
+        .background { if stripStyle == "semi" { RoundedRectangle(cornerRadius: 18).fill(.white.opacity(0.13)) } }
+        .background { StripSurface(shape: RoundedRectangle(cornerRadius: 18)) }
+        .environment(\.colorScheme, stripStyle == "glass" ? scheme : .dark)
+        .padding(Self.margin)
+        .frame(width: Self.windowSize.width, height: Self.windowSize.height, alignment: .top)
+        // A multi-line field takes focus only once its window is key, a moment after it appears.
+        .task {
+            for _ in 0..<10 where !typing {
+                typing = true
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+    }
+}
+
 /// One history entry in a line: the image or the icon of the app it was copied in, then the text on one line.
 struct ClipRow: View {
     let entry: ClipEntry
 
     var body: some View {
         HStack(spacing: 8) {
-            if let digest = entry.digest, let image = NSImage(contentsOf: ClipboardHistory.imageURL(digest)) {
+            if entry.isNote || entry.app == ClipEntry.noteApp {
+                Image(systemName: "note.text").frame(width: 18, height: 18)
+            } else if let digest = entry.digest, let image = NSImage(contentsOf: ClipboardHistory.imageURL(digest)) {
                 Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
                     .frame(width: 34, height: 22).clipShape(RoundedRectangle(cornerRadius: 4))
             } else if let url = entry.app.flatMap({ NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }) {

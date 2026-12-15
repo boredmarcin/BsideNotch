@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- Hide menu bar icons (Settings > Menu Bar, off by default): a separator and an arrow join the menu bar; icons ⌘-dragged to the left of the separator hide, the arrow shows them, and they hide again after a delay you choose. Needs no permission. Tested on macOS 27 on a display with a camera housing.
+- Quick notes (Settings > Clipboard, off by default): ⌘⇧1 opens a field, Return keeps the note. Notes have their own tab in the ⌘⇧V window next to Copies (Tab switches), paste like any other entry and never expire.
 - Processor & Memory (Settings, off by default): two icons on the left strip with the load in percent under each. Read only while the strip is open, every two seconds.
 - GitHub page on the right strip (Settings > GitHub, off by default): four icons with count badges - pull requests waiting for your review, your open pull requests, today's commits and contributions - each with its own bubble; a click opens GitHub. Signs in with the GitHub CLI or a token kept in the Keychain.
 - Weather widget on the right strip: turn it on and type a city in Settings > Calendar & Weather; the icon shows the sky, its bubble the temperature and today's high and low (from Open-Meteo; only the city name is sent).

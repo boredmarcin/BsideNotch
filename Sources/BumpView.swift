@@ -515,6 +515,7 @@ struct BumpView: View {
                         Text(count > 99 ? "99+" : "\(count)")
                             .font(.system(size: 8.5, weight: .heavy).monospacedDigit())
                             .foregroundStyle(item.hot ? .white : .black)
+                            .fixedSize()   // the overlay offers only the icon's width, too little for two digits
                             .padding(.horizontal, 3).frame(minWidth: 12, minHeight: 12)
                             .background(item.hot ? StatusColors.waiting : .white, in: Capsule())
                             .contentTransition(.numericText(value: Double(count)))

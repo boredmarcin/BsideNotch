@@ -460,6 +460,14 @@ clips = clipHistory(clips, adding: ClipEntry(date: clipNow, text: "world"), now:
 assert(clipMatches(clips, query: "", limit: 2).count == 2)
 assert(clipMatches(clips, query: " hel ", limit: 15).map(\.text) == ["Hello"])   // any case, images never match a query
 assert(clipMatches(clips, query: "zzz", limit: 15).isEmpty)
+let clipNote = ClipEntry(date: clipNow - 30 * 86_400, text: "Hello", note: true)
+clips = clipHistory(clips + [clipNote], adding: ClipEntry(date: clipNow, text: "Hello"), now: clipNow)
+assert(clips.contains(clipNote))   // a month old and the same text as a fresh copy: the note stays
+assert(clipMatches(clips, query: "", limit: 15, notes: true) == [clipNote] && !clipMatches(clips, query: "", limit: 15, notes: false).contains(clipNote))
+assert(clipHistory(clips, adding: ClipEntry(date: clipNow, text: "Hello", note: true), now: clipNow).filter(\.isNote).count == 1)
+let copiesTab = clipCopies(clips, query: "", limit: 15, lastNote: true)
+assert(copiesTab.first == clipNote && copiesTab.filter { $0.text == "Hello" }.count == 1)   // the note leads and its copy is not repeated
+assert(!clipCopies(clips, query: "", limit: 15, lastNote: false).contains(clipNote))   // the same note again replaces it
 print("ClipboardLogic OK")
 
 // SnippetLogic

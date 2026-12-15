@@ -41,6 +41,7 @@ enum Prefs {
     static let agentHaptics = "agentHaptics"       // taps when an agent asks, finishes or fails
     static let stripStyle = "stripStyle"           // "black" | "semi" (dark tinted glass) | "glass" (the system's plain glass)
     static let clipboard = "clipboard"             // clipboard history with Cmd-Shift-V
+    static let notes = "notes"                     // quick notes with Cmd-Shift-1, kept next to the clipboard history
     static let snippets = "snippets"               // JSON list of text shortcuts
     static let weatherCity = "weatherCity"         // city the weather is shown for
     static let cpuCard = "cpuCard"                 // processor load on the left strip
@@ -56,6 +57,8 @@ enum Prefs {
     static let colorFailed = "colorFailed"
     static let colorRenewed = "colorRenewed"
     static let excludedApps = "excludedApps"       // "\n"-joined bundle ids
+    static let menuHide = "menuHide"               // separator and arrow in the menu bar that hide the icons to their left
+    static let menuHideSeconds = "menuHideSeconds" // shown icons hide again after this long; 0 = only on a click
 
     static func register() {
         UserDefaults.standard.register(defaults: [
@@ -63,8 +66,9 @@ enum Prefs {
             ringWindow: "5h", limit5h: 90.0, limitWeek: 90.0, batteryLow: defaultLowBattery, useDeviceLevel: true,
             alertWave: true, announceConnect: true, announceDisconnect: true,
             leftEnabled: true, rightEnabled: true, stripPosition: "center", stripDisplay: "outer",
-            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, trayMinutes: 30.0, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "", excludedApps: "", stripStyle: "black", haptics: true, agentHaptics: true, clipboard: false, snippets: "[]",
+            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, trayMinutes: 30.0, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "", excludedApps: "", stripStyle: "black", haptics: true, agentHaptics: true, clipboard: false, notes: false, snippets: "[]",
             cpuCard: false, ramCard: false, hiddenModules: "", github: false, githubAuth: "gh", weather: false, weatherCity: "", statusPalette: "default", statusSymbols: NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor, colorWaiting: "#0A84FF", colorDone: "#30D158", colorFailed: "#FF453A", colorRenewed: "#FFD60A",
+            menuHide: false, menuHideSeconds: 10.0,
         ])
     }
 

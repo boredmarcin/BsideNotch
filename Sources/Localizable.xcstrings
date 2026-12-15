@@ -437,12 +437,32 @@
         }
       }
     },
+    "1 minute": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 minucie"
+          }
+        }
+      }
+    },
     "10 minutes": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "10 minut"
+          }
+        }
+      }
+    },
+    "10 seconds": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 sekundach"
           }
         }
       }
@@ -473,6 +493,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "30 minut"
+          }
+        }
+      }
+    },
+    "30 seconds": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 sekundach"
+          }
+        }
+      }
+    },
+    "5 seconds": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 sekundach"
           }
         }
       }
@@ -716,6 +756,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dodaj skrót"
+          }
+        }
+      }
+    },
+    "Adds a separator and an arrow to the menu bar. Hold ⌘ and drag the icons you rarely need to the left of the separator; the arrow shows and hides them. Icons stay shown while the pointer is in the menu bar.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaje do paska menu separator i strzałkę. Przytrzymaj ⌘ i przeciągnij rzadko potrzebne ikony na lewo od separatora; strzałka je pokazuje i chowa. Ikony zostają widoczne, dopóki wskaźnik jest na pasku menu."
           }
         }
       }
@@ -1405,6 +1455,16 @@
         }
       }
     },
+    "Copies": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skopiowane"
+          }
+        }
+      }
+    },
     "Copies itself when the bar runs out": {
       "localizations": {
         "pl": {
@@ -1807,6 +1867,26 @@
         }
       }
     },
+    "Hide menu bar icons": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chowaj ikony paska menu"
+          }
+        }
+      }
+    },
+    "Hide them again after": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schowaj je ponownie po"
+          }
+        }
+      }
+    },
     "Higher": {
       "localizations": {
         "pl": {
@@ -1880,12 +1960,12 @@
         }
       }
     },
-    "Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied.": {
+    "Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied. ⌘⇧1 opens a field for a note: Return keeps it, Escape throws it away. Notes sit on their own tab under ⌘⇧V (Tab switches) and stay until you remove them.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Przechowuje kopiowany tekst i obrazy przez 7 dni, tylko na tym Macu. ⌘⇧V pokazuje ostatnie 15: strzałki wybierają, Return wkleja, ⌘1-9 wklejają od razu. Kopie oznaczone przez menedżery haseł jako tajne są pomijane. Wklejanie wymaga Dostępności; bez niej pozycja jest tylko kopiowana."
+            "value": "Przechowuje kopiowany tekst i obrazy przez 7 dni, tylko na tym Macu. ⌘⇧V pokazuje ostatnie 15: strzałki wybierają, Return wkleja, ⌘1-9 wklejają od razu. Kopie oznaczone przez menedżery haseł jako tajne są pomijane. Wklejanie wymaga Dostępności; bez niej pozycja jest tylko kopiowana. ⌘⇧1 otwiera pole na notatkę: Return ją zapisuje, Escape odrzuca. Notatki mają własną zakładkę pod ⌘⇧V (przełącza Tab) i zostają, dopóki ich nie usuniesz."
           }
         }
       }
@@ -1906,6 +1986,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ostatnie 7 dni"
+          }
+        }
+      }
+    },
+    "Last note": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostatnia notatka"
           }
         }
       }
@@ -2041,6 +2131,16 @@
         }
       }
     },
+    "Menu Bar": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasek menu"
+          }
+        }
+      }
+    },
     "Mic mute": {
       "extractionState": "manual",
       "localizations": {
@@ -2165,6 +2265,16 @@
         }
       }
     },
+    "New note…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowa notatka…"
+          }
+        }
+      }
+    },
     "New page": {
       "localizations": {
         "pl": {
@@ -2256,6 +2366,16 @@
         }
       }
     },
+    "No notes yet - press ⌘⇧1 to write one": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak notatek - naciśnij ⌘⇧1, żeby napisać pierwszą"
+          }
+        }
+      }
+    },
     "No sessions yet - run Codex CLI once": {
       "localizations": {
         "pl": {
@@ -2292,6 +2412,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jeszcze nie przyznano"
+          }
+        }
+      }
+    },
+    "Notes": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notatki"
           }
         }
       }
@@ -2362,6 +2492,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Raz dziennie BsideNotch pyta GitHuba o najnowsze wydanie i pokazuje kropkę na ikonie w pasku menu, gdy jest nowsze. Nic nie pobiera się samo."
+          }
+        }
+      }
+    },
+    "Only on a click": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tylko po kliknięciu"
           }
         }
       }
@@ -2594,6 +2734,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dociśnij kursor do prawej krawędzi, żeby spróbować. Ustawienia i ten samouczek są pod ikoną w pasku menu."
+          }
+        }
+      }
+    },
+    "Quick notes with ⌘⇧1": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szybkie notatki pod ⌘⇧1"
           }
         }
       }
@@ -2860,6 +3010,16 @@
         }
       }
     },
+    "Search notes…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukaj w notatkach…"
+          }
+        }
+      }
+    },
     "Select an area, then pick Copy or Save in the drawer at the right edge, or drag the shot out. Left alone, it is copied when the bar runs out; the x throws it away. Shots also wait in the tray. With the screen frozen, whatever is open - a slid-out strip, a menu - stays in the shot; Esc cancels.": {
       "localizations": {
         "pl": {
@@ -3006,6 +3166,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pokazuj etykiety prostych przełączników"
+          }
+        }
+      }
+    },
+    "Show or hide menu bar icons": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż lub schowaj ikony paska menu"
           }
         }
       }

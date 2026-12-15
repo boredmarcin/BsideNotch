@@ -32,6 +32,10 @@ import Foundation
         GitHubPull(title: "Loader cleanup", repo: "acme/tools", number: 1240, checks: "PENDING", review: "REVIEW_REQUIRED"),
     ], mineCount: 3, commitsToday: 7, commitRepos: ["viewer 5", "tools 2"], yearTotal: 312,
         days: (0..<105).map { [0, 2, 5, 1, 0, 3, 8, 4, 0, 1, 6][$0 * 7 % 11] })
+    static let notes = [
+        "Ask Alex about the launch date", "Idea: weekly digest of agent costs", "Renew the developer certificate before March",
+        "Book the dentist - Thursday after 4 pm", "Changelog: mention the new GitHub page",
+    ].enumerated().map { ClipEntry(date: Date().addingTimeInterval(-Double($0.offset) * 5400), text: $0.element, note: true) }
     static let weather = WeatherNow(temperature: 12, symbol: "cloud.sun.fill", high: 14, low: 6)
 
     static let batteries = [
