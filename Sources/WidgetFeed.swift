@@ -34,6 +34,15 @@ import WidgetKit
         reload()
     }
 
+    /// A widget process still running from a copy of the app that was since replaced fails every reload
+    /// (WidgetKit bundleStubNotSupported) and WidgetKit waits an hour to retry; ending it at launch lets the next reload start a fresh one.
+    static func endOldWidgetProcess() {
+        let pkill = Process()
+        pkill.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
+        pkill.arguments = ["-x", "BsideNotchWidget"]
+        try? pkill.run()
+    }
+
     /// Cost needs the token scan, which otherwise runs only while the menu bar window or Statistics are open:
     /// with a widget on the desktop it runs at launch and every 15 min.
     static func startCostRefresh() {

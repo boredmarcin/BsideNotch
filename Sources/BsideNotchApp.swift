@@ -75,6 +75,7 @@ struct BsideNotchApp: App {
         MenuBarHider.shared.apply()
         MenuBarRestriction.shared.apply()
         scheduleUpdateCheck()
+        WidgetFeed.endOldWidgetProcess()
         WidgetFeed.startCostRefresh()
         ScreenshotTool.shared.onShot = { [weak self] url in self?.edges.first { $0.edge == .right }?.addToTray(url) }
         ScreenshotTool.shared.apply()

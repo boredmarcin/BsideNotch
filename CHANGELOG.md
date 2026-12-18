@@ -5,6 +5,9 @@
 ### Added
 - Shortcuts off in apps (Settings > General): while an app on this list is in front, ⌘⇧V, ⌘⇧1 and ⌘⇧2 go to that app instead of BsideNotch - for photo and graphics editors that use them.
 
+### Fixed
+- Desktop widget: after BsideNotch was replaced by a newer copy, the widget could stay on "Open BsideNotch" for up to an hour; BsideNotch now ends the old widget process when it starts.
+
 ## 0.2.1 - 2026-12-18
 
 ### Fixed
