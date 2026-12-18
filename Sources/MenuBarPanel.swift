@@ -17,7 +17,6 @@ import SwiftUI
         item.button?.target = self
         item.button?.action = #selector(toggle)
         item.button?.setAccessibilityLabel("BsideNotch")
-        MenuBarHider.shared.ownIcon = item
         trackIcon()
     }
 

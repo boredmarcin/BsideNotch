@@ -72,8 +72,6 @@ struct BsideNotchApp: App {
     func applicationDidFinishLaunching(_ notification: Notification) {
         ClaudeHooks.upgrade()
         menuBar = MenuBarPanel()
-        MenuBarHider.shared.apply()
-        MenuBarRestriction.shared.apply()
         scheduleUpdateCheck()
         WidgetFeed.endOldWidgetProcess()
         WidgetFeed.startCostRefresh()

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.2.3 - 2026-12-18
+
+### Removed
+- Hidden menu bar icons and hiding the System & App Protection Override icon (Settings > Menu Bar). On macOS 27 both relied on a private menu bar mode that also stops calls from an iPhone from ringing on the Mac, and BsideNotch has no way to tell when a call comes in to step aside. After a longer look and some debugging, this does not make sense for now. Icons that were folded come back once BsideNotch 0.2.3 starts.
+
 ## 0.2.2 - 2026-12-18
 
 ### Added

@@ -51,7 +51,6 @@ A thin black line sits on each edge; push the cursor against it and a bump slide
 - **Clipboard history** - Cmd+Shift+V opens the last 15 things you copied (text and images) with search; Return pastes. A week of history is kept and can be browsed in Settings
 - **Quick notes** - Cmd+Shift+1 opens a field, Return keeps the note; notes have their own tab in the clipboard window and can also go to a note in the Notes app
 - **Snippets** - type a shortcut such as `:sig` in any app and it is replaced by its text
-- **Hidden menu bar icons** - drag the icons you rarely need behind a separator; an arrow shows them and they hide again by themselves. On macOS 27, with Accessibility allowed and BsideNotch in Applications, they disappear cleanly on every display, notch or not. Also on macOS 27 a switch also removes the System & App Protection Override icon; that one uses a private part of macOS and may stop working after a system update
 - **Three looks** for the strips: black, dark glass, or the system's Liquid Glass (experimental)
 - **Hidden in apps** you choose, e.g. games or full-screen video, and **shortcuts left to apps** that use ⌘⇧V, ⌘⇧1 or ⌘⇧2 themselves, e.g. photo editors
 - English and Polish
@@ -64,7 +63,7 @@ Asked for in the welcome guide, never at launch, and each is optional:
 
 | Permission | For |
 |---|---|
-| Accessibility | Volume and brightness keys instead of the system HUD; pasting from the clipboard history; snippets; finding which apps own the hidden menu bar icons |
+| Accessibility | Volume and brightness keys instead of the system HUD; pasting from the clipboard history; snippets |
 | Automation | Asking Spotify or Music which track is playing; adding quick notes to the Notes app |
 | Bluetooth | Instant connect / disconnect notices |
 | Calendar | Today's events |

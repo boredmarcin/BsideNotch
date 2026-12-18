@@ -9,7 +9,7 @@ extension Notification.Name {
 }
 
 private enum Pane: String, CaseIterable, Identifiable {
-    case general = "General", appearance = "Appearance", menuBar = "Menu Bar"
+    case general = "General", appearance = "Appearance"
     case leftEdge = "Left Edge", rightEdge = "Right Edge"
     case agents = "AI Agents", github = "GitHub", calendar = "Calendar & Weather", sound = "Sound & Music", batteries = "Batteries & Devices"
     case camera = "Camera", files = "Files", pomodoro = "Pomodoro", system = "Processor & Memory"
@@ -19,7 +19,7 @@ private enum Pane: String, CaseIterable, Identifiable {
 
     /// Sidebar groups in order; an empty title = no heading.
     static let groups: [(title: String, panes: [Pane])] = [
-        ("", [.general, .appearance, .menuBar]),
+        ("", [.general, .appearance]),
         ("Strips", [.leftEdge, .rightEdge]),
         ("On the strips", [.agents, .github, .calendar, .sound, .batteries, .system, .camera, .files, .pomodoro]),
         ("Shortcuts", [.screenshots, .clipboard, .snippets]),
@@ -30,7 +30,6 @@ private enum Pane: String, CaseIterable, Identifiable {
         switch self {
         case .general: "gearshape"
         case .appearance: "paintbrush"
-        case .menuBar: "menubar.rectangle"
         case .leftEdge: "rectangle.lefthalf.inset.filled"
         case .rightEdge: "rectangle.righthalf.inset.filled"
         case .agents: "circle.circle"
@@ -53,7 +52,6 @@ private enum Pane: String, CaseIterable, Identifiable {
         switch self {
         case .general: .gray
         case .appearance: .blue
-        case .menuBar: .gray
         case .leftEdge: .orange
         case .rightEdge: .purple
         case .agents: .indigo
@@ -100,7 +98,6 @@ struct SettingsView: View {
                 switch pane ?? .general {
                 case .general: GeneralPane()
                 case .appearance: AppearancePane()
-                case .menuBar: MenuBarPane()
                 case .leftEdge: LeftEdgePane()
                 case .rightEdge: RightEdgePane()
                 case .agents: AgentsPane()
@@ -1435,45 +1432,6 @@ private struct ScreenshotsPane: View {
             } footer: {
                 Text("Select an area, then pick Copy or Save in the drawer at the right edge, or drag the shot out. Left alone, it is copied when the bar runs out; the x throws it away. Shots also wait in the tray. With the screen frozen, whatever is open - a slid-out strip, a menu - stays in the shot; Esc cancels.")
                     .foregroundStyle(.secondary)
-            }
-        }
-    }
-}
-
-private struct MenuBarPane: View {
-    @AppStorage(Prefs.menuHide) private var hide = false
-    @AppStorage(Prefs.menuHideSeconds) private var seconds = 10.0
-    @AppStorage(Prefs.hideOverrideIcon) private var hideOverride = false
-
-    var body: some View {
-        Form {
-            Section {
-                Toggle("Hide menu bar icons", isOn: $hide)
-                    .onChange(of: hide) { MenuBarHider.shared.apply() }
-                Picker("Hide them again after", selection: $seconds) {
-                    Text("5 seconds").tag(5.0)
-                    Text("10 seconds").tag(10.0)
-                    Text("30 seconds").tag(30.0)
-                    Text("1 minute").tag(60.0)
-                    Text("Only on a click").tag(0.0)
-                }
-                .onChange(of: seconds) { MenuBarHider.shared.apply() }
-                .disabled(!hide)
-            } footer: {
-                Text("Adds a separator and an arrow to the menu bar. Hold ⌘ and drag the icons you rarely need to the left of the separator; the arrow shows and hides them. Icons stay shown while the pointer is in the menu bar.")
-                    .foregroundStyle(.secondary)
-            }
-            Section {
-                Toggle("Hide the System & App Protection Override icon", isOn: $hideOverride)
-                    .onChange(of: hideOverride) { MenuBarRestriction.shared.apply() }
-                    .disabled(!MenuBarRestriction.supported || !MenuBarRestriction.inApplications)
-            } footer: {
-                VStack(alignment: .leading, spacing: 4) {
-                    if !MenuBarRestriction.supported { Text("Not available in this version of macOS.") }
-                    else if !MenuBarRestriction.inApplications { Text("BsideNotch must run from the Applications folder for this.") }
-                    Text("Takes the icon macOS shows while an app uses accessibility access off the menu bar. This relies on a part of macOS 27 that is not public and may stop working after a system update. An app started from outside the Applications folder loses its menu bar icon while this is on.")
-                }
-                .foregroundStyle(.secondary)
             }
         }
     }

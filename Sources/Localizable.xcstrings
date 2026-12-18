@@ -437,32 +437,12 @@
         }
       }
     },
-    "1 minute": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 minucie"
-          }
-        }
-      }
-    },
     "10 minutes": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "10 minut"
-          }
-        }
-      }
-    },
-    "10 seconds": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "10 sekundach"
           }
         }
       }
@@ -493,26 +473,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "30 minut"
-          }
-        }
-      }
-    },
-    "30 seconds": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "30 sekundach"
-          }
-        }
-      }
-    },
-    "5 seconds": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5 sekundach"
           }
         }
       }
@@ -756,16 +716,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dodaj skrót"
-          }
-        }
-      }
-    },
-    "Adds a separator and an arrow to the menu bar. Hold ⌘ and drag the icons you rarely need to the left of the separator; the arrow shows and hides them. Icons stay shown while the pointer is in the menu bar.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dodaje do paska menu separator i strzałkę. Przytrzymaj ⌘ i przeciągnij rzadko potrzebne ikony na lewo od separatora; strzałka je pokazuje i chowa. Ikony zostają widoczne, dopóki wskaźnik jest na pasku menu."
           }
         }
       }
@@ -1097,16 +1047,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "BsideNotch"
-          }
-        }
-      }
-    },
-    "BsideNotch must run from the Applications folder for this.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Do tego BsideNotch musi działać z folderu Aplikacje."
           }
         }
       }
@@ -1937,26 +1877,6 @@
         }
       }
     },
-    "Hide menu bar icons": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chowaj ikony paska menu"
-          }
-        }
-      }
-    },
-    "Hide the System & App Protection Override icon": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ukryj ikonę „Obejście ochrony systemowej i aplikacji”"
-          }
-        }
-      }
-    },
     "Hide them again after": {
       "localizations": {
         "pl": {
@@ -2217,16 +2137,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zajęta pamięć"
-          }
-        }
-      }
-    },
-    "Menu Bar": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pasek menu"
           }
         }
       }
@@ -2506,16 +2416,6 @@
         }
       }
     },
-    "Not available in this version of macOS.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Niedostępne w tej wersji macOS."
-          }
-        }
-      }
-    },
     "Not connected": {
       "localizations": {
         "pl": {
@@ -2622,16 +2522,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Raz dziennie BsideNotch pyta GitHuba o najnowsze wydanie i pokazuje kropkę na ikonie w pasku menu, gdy jest nowsze. Nic nie pobiera się samo."
-          }
-        }
-      }
-    },
-    "Only on a click": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tylko po kliknięciu"
           }
         }
       }
@@ -3551,16 +3441,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Przełączanie głośników"
-          }
-        }
-      }
-    },
-    "Takes the icon macOS shows while an app uses accessibility access off the menu bar. This relies on a part of macOS 27 that is not public and may stop working after a system update. An app started from outside the Applications folder loses its menu bar icon while this is on.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usuwa z paska menu ikonę, którą macOS pokazuje, gdy aplikacja korzysta z dostępności. Opiera się na niepublicznej części macOS 27 i może przestać działać po aktualizacji systemu. Aplikacja uruchomiona spoza folderu Aplikacje traci przy tym swoją ikonę w pasku menu."
           }
         }
       }
