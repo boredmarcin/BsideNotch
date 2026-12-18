@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.1 - 2026-12-18
+
 ### Fixed
 - Folded menu bar icons (macOS 27): an app that starts while icons are folded now folds too when its icon lands left of the separator, and the separator no longer shows as a thin line while folded.
 
