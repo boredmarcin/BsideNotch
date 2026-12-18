@@ -43,6 +43,10 @@ import AppKit
         apply()
     }
 
+    func foldMore(apps: Set<String>, items: Set<Int>) {
+        fold(apps: folded.apps.union(apps), items: folded.items.union(items))
+    }
+
     private var hiddenOwners: Set<String> {
         folded.apps.union(Prefs.bool(Prefs.hideOverrideIcon) ? [Self.overrideOwner] : [])
     }
@@ -62,7 +66,9 @@ import AppKit
     private func appsChanged() {
         guard assertion != nil else { return }
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        if !running.isSubset(of: listed) { hold() }
+        guard !running.isSubset(of: listed) else { return }
+        hold()
+        MenuBarHider.shared.appStarted()
     }
 
     /// Holds a new assertion for the apps running now; the one before it is let go once the new one is active.

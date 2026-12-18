@@ -94,22 +94,42 @@ import AppKit
             ownIcon?.length = NSStatusItem.variableLength
             return MenuBarRestriction.shared.fold(apps: [], items: [])
         }
-        let labels = (separator.button?.accessibilityLabel() ?? "", arrow.button?.accessibilityLabel() ?? "", ownIcon?.button?.accessibilityLabel() ?? "")
+        findLeft { [self] left in
+            guard self.folded else { return }
+            // Positions are not known yet (just after launch) or the separator sits right of the arrow: stay unfolded.
+            guard let left else {
+                self.folded = false
+                if let arrow = self.arrow, let separator = self.separator { setByApp(folded: false, arrow: arrow, separator: separator) }
+                return
+            }
+            log.info("menu bar icons: folded by app, \(left.apps.count) apps, \(left.items.count) system items, own icon \(left.own)")
+            self.separator?.length = 0
+            self.separator?.button?.image = nil   // a zero-length item still draws its image
+            if left.own { ownIcon?.length = 0 }
+            MenuBarRestriction.shared.fold(apps: left.apps, items: left.items)
+        }
+    }
+
+    /// An app started while icons are folded: once its icon has a place in the bar, it is folded too if it sits left of the separator.
+    func appStarted() {
+        guard folded, byApp else { return }
+        // Twice, for apps that put up their icon a while after they start.
+        for delay in [2.0, 6.0] { DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [self] in
+            guard folded else { return }
+            findLeft { [self] left in
+                guard self.folded, let left, !left.apps.isEmpty || !left.items.isEmpty else { return }
+                log.info("menu bar icons: refolded after an app started, \(left.apps.count) apps left of the separator")
+                MenuBarRestriction.shared.foldMore(apps: left.apps, items: left.items)
+            }
+        } }
+    }
+
+    /// Reads the icons left of the separator off the main thread (Accessibility calls may wait on other apps).
+    private func findLeft(_ done: @escaping @MainActor ((apps: Set<String>, items: Set<Int>, own: Bool)?) -> Void) {
+        let labels = (separator?.button?.accessibilityLabel() ?? "", arrow?.button?.accessibilityLabel() ?? "", ownIcon?.button?.accessibilityLabel() ?? "")
         DispatchQueue.global(qos: .userInitiated).async {
             let left = MenuBarIcons.left(of: labels.0, rightmost: labels.1, own: labels.2)
-            DispatchQueue.main.async { [self] in
-                guard self.folded else { return }
-                // Positions are not known yet (just after launch) or the separator sits right of the arrow: stay unfolded.
-                guard let left else {
-                    self.folded = false
-                    if let arrow = self.arrow, let separator = self.separator { setByApp(folded: false, arrow: arrow, separator: separator) }
-                    return
-                }
-                log.info("menu bar icons: folded by app, \(left.apps.count) apps, \(left.items.count) system items, own icon \(left.own)")
-                self.separator?.length = 0
-                if left.own { ownIcon?.length = 0 }
-                MenuBarRestriction.shared.fold(apps: left.apps, items: left.items)
-            }
+            DispatchQueue.main.async { done(left) }
         }
     }
 
