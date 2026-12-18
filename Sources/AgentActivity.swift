@@ -62,7 +62,11 @@ import Foundation
         var sessions: [String: String] = [:]
         for agent in Self.agents { sessions[agent] = tracker.sessionText(agent: agent) }
         let working = tracker.workingAgents()
-        if signal != nil || tracker.waitingAgents != wasWaiting || sessions != lastSessions || working != lastWorking {
+        var live: [String: [WidgetSnapshot.Session]] = [:]
+        for agent in Self.agents { live[agent] = tracker.liveSessions(agent: agent).map { .init(project: $0.project, asks: $0.asks, working: $0.working) } }
+        let widgetChanged = live != WidgetFeed.sessions
+        WidgetFeed.sessions = live
+        if signal != nil || tracker.waitingAgents != wasWaiting || sessions != lastSessions || working != lastWorking || widgetChanged {
             lastSessions = sessions
             lastWorking = working
             onChange(tracker.waitingAgents, signal, sessions, working)

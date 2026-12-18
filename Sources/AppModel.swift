@@ -45,6 +45,7 @@ struct UsageSample: Codable, Equatable {
         }
         history.removeAll { now.timeIntervalSince($0.at) > 31 * 86400 }
         try? JSONEncoder().encode(history).write(to: historyURL, options: .atomic)
+        WidgetFeed.publish()
     }
 
     /// When `window` of `agent` fills up at its recent pace; nil when it is on track.
@@ -69,5 +70,6 @@ struct UsageSample: Codable, Equatable {
         }
         tokenProgress = nil
         scanningTokens = false
+        WidgetFeed.publish()
     }
 }

@@ -17,6 +17,7 @@ import SwiftUI
         item.button?.target = self
         item.button?.action = #selector(toggle)
         item.button?.setAccessibilityLabel("BsideNotch")
+        MenuBarHider.shared.ownIcon = item
         trackIcon()
     }
 
@@ -29,7 +30,7 @@ import SwiftUI
         }
     }
 
-    @objc private func toggle() {
+    @objc func toggle() {
         if panel != nil { close(); return }
         // A click on the icon first takes key from the open panel (closing it); that same click must not reopen it.
         guard Date().timeIntervalSince(closedAt) > 0.25, let anchor = item.button?.window?.frame else { return }

@@ -1,11 +1,14 @@
 import AppKit
 
-/// Hides menu bar icons. A separator item is made too wide to fit in the menu bar; the system then takes it
-/// off the bar together with every icon to its left. The arrow item to its right folds and unfolds them;
-/// icons are sorted by ⌘-dragging them across the separator.
+/// Hides menu bar icons. The arrow item folds and unfolds the icons left of the separator item; icons are sorted
+/// by ⌘-dragging them across the separator. Where MenuBarRestriction works, the apps owning those icons are taken
+/// off the bar on every display. Elsewhere the separator is made too wide to fit, and the system takes it off the bar
+/// together with every icon to its left (on a display without a camera housing they may land under the system's «).
 @MainActor final class MenuBarHider: NSObject {
     static let shared = MenuBarHider()
 
+    /// The app's own icon (MenuBarPanel); folded away with the others when it sits left of the separator.
+    var ownIcon: NSStatusItem?
     private var arrow: NSStatusItem?
     private var separator: NSStatusItem?
     private var timer: Timer?
@@ -31,6 +34,7 @@ import AppKit
             let separator = NSStatusBar.system.statusItem(withLength: shownLength)
             separator.autosaveName = "BsideNotchHiderSeparator"
             separator.button?.alphaValue = 0.45   // a quiet line next to the icons
+            separator.button?.setAccessibilityLabel(String(localized: "Menu bar icons separator"))
             self.arrow = arrow
             self.separator = separator
             set(folded: false)
@@ -62,10 +66,12 @@ import AppKit
 
     @objc private func toggle() { set(folded: !folded) }
 
-    @objc private func screensChanged() { if folded { set(folded: true) } }
+    /// Folding takes apps off the bar instead of pushing the separator out; needs Accessibility to find the icons.
+    private var byApp: Bool { MenuBarRestriction.usable && AXIsProcessTrusted() }
 
     private func set(folded: Bool) {
         guard let arrow, let separator else { return }
+        if byApp { return setByApp(folded: folded, arrow: arrow, separator: separator) }
         // With the separator dragged to the arrow's right, folding would take the arrow off the bar too.
         // Positions are only known while the separator is shown.
         let ordered = self.folded || (separator.button?.window?.frame.minX ?? 0) < (arrow.button?.window?.frame.minX ?? 0)
@@ -78,11 +84,40 @@ import AppKit
         schedule()
     }
 
+    private func setByApp(folded: Bool, arrow: NSStatusItem, separator: NSStatusItem) {
+        self.folded = folded
+        arrow.button?.image = NSImage(systemSymbolName: folded ? "chevron.left" : "chevron.right", accessibilityDescription: nil)
+        schedule()
+        guard folded else {
+            separator.length = shownLength
+            separator.button?.image = NSImage(systemSymbolName: "poweron", accessibilityDescription: nil)
+            ownIcon?.length = NSStatusItem.variableLength
+            return MenuBarRestriction.shared.fold(apps: [], items: [])
+        }
+        let labels = (separator.button?.accessibilityLabel() ?? "", arrow.button?.accessibilityLabel() ?? "", ownIcon?.button?.accessibilityLabel() ?? "")
+        DispatchQueue.global(qos: .userInitiated).async {
+            let left = MenuBarIcons.left(of: labels.0, rightmost: labels.1, own: labels.2)
+            DispatchQueue.main.async { [self] in
+                guard self.folded else { return }
+                // Positions are not known yet (just after launch) or the separator sits right of the arrow: stay unfolded.
+                guard let left else {
+                    self.folded = false
+                    if let arrow = self.arrow, let separator = self.separator { setByApp(folded: false, arrow: arrow, separator: separator) }
+                    return
+                }
+                log.info("menu bar icons: folded by app, \(left.apps.count) apps, \(left.items.count) system items, own icon \(left.own)")
+                self.separator?.length = 0
+                if left.own { ownIcon?.length = 0 }
+                MenuBarRestriction.shared.fold(apps: left.apps, items: left.items)
+            }
+        }
+    }
+
     /// A hidden item's window is no longer visible. When the separator still shows (it fitted, or the system ignored it)
     /// or the arrow went with it, the fold is undone, so no icon is lost and no empty gap stays in the bar.
     private func verify() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [self] in
-            guard folded, let arrow, let separator else { return }
+            guard folded, !byApp, let arrow, let separator else { return }
             let hidden = { (item: NSStatusItem) in !(item.button?.window?.occlusionState.contains(.visible) ?? true) }
             log.info("menu bar icons: separator hidden \(hidden(separator)), arrow hidden \(hidden(arrow))")
             if !hidden(separator) || hidden(arrow) { folded = false; set(folded: false) }
@@ -111,5 +146,81 @@ import AppKit
                 if busy { self.schedule() } else { self.set(folded: true) }
             }
         }
+    }
+}
+
+/// Reads the menu bar icons through Accessibility: each app reports its own status items with their positions.
+enum MenuBarIcons {
+    /// Numbers the menu bar uses for its own items, by their Accessibility identifier.
+    static let systemItems = ["battery": 0, "bluetooth": 1, "clock": 2, "display": 3, "textinput": 4,
+                              "sound": 5, "wifi": 6, "controlcenter": 8, "screen-mirroring": 9]
+
+    /// Apps (by bundle identifier, BsideNotch excluded) and numbered system items with an icon left of this app's item
+    /// labelled `separator`, and whether this app's item labelled `own` is too; nil when the separator is not found
+    /// or is not left of the item labelled `rightmost`.
+    nonisolated static func left(of separator: String, rightmost: String, own: String) -> (apps: Set<String>, items: Set<Int>, own: Bool)? {
+        let edges = DispatchQueue.main.sync { NSScreen.screens.map { $0.frame.minX..<$0.frame.maxX } }
+        let x = { (e: AXUIElement) in Self.x(e, edges) }
+        let mine = statusItems(of: getpid())
+        let position = { (label: String) in mine.first(where: { string($0, kAXDescriptionAttribute) == label }).flatMap(x) }
+        guard let edge = position(separator), let end = position(rightmost), edge < end else { return nil }
+        var apps: Set<String> = []
+        var items: Set<Int> = []
+        for app in NSWorkspace.shared.runningApplications where app.processIdentifier != getpid() {
+            guard let id = app.bundleIdentifier else { continue }
+            if id == "com.apple.MenuBarAgent" {
+                for item in systemItemElements(of: app.processIdentifier) where (x(item) ?? edge) < edge {
+                    let name = string(item, kAXIdentifierAttribute)?.replacingOccurrences(of: "com.apple.menuextra.", with: "") ?? ""
+                    if let number = systemItems[name] { items.insert(number) }
+                }
+            } else if statusItems(of: app.processIdentifier).contains(where: { (x($0) ?? edge) < edge }) {
+                apps.insert(id)
+            }
+        }
+        return (apps, items, (position(own) ?? edge) < edge)
+    }
+
+    private nonisolated static func element(_ pid: pid_t) -> AXUIElement {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.25)   // an app that hangs must not stall the fold
+        return app
+    }
+
+    private nonisolated static func value(_ e: AXUIElement, _ name: String) -> CFTypeRef? {
+        var v: CFTypeRef?
+        return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
+    }
+
+    private nonisolated static func string(_ e: AXUIElement, _ name: String) -> String? { value(e, name) as? String }
+
+    private nonisolated static func children(_ e: AXUIElement) -> [AXUIElement] {
+        value(e, kAXChildrenAttribute) as? [AXUIElement] ?? []
+    }
+
+    /// How far left of its display's right edge an item sits. Items are reported on different displays (the menu bar's
+    /// own items on one, apps' on another), and the bar is laid out the same on each, so this compares across them.
+    private nonisolated static func x(_ e: AXUIElement, _ edges: [Range<CGFloat>]) -> CGFloat? {
+        guard let v = value(e, kAXPositionAttribute), CFGetTypeID(v) == AXValueGetTypeID() else { return nil }
+        var p = CGPoint.zero
+        AXValueGetValue(v as! AXValue, .cgPoint, &p)
+        let right = edges.first { p.x >= $0.lowerBound && p.x < $0.upperBound }?.upperBound ?? 0
+        return p.x - right
+    }
+
+
+    private nonisolated static func statusItems(of pid: pid_t) -> [AXUIElement] {
+        guard let bar = value(element(pid), kAXExtrasMenuBarAttribute), CFGetTypeID(bar) == AXUIElementGetTypeID() else { return [] }
+        return children(bar as! AXUIElement)
+    }
+
+    /// The menu bar's own items (battery, clock...) carry an identifier; they sit a few levels down its tree.
+    private nonisolated static func systemItemElements(of pid: pid_t) -> [AXUIElement] {
+        var found: [AXUIElement] = []
+        func walk(_ e: AXUIElement, _ depth: Int) {
+            if string(e, kAXIdentifierAttribute)?.hasPrefix("com.apple.menuextra.") == true { found.append(e); return }
+            if depth < 4 { children(e).forEach { walk($0, depth + 1) } }
+        }
+        walk(element(pid), 0)
+        return found
     }
 }

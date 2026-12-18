@@ -8,8 +8,8 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
-    MARKETING_VERSION: "0.1.9"
-    CURRENT_PROJECT_VERSION: "10"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "11"
 targets:
   BsideNotch:
     type: application
@@ -20,6 +20,8 @@ targets:
       - path: Sources/AppIcon.icon
         type: file
         buildPhase: resources
+    dependencies:
+      - target: BsideNotchWidget
     entitlements:
       path: BsideNotch.entitlements
       properties:
@@ -33,6 +35,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.boredmarcin.BsideNotch
+            CFBundleURLSchemes: [bsidenotch]
         NSAppleEventsUsageDescription: BsideNotch asks Spotify or Music which track is playing, and adds your quick notes to the Notes app when you turn that on.
         NSCameraUsageDescription: BsideNotch shows your camera as a mirror while you hover the mirror icon on the left strip.
         NSCalendarsFullAccessUsageDescription: BsideNotch shows a dot when you have events today and lists them when you hover the calendar icon.
@@ -41,6 +46,33 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.boredmarcin.BsideNotch
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_HARDENED_RUNTIME: YES
+  BsideNotchWidget:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Widget
+      - path: Sources/WidgetSnapshot.swift
+      - path: Sources/Localizable.xcstrings
+      - path: Sources/Assets.xcassets
+    entitlements:
+      path: Widget/BsideNotchWidget.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.temporary-exception.files.home-relative-path.read-only: ["/Library/Application Support/BsideNotch/Widget/"]
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: BsideNotch
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.boredmarcin.BsideNotch.Widget
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
         ENABLE_HARDENED_RUNTIME: YES

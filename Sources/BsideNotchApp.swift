@@ -57,6 +57,16 @@ struct BsideNotchApp: App {
     func applicationWillTerminate(_ notification: Notification) {
         try? FileManager.default.removeItem(at: AgentActivityMonitor.eventsURL)
         try? FileManager.default.removeItem(at: ScreenshotTool.folder)
+        WidgetFeed.clear()
+    }
+
+    /// bsidenotch://agent/<name> from the desktop widget: brings forward that agent's session, else opens the menu bar window.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.scheme == "bsidenotch" && url.host() == "agent" {
+            let agent = url.lastPathComponent
+            if let cwd = activity?.jumpTarget(agent: agent), AgentJump.focus(agent: agent, cwd: cwd) { continue }
+            menuBar?.toggle()
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -65,6 +75,7 @@ struct BsideNotchApp: App {
         MenuBarHider.shared.apply()
         MenuBarRestriction.shared.apply()
         scheduleUpdateCheck()
+        WidgetFeed.startCostRefresh()
         ScreenshotTool.shared.onShot = { [weak self] url in self?.edges.first { $0.edge == .right }?.addToTray(url) }
         ScreenshotTool.shared.apply()
         ClipboardHistory.shared.apply()

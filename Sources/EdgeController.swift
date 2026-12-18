@@ -594,6 +594,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             state.agentStatus = status
         }
         AppModel.shared.agentStatus = status
+        WidgetFeed.publish()
     }
 
     /// Right strip: an agent finished (green) or failed (red) - waves from the middle, then a coloured hairline for 15 s.

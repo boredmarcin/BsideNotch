@@ -359,6 +359,7 @@ _ = st.apply(agent: "Claude Code", session: "b", event: "PermissionRequest", cwd
 _ = st.apply(agent: "Codex", session: "c", event: "context", cwd: "/tmp/proj", now: s0)
 assert(st.sessionText(agent: "Claude Code", now: s0) == "2 sessions: bsidenotch (asks), vault")
 assert(st.sessionText(agent: "Codex", now: s0) == "Session: proj")
+assert(st.liveSessions(agent: "Claude Code", now: s0).map { "\($0.project) \($0.asks) \($0.working)" } == ["bsidenotch true false", "vault false true"])
 _ = st.apply(agent: "Claude Code", session: "a", event: "Stop", now: s0)   // no cwd keeps the project
 assert(st.sessionText(agent: "Claude Code", now: s0) == "2 sessions: bsidenotch (asks), vault")
 _ = st.apply(agent: "Claude Code", session: "b", event: "SessionEnd", now: s0)

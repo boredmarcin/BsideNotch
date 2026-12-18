@@ -770,6 +770,16 @@
         }
       }
     },
+    "Agent": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent"
+          }
+        }
+      }
+    },
     "Agent logos from Simple Icons (CC0). Trademarks belong to their owners.": {
       "localizations": {
         "pl": {
@@ -786,6 +796,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Status agentów"
+          }
+        }
+      }
+    },
+    "Agents": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenci"
           }
         }
       }
@@ -1047,6 +1067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rozmycie"
+          }
+        }
+      }
+    },
+    "Both": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oba"
           }
         }
       }
@@ -1501,6 +1531,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kopiuj"
+          }
+        }
+      }
+    },
+    "Cost": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koszt"
           }
         }
       }
@@ -2061,6 +2101,16 @@
         }
       }
     },
+    "Limit": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit"
+          }
+        }
+      }
+    },
     "Limit alerts": {
       "localizations": {
         "pl": {
@@ -2177,6 +2227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pasek menu"
+          }
+        }
+      }
+    },
+    "Menu bar icons separator": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separator ikon paska menu"
           }
         }
       }
@@ -2416,6 +2476,16 @@
         }
       }
     },
+    "No sessions": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak sesji"
+          }
+        }
+      }
+    },
     "No sessions yet - run Codex CLI once": {
       "localizations": {
         "pl": {
@@ -2572,6 +2642,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otwieraj BsideNotch przy logowaniu"
+          }
+        }
+      }
+    },
+    "Open BsideNotch to see your agents.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz BsideNotch, żeby zobaczyć agentów."
           }
         }
       }
@@ -3240,6 +3320,16 @@
         }
       }
     },
+    "Show sessions": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuj sesje"
+          }
+        }
+      }
+    },
     "Show the left strip": {
       "localizations": {
         "pl": {
@@ -3833,6 +3923,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wykorzystanie jest zapisywane, gdy BsideNotch działa."
+          }
+        }
+      }
+    },
+    "Usage limits, sessions and cost of your AI agents.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limity, sesje i koszt Twoich agentów AI."
           }
         }
       }

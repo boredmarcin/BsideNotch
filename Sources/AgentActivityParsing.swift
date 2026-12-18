@@ -63,11 +63,16 @@ extension ActivityTracker {
         return (asking.isEmpty ? live : asking).max { $0.value.seen < $1.value.seen }?.value.cwd
     }
 
+    /// Live sessions of one agent by project name: whether each waits for a decision and whether a turn is under way.
+    func liveSessions(agent: String, now: Date = Date()) -> [(project: String, asks: Bool, working: Bool)] {
+        sessions.filter { $0.key.hasPrefix("\(agent)#") && now.timeIntervalSince($0.value.seen) < Self.idle }
+            .sorted { $0.value.project < $1.value.project }
+            .map { ($0.value.project, waiting.contains($0.key), working.contains($0.key)) }
+    }
+
     /// Live sessions of one agent as bubble text, e.g. "2 sessions: bsidenotch, vault (asks)"; nil when there are none.
     func sessionText(agent: String, now: Date = Date()) -> String? {
-        let live = sessions.filter { $0.key.hasPrefix("\(agent)#") && now.timeIntervalSince($0.value.seen) < Self.idle }
-            .sorted { $0.value.project < $1.value.project }
-            .map { $0.value.project + (waiting.contains($0.key) ? String(localized: " (asks)") : "") }
+        let live = liveSessions(agent: agent, now: now).map { $0.project + ($0.asks ? String(localized: " (asks)") : "") }
         guard !live.isEmpty else { return nil }
         return (live.count == 1 ? String(localized: "Session: ") : String(localized: "\(live.count) sessions: ")) + live.joined(separator: ", ")
     }
