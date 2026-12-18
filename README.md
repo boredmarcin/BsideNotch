@@ -30,7 +30,9 @@ A thin black line sits on each edge; push the cursor against it and a bump slide
 
 - **Claude Code** and **Codex** as rings that fill with your usage limit; hover for the 5-hour and weekly limits, reset times and live sessions per project
 - **Status in colour only** - nothing pops up: blue while an agent waits for you, green waves when it finishes, red when it fails, yellow when a limit renews, red glow near the end of a limit
-- **Calendar** - a dot while events are left today, the list on hover
+- **Calendar** - a dot while events are left today; on hover the day, the next event with the time left to it, and the rest
+- **Weather** - the sky as an icon, the temperature and today's high and low in its bubble
+- **GitHub page** - pull requests waiting for your review, your open pull requests, today's commits and contributions, each with a count badge
 - **File tray** - drop files on the edge, drag them out later
 - **Statistics** - tokens per day and week, with what they would cost at API prices
 - **Desktop widget** - limit rings, reset times, live sessions and today's cost in a small, medium or large widget; Edit Widget picks what it shows
@@ -38,7 +40,8 @@ A thin black line sits on each edge; push the cursor against it and a bump slide
 ## Left edge - your Mac
 
 - **Volume and brightness** keys show their level on the strip instead of the system HUD
-- **Silent**, **audio output** drawer, **music** controls, **keep awake**
+- **Silent**, **audio output** drawer, **music** controls (a sideways two-finger swipe changes the track), **keep awake**
+- **Processor and memory** load in percent, read only while the strip is open
 - **Device batteries** (trackpad, AirPods, keyboard...) with a red wave when one runs low; a spin when a device connects
 - **Camera mirror** on hover, and a green / orange line while a camera or microphone is in use
 - **AirDrop** - drop files on the edge
@@ -46,8 +49,9 @@ A thin black line sits on each edge; push the cursor against it and a bump slide
 ## Anywhere
 
 - **Clipboard history** - Cmd+Shift+V opens the last 15 things you copied (text and images) with search; Return pastes. A week of history is kept and can be browsed in Settings
+- **Quick notes** - Cmd+Shift+1 opens a field, Return keeps the note; notes have their own tab in the clipboard window and can also go to a note in the Notes app
 - **Snippets** - type a shortcut such as `:sig` in any app and it is replaced by its text
-- **Hidden menu bar icons** - drag the icons you rarely need behind a separator; an arrow shows them and they hide again by themselves. On macOS 27 a switch also removes the System & App Protection Override icon; that one uses a private part of macOS and may stop working after a system update
+- **Hidden menu bar icons** - drag the icons you rarely need behind a separator; an arrow shows them and they hide again by themselves. On macOS 27, with Accessibility allowed and BsideNotch in Applications, they disappear cleanly on every display, notch or not. Also on macOS 27 a switch also removes the System & App Protection Override icon; that one uses a private part of macOS and may stop working after a system update
 - **Three looks** for the strips: black, dark glass, or the system's Liquid Glass (experimental)
 - **Hidden in apps** you choose, e.g. games or full-screen video
 - English and Polish
@@ -60,7 +64,8 @@ Asked for in the welcome guide, never at launch, and each is optional:
 
 | Permission | For |
 |---|---|
-| Accessibility | Volume and brightness keys instead of the system HUD; pasting from the clipboard history; snippets |
+| Accessibility | Volume and brightness keys instead of the system HUD; pasting from the clipboard history; snippets; finding which apps own the hidden menu bar icons |
+| Automation | Asking Spotify or Music which track is playing; adding quick notes to the Notes app |
 | Bluetooth | Instant connect / disconnect notices |
 | Calendar | Today's events |
 | Camera | The mirror |
