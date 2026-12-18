@@ -35,7 +35,7 @@ import SwiftUI
     /// Registers or drops the global shortcut to match the setting.
     func apply() {
         _ = Self.folder
-        Prefs.bool(Prefs.screenshots) ? register() : unregister()
+        Prefs.bool(Prefs.screenshots) && !Prefs.frontKeepsShortcuts ? register() : unregister()
     }
 
     private func register() {

@@ -3270,6 +3270,16 @@
         }
       }
     },
+    "Shortcuts off in apps": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skróty wyłączone w apkach"
+          }
+        }
+      }
+    },
     "Show": {
       "localizations": {
         "pl": {
@@ -4094,6 +4104,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gdy jedna z tych aplikacji jest na wierzchu, oba paski są ukryte, a klawisze głośności i jasności pokazują systemowy wskaźnik."
+          }
+        }
+      }
+    },
+    "While one of these apps is in front, ⌘⇧V, ⌘⇧1 and ⌘⇧2 go to the app instead of BsideNotch - for apps that use them, such as photo and graphics editors.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gdy jedna z tych apek jest na wierzchu, ⌘⇧V, ⌘⇧1 i ⌘⇧2 trafiają do niej zamiast do BsideNotch - dla apek, które ich używają, np. programów do zdjęć i grafiki."
           }
         }
       }

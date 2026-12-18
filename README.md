@@ -53,7 +53,7 @@ A thin black line sits on each edge; push the cursor against it and a bump slide
 - **Snippets** - type a shortcut such as `:sig` in any app and it is replaced by its text
 - **Hidden menu bar icons** - drag the icons you rarely need behind a separator; an arrow shows them and they hide again by themselves. On macOS 27, with Accessibility allowed and BsideNotch in Applications, they disappear cleanly on every display, notch or not. Also on macOS 27 a switch also removes the System & App Protection Override icon; that one uses a private part of macOS and may stop working after a system update
 - **Three looks** for the strips: black, dark glass, or the system's Liquid Glass (experimental)
-- **Hidden in apps** you choose, e.g. games or full-screen video
+- **Hidden in apps** you choose, e.g. games or full-screen video, and **shortcuts left to apps** that use ⌘⇧V, ⌘⇧1 or ⌘⇧2 themselves, e.g. photo editors
 - English and Polish
 
 Scroll on a strip to switch pages. Everything can be turned off and rearranged in Settings, page by page.

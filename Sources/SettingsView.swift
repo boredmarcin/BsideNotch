@@ -914,7 +914,6 @@ private func windowName(_ label: String) -> String {
 
 private struct GeneralPane: View {
     @AppStorage(Prefs.checkUpdates) private var checkUpdates = true
-    @AppStorage(Prefs.excludedApps) private var excludedApps = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -944,32 +943,51 @@ private struct GeneralPane: View {
                     Button("Show Again…") { NotificationCenter.default.post(name: .showOnboarding, object: nil) }
                 }
             }
-            Section {
-                ForEach(excluded, id: \.self) { id in
-                    let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
-                    LabeledContent {
-                        Button("Remove") { excludedApps = excluded.filter { $0 != id }.joined(separator: "\n") }
-                    } label: {
-                        Label {
-                            Text(url.map { FileManager.default.displayName(atPath: $0.path) } ?? id)
-                        } icon: {
-                            if let url { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 20, height: 20) }
-                        }
+            AppListSection(key: Prefs.excludedApps, title: "Hidden in apps",
+                           footer: "While one of these apps is in front, both strips stay hidden and the volume and brightness keys show the system display.")
+            AppListSection(key: Prefs.shortcutApps, title: "Shortcuts off in apps",
+                           footer: "While one of these apps is in front, ⌘⇧V, ⌘⇧1 and ⌘⇧2 go to the app instead of BsideNotch - for apps that use them, such as photo and graphics editors.")
+        }
+    }
+}
+
+/// Apps picked from the Applications folder, kept by bundle identifier as a "\n"-joined list under one setting.
+private struct AppListSection: View {
+    @AppStorage private var stored: String
+    let title: LocalizedStringKey
+    let footer: LocalizedStringKey
+
+    init(key: String, title: LocalizedStringKey, footer: LocalizedStringKey) {
+        _stored = AppStorage(wrappedValue: "", key)
+        self.title = title
+        self.footer = footer
+    }
+
+    var body: some View {
+        Section {
+            ForEach(apps, id: \.self) { id in
+                let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+                LabeledContent {
+                    Button("Remove") { stored = apps.filter { $0 != id }.joined(separator: "\n") }
+                } label: {
+                    Label {
+                        Text(url.map { FileManager.default.displayName(atPath: $0.path) } ?? id)
+                    } icon: {
+                        if let url { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 20, height: 20) }
                     }
                 }
-                Button("Add App…") { addExcludedApps() }
-            } header: {
-                Text("Hidden in apps")
-            } footer: {
-                Text("While one of these apps is in front, both strips stay hidden and the volume and brightness keys show the system display.")
-                    .foregroundStyle(.secondary)
             }
+            Button("Add App…") { add() }
+        } header: {
+            Text(title)
+        } footer: {
+            Text(footer).foregroundStyle(.secondary)
         }
     }
 
-    private var excluded: [String] { Demo.on ? [] : excludedApps.split(separator: "\n").map(String.init) }
+    private var apps: [String] { Demo.on ? [] : stored.split(separator: "\n").map(String.init) }
 
-    private func addExcludedApps() {
+    private func add() {
         guard !Demo.on else { return }
         let open = NSOpenPanel()
         open.directoryURL = URL(fileURLWithPath: "/Applications")
@@ -977,9 +995,9 @@ private struct GeneralPane: View {
         open.allowsMultipleSelection = true
         open.prompt = String(localized: "Add")
         guard open.runModal() == .OK else { return }
-        var list = excluded
+        var list = apps
         for id in open.urls.compactMap({ Bundle(url: $0)?.bundleIdentifier }) where !list.contains(id) { list.append(id) }
-        excludedApps = list.joined(separator: "\n")
+        stored = list.joined(separator: "\n")
     }
 }
 

@@ -59,6 +59,7 @@ enum Prefs {
     static let colorFailed = "colorFailed"
     static let colorRenewed = "colorRenewed"
     static let excludedApps = "excludedApps"       // "\n"-joined bundle ids
+    static let shortcutApps = "shortcutApps"       // "\n"-joined bundle ids where ⌘⇧V, ⌘⇧1 and ⌘⇧2 are left to the app
     static let menuHide = "menuHide"               // separator and arrow in the menu bar that hide the icons to their left
     static let menuHideSeconds = "menuHideSeconds" // shown icons hide again after this long; 0 = only on a click
     static let hideOverrideIcon = "hideOverrideIcon" // takes the "System & App Protection Override" icon off the menu bar
@@ -69,7 +70,7 @@ enum Prefs {
             ringWindow: "5h", limit5h: 90.0, limitWeek: 90.0, batteryLow: defaultLowBattery, useDeviceLevel: true,
             alertWave: true, announceConnect: true, announceDisconnect: true,
             leftEnabled: true, rightEnabled: true, stripPosition: "center", stripDisplay: "outer",
-            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, trayMinutes: 30.0, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "", excludedApps: "", stripStyle: "black", haptics: true, agentHaptics: true, clipboard: false, notes: false, notesToApp: false, notesAppTitle: "BsideNotch", snippets: "[]",
+            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, trayMinutes: 30.0, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "", excludedApps: "", shortcutApps: "", stripStyle: "black", haptics: true, agentHaptics: true, clipboard: false, notes: false, notesToApp: false, notesAppTitle: "BsideNotch", snippets: "[]",
             cpuCard: false, ramCard: false, hiddenModules: "", github: false, githubAuth: "gh", weather: false, weatherCity: "", statusPalette: "default", statusSymbols: NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor, colorWaiting: "#0A84FF", colorDone: "#30D158", colorFailed: "#FF453A", colorRenewed: "#FFD60A",
             menuHide: false, menuHideSeconds: 10.0, hideOverrideIcon: false,
         ])
@@ -83,6 +84,11 @@ enum Prefs {
     /// The app in front is on the "Hidden in apps" list: strips are hidden and the keys keep the system HUD.
     static var frontExcluded: Bool {
         NSWorkspace.shared.frontmostApplication?.bundleIdentifier.map(list(excludedApps).contains) ?? false
+    }
+
+    /// The app in front is on the "Shortcuts off in apps" list: BsideNotch lets go of its shortcuts so the app gets them.
+    static var frontKeepsShortcuts: Bool {
+        NSWorkspace.shared.frontmostApplication?.bundleIdentifier.map(list(shortcutApps).contains) ?? false
     }
 
     private static let moduleSwitch = ["left.output": audioCard, "left.music": musicCard, "left.batteries": batteryCard, "left.privacy": privacyGlow,

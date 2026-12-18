@@ -194,7 +194,11 @@ struct BsideNotchApp: App {
             MainActor.assumeIsolated { self?.applyPrefs() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.edges.forEach { $0.applyPrefs() } }
+            MainActor.assumeIsolated {
+                self?.edges.forEach { $0.applyPrefs() }
+                ClipboardHistory.shared.applyShortcuts()
+                ScreenshotTool.shared.apply()
+            }
         }
         NotificationCenter.default.addObserver(forName: .previewAlert, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.edges.forEach { $0.previewAlert() } }

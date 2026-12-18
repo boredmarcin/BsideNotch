@@ -23,6 +23,7 @@ import SwiftUI
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private var hotKey: EventHotKeyRef?
     @ObservationIgnored private var noteKey: EventHotKeyRef?
+    @ObservationIgnored private var shortcutsFree = true
     @ObservationIgnored private var notePanel: NSPanel?
     @ObservationIgnored private var noteMonitor: Any?
     @ObservationIgnored private var handler: EventHandlerRef?
@@ -53,9 +54,19 @@ import SwiftUI
             }
         }
         watch(Self.copiesOn)
-        shortcuts(panel: Self.copiesOn || Self.notesOn, note: Self.notesOn)
+        applyShortcuts()
         if !Self.copiesOn && !Self.notesOn { close() }
         if !Self.notesOn { closeNote() }
+    }
+
+    /// Also called when another app comes to the front: apps on the "Shortcuts off in apps" list keep ⌘⇧V and ⌘⇧1.
+    func applyShortcuts() {
+        let free = !Prefs.frontKeepsShortcuts
+        if free != shortcutsFree {
+            shortcutsFree = free
+            log.info("shortcuts: \(free ? "held by BsideNotch" : "left to the app in front", privacy: .public)")
+        }
+        shortcuts(panel: (Self.copiesOn || Self.notesOn) && free, note: Self.notesOn && free)
     }
 
     static var copiesOn: Bool { Demo.on || Prefs.bool(Prefs.clipboard) }
