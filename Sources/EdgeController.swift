@@ -495,6 +495,9 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
                 NSPasteboard.general.setString(hex, forType: .string)
                 pickedColor = hex
                 updateLeftCards()
+                Haptics.bump()
+                let swatch = BumpItem(id: BumpItem.picker, symbol: "circle.fill", logoStyle: AnyShapeStyle(Color(nsColor: rgb)))
+                showEvent(BumpEvent(item: swatch, text: String(localized: "Copied \(hex)"), leaving: false))
             }
         case let id where AgentActivityMonitor.agents.contains(id): onAgentTap(id)
         case let id where id.hasPrefix("file-"):
