@@ -425,6 +425,27 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         updateLeftCards()
     }
 
+    /// A badge by the pointer, where the colour was picked: the colour, a check and its code; gone after a moment.
+    private func showPickedBadge(color: NSColor, hex: String) {
+        let host = NSHostingView(rootView: PickedBadge(color: Color(nsColor: color), hex: hex))
+        let size = host.fittingSize
+        let at = NSEvent.mouseLocation
+        let panel = NSPanel(contentRect: NSRect(x: at.x + 16, y: at.y - size.height - 16, width: size.width, height: size.height),
+                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .popUpMenu
+        panel.ignoresMouseEvents = true
+        panel.contentView = host
+        panel.alphaValue = 0
+        panel.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { $0.duration = 0.12; panel.animator().alphaValue = 1 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
+            NSAnimationContext.runAnimationGroup({ $0.duration = 0.3; panel.animator().alphaValue = 0 }) { panel.orderOut(nil) }
+        }
+    }
+
     private func setExpanded(_ expanded: Bool) {
         if expanded != state.expanded { watchLoad(expanded) }
         if expanded && !state.expanded { Haptics.bump() }
@@ -496,8 +517,8 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
                 pickedColor = hex
                 updateLeftCards()
                 Haptics.bump()
-                let swatch = BumpItem(id: BumpItem.picker, symbol: "circle.fill", logoStyle: AnyShapeStyle(Color(nsColor: rgb)))
-                showEvent(BumpEvent(item: swatch, text: String(localized: "Copied \(hex)"), leaving: false))
+                log.info("colour picked \(hex, privacy: .public)")
+                showPickedBadge(color: rgb, hex: hex)
             }
         case let id where AgentActivityMonitor.agents.contains(id): onAgentTap(id)
         case let id where id.hasPrefix("file-"):
@@ -742,5 +763,26 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             guard !Task.isCancelled else { return }
             withAnimation(.spring(duration: 0.3)) { self?.state.hud = nil }
         }
+    }
+}
+
+/// What the colour picker shows where the colour was picked.
+private struct PickedBadge: View {
+    let color: Color
+    let hex: String
+    @State private var shown = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Circle().fill(color).frame(width: 18, height: 18).overlay(Circle().stroke(.white.opacity(0.5), lineWidth: 1))
+            Text(hex).font(.system(size: 13, weight: .semibold).monospaced())
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(StatusColors.done)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12).frame(height: 34)
+        .background(StripSurface(shape: Capsule()))
+        .environment(\.colorScheme, .dark)
+        .scaleEffect(shown ? 1 : 0.6)
+        .onAppear { withAnimation(.spring(duration: 0.35, bounce: 0.45)) { shown = true } }
     }
 }
