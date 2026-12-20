@@ -9,7 +9,8 @@ struct LayoutEntry: Equatable {
 enum Layouts {
     static let left = [LayoutEntry(module: "privacy", page: 1), LayoutEntry(module: "output", page: 1), LayoutEntry(module: "silent", page: 1), LayoutEntry(module: "mic", page: 1),
                        LayoutEntry(module: "awake", page: 1), LayoutEntry(module: "pomodoro", page: 1),
-                       LayoutEntry(module: "music", page: 2), LayoutEntry(module: "mirror", page: 2), LayoutEntry(module: "batteries", page: 3), LayoutEntry(module: "cpu", page: 3), LayoutEntry(module: "ram", page: 3)]
+                       LayoutEntry(module: "music", page: 2), LayoutEntry(module: "mirror", page: 2), LayoutEntry(module: "batteries", page: 3), LayoutEntry(module: "cpu", page: 3), LayoutEntry(module: "ram", page: 3),
+                       LayoutEntry(module: "net", page: 3), LayoutEntry(module: "picker", page: 3)]
     static let right = [LayoutEntry(module: "agents", page: 1), LayoutEntry(module: "tray", page: 1), LayoutEntry(module: "pomodoro", page: 1),
                         LayoutEntry(module: "calendar", page: 2), LayoutEntry(module: "weather", page: 2),
                         LayoutEntry(module: "ghReviews", page: 3), LayoutEntry(module: "ghPulls", page: 3), LayoutEntry(module: "ghCommits", page: 3), LayoutEntry(module: "ghContributions", page: 3)]

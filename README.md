@@ -30,7 +30,7 @@ A thin black line sits on each edge; push the cursor against it and a bump slide
 
 - **Claude Code** and **Codex** as rings that fill with your usage limit; hover for the 5-hour and weekly limits, reset times and live sessions per project
 - **Status in colour only** - nothing pops up: blue while an agent waits for you, green waves when it finishes, red when it fails, yellow when a limit renews, red glow near the end of a limit
-- **Calendar** - a dot while events are left today; on hover the day, the next event with the time left to it, and the rest
+- **Calendar** - a dot while events are left today; on hover the day, the next event with the time left to it, and the rest. From 10 minutes before a Meet, Zoom, Teams or Webex call a click joins it. Google calendars come in through System Settings > Internet Accounts
 - **Weather** - the sky as an icon, the temperature and today's high and low in its bubble
 - **GitHub page** - pull requests waiting for your review, your open pull requests, today's commits and contributions, each with a count badge
 - **File tray** - drop files on the edge, drag them out later
@@ -41,14 +41,15 @@ A thin black line sits on each edge; push the cursor against it and a bump slide
 
 - **Volume and brightness** keys show their level on the strip instead of the system HUD
 - **Silent**, **audio output** drawer, **music** controls (a sideways two-finger swipe changes the track), **keep awake**
-- **Processor and memory** load in percent, read only while the strip is open
+- **Processor and memory** load in percent, read only while the strip is open; network speed the same way
+- **Color picker** - an eyedropper on the left strip copies any colour on screen as #RRGGBB
 - **Device batteries** (trackpad, AirPods, keyboard...) with a red wave when one runs low; a spin when a device connects
 - **Camera mirror** on hover, and a green / orange line while a camera or microphone is in use
 - **AirDrop** - drop files on the edge
 
 ## Anywhere
 
-- **Clipboard history** - Cmd+Shift+V opens the last 15 things you copied (text and images) with search; Return pastes. A week of history is kept and can be browsed in Settings
+- **Clipboard history** - Cmd+Shift+V opens the last 15 things you copied (text and images) with search; Return pastes. A week of history is kept and can be browsed in Settings. Cmd+P pins a copy so it stays and lists first
 - **Quick notes** - Cmd+Shift+1 opens a field, Return keeps the note; notes have their own tab in the clipboard window and can also go to a note in the Notes app
 - **Snippets** - type a shortcut such as `:sig` in any app and it is replaced by its text
 - **Three looks** for the strips: black, dark glass, or the system's Liquid Glass (experimental)

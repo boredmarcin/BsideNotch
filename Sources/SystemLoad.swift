@@ -13,6 +13,23 @@ enum SystemLoad {
         return [info.cpu_ticks.0, info.cpu_ticks.1, info.cpu_ticks.2, info.cpu_ticks.3]
     }
 
+    /// Bytes received and sent so far by each network interface, loopback left out. The counters are 32-bit and wrap.
+    static func networkBytes() -> [String: NetBytes] {
+        var list: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&list) == 0 else { return [:] }
+        defer { freeifaddrs(list) }
+        var result: [String: NetBytes] = [:]
+        var next = list
+        while let entry = next?.pointee {
+            if entry.ifa_addr?.pointee.sa_family == UInt8(AF_LINK), let data = entry.ifa_data?.assumingMemoryBound(to: if_data.self).pointee {
+                let name = String(cString: entry.ifa_name)
+                if !name.hasPrefix("lo") { result[name] = NetBytes(down: data.ifi_ibytes, up: data.ifi_obytes) }
+            }
+            next = entry.ifa_next
+        }
+        return result
+    }
+
     /// Bytes of memory in use and installed.
     static func memory() -> (used: UInt64, total: UInt64)? {
         var info = vm_statistics64()

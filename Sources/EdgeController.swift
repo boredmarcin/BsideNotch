@@ -89,6 +89,13 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
                 return String(localized: "\(percent ?? "") · \(size(m.used)) of \(size(m.total))")
             }
             return [BumpItem(id: BumpItem.ram, symbol: "memorychip", title: String(localized: "Memory") + "\n" + (detail ?? "…"), caption: percent ?? "…")]
+        case "net":
+            let rate = { (bytes: Double) in Int64(bytes).formatted(.byteCount(style: .decimal)) + "/s" }
+            let detail = net.map { "↓ \(rate($0.down))  ↑ \(rate($0.up))" }
+            return [BumpItem(id: BumpItem.net, symbol: "arrow.up.arrow.down", title: String(localized: "Network") + "\n" + (detail ?? "…"), caption: net.map { shortRate($0.down) } ?? "…")]
+        case "picker":
+            let detail = pickedColor.map { String(localized: "Copied \($0)") } ?? String(localized: "Click, then pick a colour on screen")
+            return [BumpItem(id: BumpItem.picker, symbol: "eyedropper", title: String(localized: "Color picker") + "\n" + detail)]
         case "weather":
             let now = WeatherMonitor.shared.now
             let city = Prefs.string(Prefs.weatherCity).trimmingCharacters(in: .whitespaces)
@@ -386,14 +393,18 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     private var cpu: Double?
     private var memory: (used: UInt64, total: UInt64)?
     private var cpuTicks: [UInt32]?
+    private var net: (down: Double, up: Double)?
+    private var netBytes: (at: Date, bytes: [String: NetBytes])?
+    private var pickedColor: String?
     private var loadTimer: Timer?
 
     /// Processor and memory are read only while the strip is open and one of them is on it: every two seconds, nothing in the background.
     private func watchLoad(_ on: Bool) {
         loadTimer?.invalidate()
         loadTimer = nil
-        guard on, edge == .left, Prefs.moduleOn("cpu", edge: "left") || Prefs.moduleOn("ram", edge: "left") else { return }
+        guard on, edge == .left, ["cpu", "ram", "net"].contains(where: { Prefs.moduleOn($0, edge: "left") }) else { return }
         cpuTicks = SystemLoad.cpuTicks()   // the first reading only sets the starting point
+        netBytes = (Date(), SystemLoad.networkBytes())
         readLoad()
         loadTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.readLoad() }
@@ -406,6 +417,11 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             cpuTicks = new
         }
         memory = SystemLoad.memory()
+        if Prefs.moduleOn("net", edge: "left"), let old = netBytes {
+            let now = (at: Date(), bytes: SystemLoad.networkBytes())
+            net = networkRate(from: old.bytes, to: now.bytes, seconds: now.at.timeIntervalSince(old.at)) ?? net
+            netBytes = now
+        }
         updateLeftCards()
     }
 
@@ -456,7 +472,8 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case "Previous": NowPlaying.control(.previous); refreshTrack(after: 0.6)
         case "Play / Pause": NowPlaying.control(.play); refreshTrack(after: 0.6)
         case "Next": NowPlaying.control(.next); refreshTrack(after: 0.6)
-        case BumpItem.calendar: onCalendarTap()
+        case BumpItem.calendar:
+            if let link = state.calendar.flatMap({ joinableEvent($0.events, now: Date()) })?.link { NSWorkspace.shared.open(link) } else { onCalendarTap() }
         case BumpItem.weather:
             if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.weather") { NSWorkspace.shared.open(app) }
         case BumpItem.ghReviews: NSWorkspace.shared.open(URL(string: "https://github.com/pulls/review-requested")!)
@@ -470,6 +487,15 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             Microphone.setMuted(!Microphone.muted)
             refreshToggles()
         case BumpItem.pomodoro: onPomodoroTap()
+        case BumpItem.picker:
+            NSColorSampler().show { [weak self] color in
+                guard let self, let rgb = color?.usingColorSpace(.sRGB) else { return }
+                let hex = hexString(rgb.redComponent, rgb.greenComponent, rgb.blueComponent)
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(hex, forType: .string)
+                pickedColor = hex
+                updateLeftCards()
+            }
         case let id where AgentActivityMonitor.agents.contains(id): onAgentTap(id)
         case let id where id.hasPrefix("file-"):
             if let file = trayFiles.first(where: { "file-\($0.path)" == id }) { NSWorkspace.shared.open(file) }

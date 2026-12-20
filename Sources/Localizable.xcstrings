@@ -538,12 +538,12 @@
         }
       }
     },
-    "A dot while you have events left today; hover it for the day, the next event and the time left to it. Click it to allow access or to open Calendar.": {
+    "A dot while you have events left today; hover it for the day, the next event and the time left to it. Click it to allow access or to open Calendar; from 10 minutes before a Meet, Zoom, Teams or Webex call until its end, a click joins the call. Google calendars show up once your Google account is added in System Settings > Internet Accounts.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kropka, gdy masz jeszcze dziś wydarzenia; najedź, żeby zobaczyć dzień, najbliższe wydarzenie i czas do niego. Kliknij, żeby zezwolić na dostęp albo otworzyć Kalendarz."
+            "value": "Kropka, gdy masz jeszcze dziś wydarzenia; najedź, żeby zobaczyć dzień, najbliższe wydarzenie i czas do niego. Kliknij, żeby zezwolić na dostęp albo otworzyć Kalendarz; od 10 minut przed spotkaniem w Meet, Zoomie, Teams albo Webex do jego końca kliknięcie dołącza do rozmowy. Kalendarze Google pojawią się po dodaniu konta Google w Ustawieniach systemowych > Konta internetowe."
           }
         }
       }
@@ -847,6 +847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dopisuj szybkie notatki także do aplikacji Notatki"
+          }
+        }
+      }
+    },
+    "An eyedropper on the left strip: click it, then click anywhere on screen; the colour is copied as #RRGGBB.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeta na lewym pasku: kliknij ją, a potem dowolne miejsce na ekranie; kolor zostanie skopiowany jako #RRGGBB."
           }
         }
       }
@@ -1313,6 +1323,26 @@
         }
       }
     },
+    "Click to join %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kliknij, żeby dołączyć: %@"
+          }
+        }
+      }
+    },
+    "Click, then pick a colour on screen": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kliknij, a potem wybierz kolor na ekranie"
+          }
+        }
+      }
+    },
     "Clipboard": {
       "extractionState": "manual",
       "localizations": {
@@ -1350,6 +1380,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Znaleziono sesje Codex"
+          }
+        }
+      }
+    },
+    "Color picker": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeta"
           }
         }
       }
@@ -1441,6 +1481,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skopiowano"
+          }
+        }
+      }
+    },
+    "Copied %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skopiowano %@"
           }
         }
       }
@@ -1907,6 +1957,16 @@
         }
       }
     },
+    "Icons on the left strip with the figure under each (download speed for the network); hover one for the details. They are read only while the strip is open, every two seconds - nothing runs in the background.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikony na lewym pasku z wartością pod każdą (dla sieci - prędkość pobierania); najedź, żeby zobaczyć szczegóły. Odczyt działa tylko przy wysuniętym pasku, co dwie sekundy - nic nie pracuje w tle."
+          }
+        }
+      }
+    },
     "Image %lld × %lld": {
       "localizations": {
         "pl": {
@@ -1960,12 +2020,12 @@
         }
       }
     },
-    "Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied. ⌘⇧1 opens a field for a note: Return keeps it, Escape throws it away. Notes sit on their own tab under ⌘⇧V (Tab switches) and stay until you remove them.": {
+    "Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once, ⌘P pins the selected copy so it stays and lists first. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied. ⌘⇧1 opens a field for a note: Return keeps it, Escape throws it away. Notes sit on their own tab under ⌘⇧V (Tab switches) and stay until you remove them.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Przechowuje kopiowany tekst i obrazy przez 7 dni, tylko na tym Macu. ⌘⇧V pokazuje ostatnie 15: strzałki wybierają, Return wkleja, ⌘1-9 wklejają od razu. Kopie oznaczone przez menedżery haseł jako tajne są pomijane. Wklejanie wymaga Dostępności; bez niej pozycja jest tylko kopiowana. ⌘⇧1 otwiera pole na notatkę: Return ją zapisuje, Escape odrzuca. Notatki mają własną zakładkę pod ⌘⇧V (przełącza Tab) i zostają, dopóki ich nie usuniesz."
+            "value": "Przechowuje kopiowany tekst i obrazy przez 7 dni, tylko na tym Macu. ⌘⇧V pokazuje ostatnie 15: strzałki wybierają, Return wkleja, ⌘1-9 wklejają od razu, ⌘P przypina zaznaczoną kopię - zostaje na stałe i jest na górze listy. Kopie oznaczone przez menedżery haseł jako tajne są pomijane. Wklejanie wymaga Dostępności; bez niej pozycja jest tylko kopiowana. ⌘⇧1 otwiera pole na notatkę: Return ją zapisuje, Escape odrzuca. Notatki mają własną zakładkę pod ⌘⇧V (przełącza Tab) i zostają, dopóki ich nie usuniesz."
           }
         }
       }
@@ -2271,6 +2331,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wymaga Nagrywania ekranu - do czasu zgody używany jest systemowy celownik"
+          }
+        }
+      }
+    },
+    "Network": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sieć"
+          }
+        }
+      }
+    },
+    "Network speed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prędkość sieci"
           }
         }
       }
@@ -2724,16 +2804,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Procesor"
-          }
-        }
-      }
-    },
-    "Processor & Memory": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Procesor i pamięć"
           }
         }
       }
@@ -3445,6 +3515,16 @@
         }
       }
     },
+    "System & Tools": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System i narzędzia"
+          }
+        }
+      }
+    },
     "Tap when an agent asks, finishes or fails": {
       "localizations": {
         "pl": {
@@ -3733,16 +3813,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wyłączone"
-          }
-        }
-      }
-    },
-    "Two icons on the left strip with a percentage under each; hover one for the details. They are read only while the strip is open, every two seconds - nothing runs in the background.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dwie ikony na lewym pasku z procentem pod każdą; najedź, żeby zobaczyć szczegóły. Odczyt działa tylko przy wysuniętym pasku, co dwie sekundy - nic nie pracuje w tle."
           }
         }
       }

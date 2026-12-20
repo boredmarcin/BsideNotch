@@ -10,8 +10,10 @@ struct ClipEntry: Codable, Equatable, Identifiable {
     var height = 0
     var app: String?        // bundle id of the app in front when it was copied
     var note: Bool?         // true = a quick note: it never expires
+    var pinned: Bool?       // true = a pinned copy: it never expires and lists first
 
     var isNote: Bool { note == true }
+    var isPinned: Bool { pinned == true }
     static let noteApp = "note"   // `app` of a copy that came from pasting a note
 
     func sameContent(as other: ClipEntry) -> Bool {
@@ -22,12 +24,14 @@ struct ClipEntry: Codable, Equatable, Identifiable {
 /// How long a copy stays in the history.
 let clipKeep: TimeInterval = 7 * 24 * 3600
 
-/// The history without copies older than a week (notes stay) and, when `entry` is given, with it on top in place of
-/// an earlier one of its kind with the same content.
+/// The history without copies older than a week (notes and pinned copies stay) and, when `entry` is given, with it on top
+/// in place of an earlier one of its kind with the same content, keeping that one's pin.
 func clipHistory(_ entries: [ClipEntry], adding entry: ClipEntry? = nil, now: Date) -> [ClipEntry] {
-    let kept = entries.filter { $0.isNote || now.timeIntervalSince($0.date) < clipKeep }
-    guard let entry else { return kept }
-    return [entry] + kept.filter { $0.isNote != entry.isNote || !$0.sameContent(as: entry) }
+    let kept = entries.filter { $0.isNote || $0.isPinned || now.timeIntervalSince($0.date) < clipKeep }
+    guard var entry else { return kept }
+    let same = { (e: ClipEntry) in e.isNote == entry.isNote && e.sameContent(as: entry) }
+    if kept.contains(where: { same($0) && $0.isPinned }) { entry.pinned = true }
+    return [entry] + kept.filter { !same($0) }
 }
 
 /// What the Copies tab lists: the newest note first (when `lastNote` is on and it matches the query), then the copies
@@ -41,7 +45,8 @@ func clipCopies(_ entries: [ClipEntry], query: String, limit: Int, lastNote: Boo
 /// The newest `limit` entries whose text contains `query` (any case); an empty query matches everything, images included.
 /// `notes` narrows the list to notes (true) or to copies (false).
 func clipMatches(_ entries: [ClipEntry], query: String, limit: Int, notes: Bool? = nil) -> [ClipEntry] {
-    let entries = notes.map { wanted in entries.filter { $0.isNote == wanted } } ?? entries
+    let entries = (notes.map { wanted in entries.filter { $0.isNote == wanted } } ?? entries)
+        .sorted { $0.isPinned && !$1.isPinned }   // stable: pinned first, newest first within each
     let query = query.trimmingCharacters(in: .whitespaces)
     let found = query.isEmpty ? entries : entries.filter { $0.text?.localizedCaseInsensitiveContains(query) ?? false }
     return Array(found.prefix(limit))

@@ -48,6 +48,8 @@ enum Prefs {
     static let weatherCity = "weatherCity"         // city the weather is shown for
     static let cpuCard = "cpuCard"                 // processor load on the left strip
     static let ramCard = "ramCard"                 // memory in use on the left strip
+    static let netCard = "netCard"                 // network speed on the left strip
+    static let colorPicker = "colorPicker"         // colour picker on the left strip
     static let hiddenModules = "hiddenModules"     // "\n"-joined "edge.module" turned off with the eye in the page editor
     static let github = "github"                   // GitHub page on the right strip
     static let githubAuth = "githubAuth"           // "gh" (token from the GitHub CLI) | "token" (pasted, kept in the Keychain)
@@ -68,7 +70,7 @@ enum Prefs {
             alertWave: true, announceConnect: true, announceDisconnect: true,
             leftEnabled: true, rightEnabled: true, stripPosition: "center", stripDisplay: "outer",
             replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, trayMinutes: 30.0, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "", excludedApps: "", shortcutApps: "", stripStyle: "black", haptics: true, agentHaptics: true, clipboard: false, notes: false, notesToApp: false, notesAppTitle: "BsideNotch", snippets: "[]",
-            cpuCard: false, ramCard: false, hiddenModules: "", github: false, githubAuth: "gh", weather: false, weatherCity: "", statusPalette: "default", statusSymbols: NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor, colorWaiting: "#0A84FF", colorDone: "#30D158", colorFailed: "#FF453A", colorRenewed: "#FFD60A",
+            cpuCard: false, ramCard: false, netCard: false, colorPicker: false, hiddenModules: "", github: false, githubAuth: "gh", weather: false, weatherCity: "", statusPalette: "default", statusSymbols: NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor, colorWaiting: "#0A84FF", colorDone: "#30D158", colorFailed: "#FF453A", colorRenewed: "#FFD60A",
         ])
     }
 
@@ -88,7 +90,7 @@ enum Prefs {
     }
 
     private static let moduleSwitch = ["left.output": audioCard, "left.music": musicCard, "left.batteries": batteryCard, "left.privacy": privacyGlow,
-                                       "left.mirror": mirror, "left.cpu": cpuCard, "left.ram": ramCard, "right.tray": fileTray, "right.calendar": calendar, "right.weather": weather]
+                                       "left.mirror": mirror, "left.cpu": cpuCard, "left.ram": ramCard, "left.net": netCard, "left.picker": colorPicker, "right.tray": fileTray, "right.calendar": calendar, "right.weather": weather]
 
     /// Whether a strip module is turned on: by its own switch where it has one, by the hidden list otherwise.
     /// The four GitHub widgets also need the GitHub page on.

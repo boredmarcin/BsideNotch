@@ -36,7 +36,8 @@ import EventKit
         let start = Calendar.current.startOfDay(for: now)
         let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? now
         let events = store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: nil))
-            .map { TodayEvent(title: $0.title ?? String(localized: "Event"), start: $0.startDate, end: $0.endDate, allDay: $0.isAllDay) }
+            .map { TodayEvent(title: $0.title ?? String(localized: "Event"), start: $0.startDate, end: $0.endDate, allDay: $0.isAllDay,
+                               link: meetingLink([$0.url?.absoluteString, $0.location, $0.notes])) }
         let counts = "\(events.count) today, \(events.filter { $0.end > now }.count) left, \(store.calendars(for: .event).count) calendars"
         if counts != lastLog { log.info("calendar: \(counts, privacy: .public)"); lastLog = counts }
         onChange(calendarSummary(events, now: now))

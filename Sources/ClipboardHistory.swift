@@ -161,9 +161,15 @@ import SwiftUI
         save()
     }
 
-    /// Removes every copy; notes stay.
+    /// Removes every copy; notes and pinned copies stay.
     func clear() {
-        entries = entries.filter(\.isNote)
+        entries = entries.filter { $0.isNote || $0.isPinned }
+        save()
+    }
+
+    func togglePin(_ entry: ClipEntry) {
+        guard let i = entries.firstIndex(where: { $0.id == entry.id }) else { return }
+        entries[i].pinned = entries[i].isPinned ? nil : true
         save()
     }
 
@@ -321,6 +327,8 @@ import SwiftUI
         case kVK_UpArrow: state.selection = max(state.selection - 1, 0)
         case kVK_Return, kVK_ANSI_KeypadEnter:
             if shown.indices.contains(state.selection) { paste(shown[state.selection]) }
+        case kVK_ANSI_P where event.modifierFlags.contains(.command) && !state.notes:
+            if shown.indices.contains(state.selection) { togglePin(shown[state.selection]) }
         default:
             guard event.modifierFlags.contains(.command), let digit = Int(event.charactersIgnoringModifiers ?? ""),
                   shown.indices.contains(digit - 1) else { return false }
@@ -407,6 +415,9 @@ struct ClipboardPanelView: View {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { index, entry in
                         HStack(spacing: 8) {
                             ClipRow(entry: entry)
+                            if entry.isPinned {
+                                Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(.secondary)
+                            }
                             if entry.isNote, !state.notes {
                                 Text("Last note").font(.system(size: 11)).foregroundStyle(.secondary).fixedSize()
                             }

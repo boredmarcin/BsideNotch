@@ -12,7 +12,7 @@ private enum Pane: String, CaseIterable, Identifiable {
     case general = "General", appearance = "Appearance"
     case leftEdge = "Left Edge", rightEdge = "Right Edge"
     case agents = "AI Agents", github = "GitHub", calendar = "Calendar & Weather", sound = "Sound & Music", batteries = "Batteries & Devices"
-    case camera = "Camera", files = "Files", pomodoro = "Pomodoro", system = "Processor & Memory"
+    case camera = "Camera", files = "Files", pomodoro = "Pomodoro", system = "System & Tools"
     case screenshots = "Screenshots", clipboard = "Clipboard", snippets = "Snippets"
     case statistics = "Statistics", about = "About"
     var id: Self { self }
@@ -1119,7 +1119,7 @@ private struct ClipboardPane: View {
                 Toggle("Quick notes with ⌘⇧1", isOn: $notes)
                     .onChange(of: notes) { history.apply() }
             } footer: {
-                Text("Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied. ⌘⇧1 opens a field for a note: Return keeps it, Escape throws it away. Notes sit on their own tab under ⌘⇧V (Tab switches) and stay until you remove them.").foregroundStyle(.secondary)
+                Text("Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once, ⌘P pins the selected copy so it stays and lists first. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied. ⌘⇧1 opens a field for a note: Return keeps it, Escape throws it away. Notes sit on their own tab under ⌘⇧V (Tab switches) and stay until you remove them.").foregroundStyle(.secondary)
             }
             if notes {
                 Section {
@@ -1317,7 +1317,7 @@ private struct CalendarPane: View {
             } header: {
                 Text("Calendar")
             } footer: {
-                Text("A dot while you have events left today; hover it for the day, the next event and the time left to it. Click it to allow access or to open Calendar.")
+                Text("A dot while you have events left today; hover it for the day, the next event and the time left to it. Click it to allow access or to open Calendar; from 10 minutes before a Meet, Zoom, Teams or Webex call until its end, a click joins the call. Google calendars show up once your Google account is added in System Settings > Internet Accounts.")
                     .foregroundStyle(.secondary)
             }
             Section {
@@ -1440,14 +1440,23 @@ private struct ScreenshotsPane: View {
 private struct SystemPane: View {
     @AppStorage(Prefs.cpuCard) private var cpu = false
     @AppStorage(Prefs.ramCard) private var ram = false
+    @AppStorage(Prefs.netCard) private var net = false
+    @AppStorage(Prefs.colorPicker) private var picker = false
 
     var body: some View {
         Form {
             Section {
                 Toggle("Processor load", isOn: $cpu)
                 Toggle("Memory in use", isOn: $ram)
+                Toggle("Network speed", isOn: $net)
             } footer: {
-                Text("Two icons on the left strip with a percentage under each; hover one for the details. They are read only while the strip is open, every two seconds - nothing runs in the background.")
+                Text("Icons on the left strip with the figure under each (download speed for the network); hover one for the details. They are read only while the strip is open, every two seconds - nothing runs in the background.")
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Color picker", isOn: $picker)
+            } footer: {
+                Text("An eyedropper on the left strip: click it, then click anywhere on screen; the colour is copied as #RRGGBB.")
                     .foregroundStyle(.secondary)
             }
         }
@@ -1593,6 +1602,7 @@ private struct LayoutEditor: View {
         "output": ("Audio output", "hifispeaker.2.fill"), "silent": ("Silent", "speaker.slash.fill"),
         "mic": ("Mic mute", "mic.slash.fill"), "pomodoro": ("Pomodoro", "timer"), "music": ("Music", "playpause.fill"), "batteries": ("Batteries", "battery.75percent"),
         "agents": ("AI agents", "sparkles"), "tray": ("File tray", "tray.full.fill"), "cpu": ("Processor", "cpu"), "ram": ("Memory", "memorychip"),
+        "net": ("Network", "arrow.up.arrow.down"), "picker": ("Color picker", "eyedropper"),
         "calendar": ("Calendar", "calendar"), "weather": ("Weather", "cloud.sun.fill"),
         "ghReviews": ("Review requests", "eye"), "ghPulls": ("My pull requests", "arrow.triangle.pull"),
         "ghCommits": ("Commits today", "smallcircle.filled.circle"), "ghContributions": ("Contributions", "square.grid.3x3.fill"),

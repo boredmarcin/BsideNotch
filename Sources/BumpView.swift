@@ -92,6 +92,8 @@ extension BumpItem {
     static let weather = "Weather"
     static let cpu = "Processor"
     static let ram = "Memory"
+    static let net = "Network"
+    static let picker = "Color picker"
     static let ghReviews = "GitHub reviews"
     static let ghPulls = "GitHub pull requests"
     static let ghCommits = "GitHub commits"
@@ -787,6 +789,10 @@ private struct CalendarBubble: View {
                     } else {
                         Text(summary.lines.first ?? "").font(.callout).foregroundStyle(.white.opacity(0.55))
                     }
+                }
+                if let call = joinableEvent(summary.events, now: context.date) {
+                    Label("Click to join \(call.title)", systemImage: "video.fill")
+                        .font(.caption.weight(.semibold)).foregroundStyle(StatusColors.done).lineLimit(1)
                 }
                 if summary.events.count > 1 {
                     Rectangle().fill(.white.opacity(0.12)).frame(height: 1)

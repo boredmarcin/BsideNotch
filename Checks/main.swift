@@ -327,6 +327,12 @@ assert(cal.lines[0] == "All day  Holiday" && cal.lines[1] == "Now  Standup" && c
 assert(calendarSummary([evs[0]], now: noon) == CalendarSummary(dot: false, lines: ["Nothing more today"]))
 assert(cal.events.map(\.title) == ["Holiday", "Standup", "Call"] && cal.more == 0)
 assert(calendarUntil(evs[1], now: noon).contains("1") && calendarUntil(evs[3], now: noon) == "Now" && calendarUntil(evs[2], now: noon) == "All day")
+assert(meetingLink([nil, "Room 4", "Join: https://meet.google.com/abc-defg-hij?authuser=0 or dial in"])?.host() == "meet.google.com")
+assert(meetingLink(["https://us02web.zoom.us/j/123"])?.host() == "us02web.zoom.us")
+assert(meetingLink(["https://notzoom.us/j/1", "http://meet.google.com/x", "https://example.com"]) == nil)
+let call = TodayEvent(title: "Sync", start: noon + 300, end: noon + 2100, allDay: false, link: URL(string: "https://meet.google.com/a"))
+assert(joinableEvent([evs[1], call], now: noon)?.title == "Sync")
+assert(joinableEvent([call], now: noon - 900) == nil && joinableEvent([call], now: noon + 2100) == nil)
 print("Calendar OK")
 
 let forecastJSON = Data(#"{"current":{"temperature_2m":3.4,"weather_code":71,"is_day":0}}"#.utf8)
@@ -340,14 +346,14 @@ print("Weather OK")
 
 // Strip layout: parse, defaults, moves between pages, empty pages vanish
 let lay = parseLayout("music:1\nbogus:2\nsilent:2", defaults: Layouts.left)
-assert(layoutPages(lay) == [["music", "privacy", "output", "mic", "awake", "pomodoro"], ["silent", "mirror"], ["batteries", "cpu", "ram"]])   // missing modules join their default pages
-assert(layoutPages(parseLayout("", defaults: Layouts.left)) == [["privacy", "output", "silent", "mic", "awake", "pomodoro"], ["music", "mirror"], ["batteries", "cpu", "ram"]])
+assert(layoutPages(lay) == [["music", "privacy", "output", "mic", "awake", "pomodoro"], ["silent", "mirror"], ["batteries", "cpu", "ram", "net", "picker"]])   // missing modules join their default pages
+assert(layoutPages(parseLayout("", defaults: Layouts.left)) == [["privacy", "output", "silent", "mic", "awake", "pomodoro"], ["music", "mirror"], ["batteries", "cpu", "ram", "net", "picker"]])
 var def = parseLayout("", defaults: Layouts.left)
 def = moveModule(def, "music", toPage: 1, before: "silent")
 def = moveModule(def, "mirror", toPage: 3)
-assert(layoutPages(def) == [["privacy", "output", "music", "silent", "mic", "awake", "pomodoro"], ["batteries", "cpu", "ram", "mirror"]])   // page 2 emptied and gone
+assert(layoutPages(def) == [["privacy", "output", "music", "silent", "mic", "awake", "pomodoro"], ["batteries", "cpu", "ram", "net", "picker", "mirror"]])   // page 2 emptied and gone
 def = moveModule(def, "pomodoro", toPage: 3)   // past the last page = new page
-assert(layoutPages(def) == [["privacy", "output", "music", "silent", "mic", "awake"], ["batteries", "cpu", "ram", "mirror"], ["pomodoro"]])
+assert(layoutPages(def) == [["privacy", "output", "music", "silent", "mic", "awake"], ["batteries", "cpu", "ram", "net", "picker", "mirror"], ["pomodoro"]])
 assert(parseLayout(layoutText(def), defaults: Layouts.left) == def)
 print("Layout OK")
 
@@ -466,6 +472,12 @@ clips = clipHistory(clips + [clipNote], adding: ClipEntry(date: clipNow, text: "
 assert(clips.contains(clipNote))   // a month old and the same text as a fresh copy: the note stays
 assert(clipMatches(clips, query: "", limit: 15, notes: true) == [clipNote] && !clipMatches(clips, query: "", limit: 15, notes: false).contains(clipNote))
 assert(clipHistory(clips, adding: ClipEntry(date: clipNow, text: "Hello", note: true), now: clipNow).filter(\.isNote).count == 1)
+// Pinned copies: never expire, list first, keep the pin when copied again
+let pinOld = ClipEntry(date: clipNow - 30 * 24 * 3600, text: "keep me", pinned: true)
+var pins = clipHistory([pinOld, ClipEntry(date: clipNow - 60, text: "new")], now: clipNow)
+assert(pins.count == 2 && clipMatches(pins, query: "", limit: 15, notes: false).first == pinOld)
+pins = clipHistory(pins, adding: ClipEntry(date: clipNow, text: "keep me"), now: clipNow)
+assert(pins.count == 2 && pins[0].isPinned && pins[0].date == clipNow)
 let copiesTab = clipCopies(clips, query: "", limit: 15, lastNote: true)
 assert(copiesTab.first == clipNote && copiesTab.filter { $0.text == "Hello" }.count == 1)   // the note leads and its copy is not repeated
 assert(!clipCopies(clips, query: "", limit: 15, lastNote: false).contains(clipNote))   // the same note again replaces it
@@ -494,6 +506,7 @@ print("SnippetLogic OK")
 assert(hexRGB("#FF8000").map { rgbHex($0.r, $0.g, $0.b) } == "#FF8000")
 assert(rgbHex(0, 0.02, 2) == "#0005FF")   // leading zeros kept, values clamped
 assert(hexRGB("#12345") == nil && hexRGB("nothex") == nil)
+assert(hexString(1, 0.5, 0) == "#FF8000" && hexString(-1, 2, 0.2) == "#00FF33")
 print("ColorLogic OK")
 
 let gitHubJSON = Data(#"""
@@ -513,4 +526,9 @@ print("GitHub OK")
 assert(cpuLoad(from: [100, 50, 800, 0], to: [130, 60, 860, 0]) == 40)   // 40 of 100 ticks were not idle
 assert(cpuLoad(from: [1, 1, 1, 1], to: [1, 1, 1, 1]) == nil && cpuLoad(from: [UInt32.max, 0, 0, 0], to: [9, 0, 10, 0]) == 50)   // counter wrapped
 assert(memoryUsed(internalPages: 100, purgeable: 20, wired: 30, compressed: 10, pageSize: 4) == 480)
+let netOld = ["en0": NetBytes(down: 4_294_967_000, up: 100), "en1": NetBytes(down: 5, up: 5)]
+let netNew = ["en0": NetBytes(down: 704, up: 2100), "utun3": NetBytes(down: 9_000, up: 9_000)]
+assert(networkRate(from: netOld, to: netNew, seconds: 2).map { $0.down == 500 && $0.up == 1000 } == true)   // wrapped counter, new interface skipped
+assert(networkRate(from: netOld, to: netNew, seconds: 0) == nil)
+assert(shortRate(0) == "0K" && shortRate(850_000) == "850K" && shortRate(1_240_000) == "1.2M" && shortRate(12_400_000) == "12M")
 print("SystemLoad OK")

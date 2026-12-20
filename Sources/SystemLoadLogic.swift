@@ -8,6 +8,31 @@ func cpuLoad(from old: [UInt32], to new: [UInt32]) -> Double? {
     return (total - delta[2]) / total * 100
 }
 
+struct NetBytes: Equatable {
+    var down: UInt32
+    var up: UInt32
+}
+
+/// Bytes per second down and up between two readings, over interfaces present in both. Nil when no time passed.
+func networkRate(from old: [String: NetBytes], to new: [String: NetBytes], seconds: Double) -> (down: Double, up: Double)? {
+    guard seconds > 0 else { return nil }
+    var down = 0.0, up = 0.0
+    for (name, now) in new {
+        guard let before = old[name] else { continue }
+        down += Double(now.down &- before.down)   // the counters wrap around
+        up += Double(now.up &- before.up)
+    }
+    return (down / seconds, up / seconds)
+}
+
+/// A rate short enough to fit under an icon: "0K", "850K", "1.2M", "12M".
+func shortRate(_ bytesPerSecond: Double) -> String {
+    let kilo = bytesPerSecond / 1000
+    if kilo < 1000 { return "\(Int(kilo.rounded()))K" }
+    let mega = kilo / 1000
+    return mega < 10 ? String(format: "%.1fM", mega) : "\(Int(mega.rounded()))M"
+}
+
 /// Memory in use the way Activity Monitor counts it: app memory (internal less purgeable), wired and compressed pages.
 func memoryUsed(internalPages: UInt64, purgeable: UInt64, wired: UInt64, compressed: UInt64, pageSize: UInt64) -> UInt64 {
     (internalPages - min(purgeable, internalPages) + wired + compressed) * pageSize

@@ -1,4 +1,9 @@
 /// Red, green and blue (0...1) of a "#RRGGBB" string; nil when it is not one.
+/// "#RRGGBB" for colour components 0...1, clamped.
+func hexString(_ r: Double, _ g: Double, _ b: Double) -> String {
+    "#" + [r, g, b].map { String(format: "%02X", Int((min(max($0, 0), 1) * 255).rounded())) }.joined()
+}
+
 func hexRGB(_ hex: String) -> (r: Double, g: Double, b: Double)? {
     let digits = hex.hasPrefix("#") ? hex.dropFirst() : Substring(hex)
     guard digits.count == 6, let value = Int(digits, radix: 16) else { return nil }
