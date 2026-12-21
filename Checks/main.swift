@@ -479,6 +479,9 @@ assert(pins.count == 2 && clipMatches(pins, query: "", limit: 15, notes: false).
 pins = clipHistory(pins, adding: ClipEntry(date: clipNow, text: "keep me"), now: clipNow)
 assert(pins.count == 2 && pins[0].isPinned && pins[0].date == clipNow)
 let copiesTab = clipCopies(clips, query: "", limit: 15, lastNote: true)
+assert(clipShortcut(0, noteFirst: true) == 0 && clipShortcut(1, noteFirst: true) == 1 && clipShortcut(9, noteFirst: true) == 9 && clipShortcut(10, noteFirst: true) == nil)
+assert(clipShortcut(0, noteFirst: false) == 1 && clipShortcut(9, noteFirst: false) == nil)
+assert(clipIndex(digit: 0, noteFirst: true) == 0 && clipIndex(digit: 1, noteFirst: true) == 1 && clipIndex(digit: 0, noteFirst: false) == nil && clipIndex(digit: 1, noteFirst: false) == 0)
 assert(copiesTab.first == clipNote && copiesTab.filter { $0.text == "Hello" }.count == 1)   // the note leads and its copy is not repeated
 assert(!clipCopies(clips, query: "", limit: 15, lastNote: false).contains(clipNote))   // the same note again replaces it
 assert(noteHTML("a < b & c\nd") == "<div>a &lt; b &amp; c<br>d</div>")

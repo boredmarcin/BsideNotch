@@ -42,6 +42,15 @@ func clipCopies(_ entries: [ClipEntry], query: String, limit: Int, lastNote: Boo
     return [note] + copies.filter { !$0.sameContent(as: note) }.prefix(limit - 1)
 }
 
+/// The Cmd-digit of a row: with the last note on top of the Copies tab it is ⌘0 and the copies are ⌘1-9, otherwise the rows are ⌘1-9.
+func clipShortcut(_ index: Int, noteFirst: Bool) -> Int? {
+    let digit = noteFirst ? index : index + 1
+    return digit <= 9 ? digit : nil
+}
+
+/// The row a Cmd-digit pastes; the inverse of `clipShortcut`.
+func clipIndex(digit: Int, noteFirst: Bool) -> Int? { noteFirst ? digit : digit == 0 ? nil : digit - 1 }
+
 /// The newest `limit` entries whose text contains `query` (any case); an empty query matches everything, images included.
 /// `notes` narrows the list to notes (true) or to copies (false).
 func clipMatches(_ entries: [ClipEntry], query: String, limit: Int, notes: Bool? = nil) -> [ClipEntry] {

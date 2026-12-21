@@ -9,6 +9,7 @@
 - Color picker on the left strip (Settings > System & Tools, off by default): click the eyedropper, then anywhere on screen; the colour is copied as #RRGGBB, with a badge at the pointer. Hovering the eyedropper shows the last five colours; click one to copy it again.
 
 ### Changed
+- ⌘⇧V: ⌘1 pastes the newest copy and Return starts on it; the last quick note at the top of the Copies tab moved to ⌘0.
 - Settings > Processor & Memory is now System & Tools.
 
 ## 0.2.3 - 2026-12-18

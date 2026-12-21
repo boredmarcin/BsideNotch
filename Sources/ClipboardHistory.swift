@@ -311,7 +311,7 @@ import SwiftUI
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { _ in
             MainActor.assumeIsolated { ClipboardHistory.shared.close() }
         }
-        // Arrows, Return, Escape and Cmd-1...9 drive the list; every other key goes to the search field.
+        // Arrows, Return, Escape and Cmd-0...9 drive the list; every other key goes to the search field.
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             MainActor.assumeIsolated { ClipboardHistory.shared.handleKey(event, state) } ? nil : event
         }
@@ -331,8 +331,8 @@ import SwiftUI
             if shown.indices.contains(state.selection) { togglePin(shown[state.selection]) }
         default:
             guard event.modifierFlags.contains(.command), let digit = Int(event.charactersIgnoringModifiers ?? ""),
-                  shown.indices.contains(digit - 1) else { return false }
-            paste(shown[digit - 1])
+                  let index = clipIndex(digit: digit, noteFirst: state.noteFirst), shown.indices.contains(index) else { return false }
+            paste(shown[index])
         }
         return true
     }
@@ -360,10 +360,13 @@ import SwiftUI
 
 /// What the panel's search field and list share with the key handling.
 @MainActor @Observable final class ClipPanelState {
-    var query = "" { didSet { selection = 0 } }
+    var query = "" { didSet { selection = home } }
     var selection = 0
     var visible = false
-    var notes = false { didSet { selection = 0 } }   // the Notes tab is showing
+    var notes = false { didSet { selection = home } }   // the Notes tab is showing
+    /// The Copies tab starts with the last note (⌘0); Return and ⌘1 go to the newest copy under it.
+    var noteFirst: Bool { !notes && shown.first?.isNote == true }
+    var home: Int { noteFirst && shown.count > 1 ? 1 : 0 }
     var tabs: Bool { ClipboardHistory.copiesOn && ClipboardHistory.notesOn }
     var shown: [ClipEntry] {
         let all = ClipboardHistory.shared.entries
@@ -421,7 +424,7 @@ struct ClipboardPanelView: View {
                             if entry.isNote, !state.notes {
                                 Text("Last note").font(.system(size: 11)).foregroundStyle(.secondary).fixedSize()
                             }
-                            Text(index == state.selection ? "↵" : index < 9 ? "⌘\(index + 1)" : "")
+                            Text(index == state.selection ? "↵" : clipShortcut(index, noteFirst: state.noteFirst).map { "⌘\($0)" } ?? "")
                                 .font(.system(size: 11)).foregroundStyle(.secondary)
                         }
                         .padding(.horizontal, 8)
