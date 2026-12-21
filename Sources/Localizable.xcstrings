@@ -1,6 +1,150 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Getting ready…": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przygotowuję…"
+          }
+        }
+      }
+    },
+    "Text copied": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekst skopiowany"
+          }
+        }
+      }
+    },
+    "No text found": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie ma tekstu"
+          }
+        }
+      }
+    },
+    "Reading text…": {
+      "extractionState": "manual",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czytam tekst…"
+          }
+        }
+      }
+    },
+    "Copy Text": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiuj tekst"
+          }
+        }
+      }
+    },
+    "Text copied in one of these apps keeps its formatting - for apps where you move styled text or cells around, such as word processors and spreadsheets.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekst skopiowany w jednej z tych apek zachowuje formatowanie - dla apek, w których przenosisz sformatowany tekst albo komórki, np. edytorów tekstu i arkuszy."
+          }
+        }
+      }
+    },
+    "Formatting kept in apps": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formatowanie zostaje w apkach"
+          }
+        }
+      }
+    },
+    "Works with a plain ⌘C and ⌘V, also with the history off. Without formatting, text loses its font, bold, links and tables. Links lose utm_…, fbclid, gclid and similar parts. Copies with a picture in them, files and secret copies are left as they are.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Działa przy zwykłym ⌘C i ⌘V, także z wyłączoną historią. Bez formatowania tekst traci krój pisma, pogrubienia, linki i tabele. Linki tracą utm_…, fbclid, gclid i podobne dopiski. Kopie z obrazem w środku, pliki i tajne kopie zostają bez zmian."
+          }
+        }
+      }
+    },
+    "Every copy": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Każda kopia"
+          }
+        }
+      }
+    },
+    "Remove tracking from copied links": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuwaj śledzenie z kopiowanych linków"
+          }
+        }
+      }
+    },
+    "Remove formatting from copied text": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuwaj formatowanie z kopiowanego tekstu"
+          }
+        }
+      }
+    },
+    "Marked %lld": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaznaczone jako %lld"
+          }
+        }
+      }
+    },
+    "↩ pastes the marked ones together: %lld": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ wkleja zaznaczone razem: %lld"
+          }
+        }
+      }
+    },
+    "⌘↩ marks several to paste together": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘↩ zaznacza kilka do wklejenia razem"
+          }
+        }
+      }
+    },
     "": {
       "localizations": {
         "pl": {
@@ -2010,12 +2154,12 @@
         }
       }
     },
-    "Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once (⌘0 the last note), ⌘P pins the selected copy so it stays, right under the newest one. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied. ⌘⇧1 opens a field for a note: Return keeps it, Escape throws it away. Notes sit on their own tab under ⌘⇧V (Tab switches) and stay until you remove them.": {
+    "Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once (⌘0 the last note), ⌘P pins the selected copy so it stays, right under the newest one, ⌘Return or ⌘-click marks several texts and Return pastes them one under another. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied. ⌘⇧1 opens a field for a note: Return keeps it, Escape throws it away. Notes sit on their own tab under ⌘⇧V (Tab switches) and stay until you remove them.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Przechowuje kopiowany tekst i obrazy przez 7 dni, tylko na tym Macu. ⌘⇧V pokazuje ostatnie 15: strzałki wybierają, Return wkleja, ⌘1-9 wklejają od razu (⌘0 ostatnią notatkę), ⌘P przypina zaznaczoną kopię - zostaje na stałe, zaraz pod najnowszą. Kopie oznaczone przez menedżery haseł jako tajne są pomijane. Wklejanie wymaga Dostępności; bez niej pozycja jest tylko kopiowana. ⌘⇧1 otwiera pole na notatkę: Return ją zapisuje, Escape odrzuca. Notatki mają własną zakładkę pod ⌘⇧V (przełącza Tab) i zostają, dopóki ich nie usuniesz."
+            "value": "Przechowuje kopiowany tekst i obrazy przez 7 dni, tylko na tym Macu. ⌘⇧V pokazuje ostatnie 15: strzałki wybierają, Return wkleja, ⌘1-9 wklejają od razu (⌘0 ostatnią notatkę), ⌘P przypina zaznaczoną kopię - zostaje na stałe, zaraz pod najnowszą, ⌘Return albo ⌘-klik zaznacza kilka tekstów, a Return wkleja je jeden pod drugim. Kopie oznaczone przez menedżery haseł jako tajne są pomijane. Wklejanie wymaga Dostępności; bez niej pozycja jest tylko kopiowana. ⌘⇧1 otwiera pole na notatkę: Return ją zapisuje, Escape odrzuca. Notatki mają własną zakładkę pod ⌘⇧V (przełącza Tab) i zostają, dopóki ich nie usuniesz."
           }
         }
       }
@@ -3110,12 +3254,12 @@
         }
       }
     },
-    "Select an area, then pick Copy or Save in the drawer at the right edge, or drag the shot out. Left alone, it is copied when the bar runs out; the x throws it away. Shots also wait in the tray. With the screen frozen, whatever is open - a slid-out strip, a menu - stays in the shot; Esc cancels.": {
+    "Select an area, then pick Copy, Save or Copy Text (the text in the shot, read on this Mac) in the drawer at the right edge, or drag the shot out. Left alone, it is copied when the bar runs out; the x throws it away. Shots also wait in the tray. With the screen frozen, whatever is open - a slid-out strip, a menu - stays in the shot; Esc cancels.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zaznacz obszar, potem wybierz Kopiuj albo Zapisz w szufladzie przy prawej krawędzi albo wyciągnij zrzut. Zostawiony sam, skopiuje się, gdy pasek dobiegnie końca; x go wyrzuca. Zrzuty czekają też na półce. Przy zamrożonym ekranie to, co otwarte - wysunięty pasek, menu - zostaje na zrzucie; Esc anuluje."
+            "value": "Zaznacz obszar, potem w szufladzie przy prawej krawędzi wybierz Kopiuj, Zapisz albo Kopiuj tekst (tekst ze zrzutu, czytany na tym Macu) albo wyciągnij zrzut. Zostawiony sam, skopiuje się, gdy pasek dobiegnie końca; x go wyrzuca. Zrzuty czekają też na półce. Przy zamrożonym ekranie to, co otwarte - wysunięty pasek, menu - zostaje na zrzucie; Esc anuluje."
           }
         }
       }

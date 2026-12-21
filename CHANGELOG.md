@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+- Remove formatting from copied text (Settings > Clipboard, off by default): every ⌘C leaves plain text for ⌘V, with a list of apps whose copies keep their formatting.
+- Remove tracking from copied links (Settings > Clipboard, off by default): utm_…, fbclid, gclid and similar parts go, the rest of the address stays.
+- Paste several copies together: in the ⌘⇧V panel ⌘Return or ⌘-click marks texts, Return pastes them one under another in the order they were marked.
+- Copy Text in the screenshot drawer copies the text in the shot, read on the Mac.
+
 ### Fixed
 - ⌘⇧V: ⌘1 and Return paste the newest copy also when some copies are pinned; pinned ones are listed right under it.
 - ⌘P keeps the same copy selected after it moves, so pressing it again unpins that copy. It no longer acts on the last note.

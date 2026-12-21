@@ -49,8 +49,10 @@ A thin black line sits on each edge; push the cursor against it and a bump slide
 
 ## Anywhere
 
-- **Clipboard history** - Cmd+Shift+V opens the last 15 things you copied (text and images) with search; Return pastes. A week of history is kept and can be browsed in Settings. Cmd+P pins a copy so it stays and lists first
+- **Clipboard history** - Cmd+Shift+V opens the last 15 things you copied (text and images) with search; Return pastes. A week of history is kept and can be browsed in Settings. Cmd+P pins a copy so it stays and lists first; Cmd+Return marks several to paste together
+- **Cleaner copies** - every copied text without its formatting and every copied link without tracking parameters, each with its own switch
 - **Quick notes** - Cmd+Shift+1 opens a field, Return keeps the note; notes have their own tab in the clipboard window and can also go to a note in the Notes app
+- **Screenshots** - Cmd+Shift+2, then copy, save, drag out or copy the text in the shot (read on the Mac)
 - **Snippets** - type a shortcut such as `:sig` in any app and it is replaced by its text
 - **Three looks** for the strips: black, dark glass, or the system's Liquid Glass (experimental)
 - **Hidden in apps** you choose, e.g. games or full-screen video, and **shortcuts left to apps** that use ⌘⇧V, ⌘⇧1 or ⌘⇧2 themselves, e.g. photo editors
@@ -78,7 +80,7 @@ The GitHub page is off until you turn it on in Settings > GitHub. It then asks a
 
 A screenshot taken with Cmd+Shift+2 is copied to the clipboard on its own after 8 seconds unless you close it first, so it also reaches Universal Clipboard and clipboard managers. Shots kept in the tray are deleted when they leave it and when BsideNotch quits.
 
-Clipboard history is off until you turn it on. It keeps copied text and images for 7 days in `~/Library/Application Support/BsideNotch/Clipboard`, readable only by your account, and removes older ones by itself. Copies that password managers mark as secret, and copied files, are not recorded. Quick notes typed under ⌘⇧1 are kept in the same folder until you remove them. With "Also add quick notes to the Notes app" on, each one is also added to a note in Notes (macOS asks for permission to control Notes the first time).
+Clipboard history is off until you turn it on. It keeps copied text and images for 7 days in `~/Library/Application Support/BsideNotch/Clipboard`, readable only by your account, and removes older ones by itself. Copies that password managers mark as secret, and copied files, are not recorded. Removing formatting and link tracking also works with the history off; nothing is stored then. Quick notes typed under ⌘⇧1 are kept in the same folder until you remove them. With "Also add quick notes to the Notes app" on, each one is also added to a note in Notes (macOS asks for permission to control Notes the first time).
 
 The desktop widget reads the figures from `~/Library/Application Support/BsideNotch/Widget/agents.json` (limits, project names of live sessions, cost); BsideNotch rewrites the file when they change and deletes it when it quits. The widget runs sandboxed and may read only that folder.
 

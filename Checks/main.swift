@@ -506,6 +506,14 @@ assert(noteHTML("a < b & c\nd") == "<div>a &lt; b &amp; c<br>d</div>")
 let noteScript = notesAppendScript(title: "My \"notes\"", text: "say \"hi\"\\")
 assert(noteScript.contains("whose name is \"My \\\"notes\\\"\""))                       // quotes cannot end the AppleScript string
 assert(noteScript.contains("<div><h1>My \\\"notes\\\"</h1></div><div>say \\\"hi\\\"\\\\</div>"))
+assert(hasFormatting(["public.html", "public.utf8-plain-text"]) && !hasFormatting(["public.utf8-plain-text"]))
+assert(!hasFormatting(["public.rtf", "public.tiff", "public.utf8-plain-text"]))   // cells and drawings stay whole
+assert(cleanLink("https://a.pl/x?utm_source=n&id=5&fbclid=Q#s?utm_a=1") == "https://a.pl/x?id=5#s?utm_a=1")
+assert(cleanLink(" https://a.pl/x?UTM_Medium=n\n") == "https://a.pl/x" && cleanLink("https://a.pl/ż?q=a%20b&gclid=1") == "https://a.pl/ż?q=a%20b")
+assert(cleanLink("https://youtu.be/abc?si=x&t=10") == "https://youtu.be/abc?t=10" && cleanLink("https://shop.pl/?si=x") == nil)
+assert(cleanLink("https://a.pl/x?id=5") == nil && cleanLink("see https://a.pl/?utm_source=n") == nil && cleanLink("utm_source=1") == nil)
+let joined = [ClipEntry(date: clipNow, text: "one"), ClipEntry(date: clipNow, text: "two"), ClipEntry(date: clipNow, digest: "d")]
+assert(clipMerged(joined, marked: [joined[1].id, joined[2].id, joined[0].id]) == "two\none" && clipMerged(joined, marked: [UUID()]) == nil)
 print("ClipboardLogic OK")
 
 // SnippetLogic

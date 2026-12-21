@@ -1,9 +1,10 @@
 import AppKit
 import Carbon.HIToolbox
 import SwiftUI
+import Vision
 
 /// Cmd-Shift-2: an area picked on the frozen screen (or with the system picker), then a drawer slides out of the right screen edge with the shot,
-/// Copy, Save and a close button. Left alone, it copies the shot and closes (a thin bar counts down, hover pauses it).
+/// Copy, Save, Copy Text and a close button. Left alone, it copies the shot and closes (a thin bar counts down, hover pauses it).
 @MainActor final class ScreenshotTool {
     static let shared = ScreenshotTool()
     var onShot: ((URL) -> Void)?
@@ -23,6 +24,7 @@ import SwiftUI
     private var hide: Task<Void, Never>?
     private var capturing = false
     private var hovered = false
+    private var textPrepared = false
     private let freeze = ScreenFreeze()
     private var askedForScreen = false
 
@@ -132,6 +134,7 @@ import SwiftUI
         panel.orderFrontRegardless()
         withAnimation(Self.slide) { model.shown = true }
         startCountdown(Self.autoCopy)
+        prepareText(image)
     }
 
     private func makePanel() -> NSPanel {
@@ -144,6 +147,7 @@ import SwiftUI
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         let host = NSHostingView(rootView: ShotCard(model: model, onCopy: { [weak self] in self?.done(copy: true) },
                                                              onSave: { [weak self] in self?.save() },
+                                                             onText: { [weak self] in self?.copyText() },
                                                              onDiscard: { [weak self] in self?.close(keep: false) },
                                                              onHover: { [weak self] in self?.hovering($0) }))
         host.sizingOptions = []
@@ -209,16 +213,65 @@ import SwiftUI
             scheduleHide(after: 0.8)
         } catch {
             log.error("screenshot save failed: \(error.localizedDescription, privacy: .public)")
-            // The message, then the buttons again: the shot can still be copied, or saved once the folder works.
-            model.countdown = nil
-            model.status = "Could not save"
+            failed("Could not save")
+        }
+    }
+
+    /// The message, then the buttons again: the shot can still be copied, or saved once the folder works.
+    private func failed(_ message: String) {
+        model.countdown = nil
+        model.status = message
+        hide?.cancel()
+        hide = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self else { return }
+            self.model.status = nil
+            if !self.hovered { self.startCountdown(3) }
+        }
+    }
+
+    /// The first use of text recognition by a new copy of the app waits up to a minute while macOS prepares it.
+    /// The first shot of a run starts that in the background, so Copy Text rarely has to wait.
+    private func prepareText(_ image: NSImage) {
+        guard !textPrepared, let picture = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+        textPrepared = true
+        Task(priority: .utility) { _ = await Self.readText(picture) }
+    }
+
+    /// Copies the text in the shot, read on this Mac.
+    private func copyText() {
+        guard let image = model.image, let picture = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+        hide?.cancel()
+        model.countdown = nil
+        model.status = "Reading text…"
+        hide = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            self?.model.status = "Getting ready…"
+        }
+        Task {
+            let text = await Self.readText(picture)
+            guard model.shown, model.image === image else { return }   // closed or replaced by a newer shot meanwhile
             hide?.cancel()
-            hide = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(2))
-                guard !Task.isCancelled, let self else { return }
-                self.model.status = nil
-                if !self.hovered { self.startCountdown(3) }
-            }
+            guard let text else { return failed("No text found") }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            model.status = "Text copied"
+            scheduleHide(after: 0.8)
+        }
+    }
+
+    /// Lines of text in the picture, top to bottom; nil when there are none.
+    @concurrent nonisolated private static func readText(_ picture: CGImage) async -> String? {
+        var request = RecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.automaticallyDetectsLanguage = true
+        do {
+            let lines = try await request.perform(on: picture).compactMap { $0.topCandidates(1).first?.string }
+            return lines.isEmpty ? nil : lines.joined(separator: "\n")
+        } catch {
+            log.error("text recognition failed: \(error.localizedDescription, privacy: .public)")
+            return nil
         }
     }
 
@@ -264,12 +317,14 @@ import SwiftUI
 struct ShotCard: View {
     static let fillet: CGFloat = 10
     static let icon: CGFloat = 28
+    private static let statusSymbols = ["Could not save": "exclamationmark.triangle.fill", "No text found": "exclamationmark.triangle.fill", "Reading text…": "text.viewfinder", "Getting ready…": "hourglass"]
     static let width: CGFloat = 12 + icon + 8 + 150 + 12
     static let height: CGFloat = 2 * fillet + 12 + 96 + 8 + 2 + 12
 
     let model: ShotModel
     let onCopy: () -> Void
     let onSave: () -> Void
+    let onText: () -> Void
     let onDiscard: () -> Void
     let onHover: (Bool) -> Void
 
@@ -278,6 +333,7 @@ struct ShotCard: View {
             VStack(spacing: 6) {
                 ShotButton(symbol: "doc.on.doc", help: "Copy", action: onCopy)
                 ShotButton(symbol: "square.and.arrow.down", help: "Save", action: onSave)
+                ShotButton(symbol: "text.viewfinder", help: "Copy Text", action: onText)
             }
             .frame(height: 96)   // centred on the shot
             .disabled(model.status != nil)
@@ -292,7 +348,7 @@ struct ShotCard: View {
                         .onDrag { NSItemProvider(contentsOf: model.file) ?? NSItemProvider(object: image) }
                         .overlay {
                             if let status = model.status {
-                                Label(localized(status), systemImage: status == "Could not save" ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                                Label(localized(status), systemImage: Self.statusSymbols[status] ?? "checkmark.circle.fill")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 10)

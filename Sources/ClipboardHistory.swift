@@ -53,7 +53,8 @@ import SwiftUI
                 MainActor.assumeIsolated { ClipboardHistory.shared.expire() }
             }
         }
-        watch(Self.copiesOn)
+        // Tidied copies have to be ready before the paste that follows, so the pasteboard is looked at more often.
+        watch(every: Self.tidies ? 0.15 : Self.copiesOn ? 0.5 : nil)
         applyShortcuts()
         if !Self.copiesOn && !Self.notesOn { close() }
         if !Self.notesOn { closeNote() }
@@ -72,14 +73,17 @@ import SwiftUI
     static var copiesOn: Bool { Demo.on || Prefs.bool(Prefs.clipboard) }
     static var notesOn: Bool { Demo.on || Prefs.bool(Prefs.notes) }
 
-    /// The pasteboard is polled only while the history of copies is on.
-    private func watch(_ on: Bool) {
-        guard on != (timer != nil) else { return }
+    /// Copies are changed as they are made: formatting or link tracking goes.
+    private static var tidies: Bool { !Demo.on && (Prefs.bool(Prefs.plainCopies) || Prefs.bool(Prefs.cleanLinks)) }
+
+    /// The pasteboard is polled only while the history of copies or the tidying is on (nil = off).
+    private func watch(every interval: TimeInterval?) {
+        guard interval != timer?.timeInterval else { return }
+        if timer == nil { changeCount = NSPasteboard.general.changeCount }   // what is on the pasteboard at start is not recorded
         timer?.invalidate()
         timer = nil
-        guard on else { return }
-        changeCount = NSPasteboard.general.changeCount   // what is on the pasteboard at start is not recorded
-        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
+        guard let interval else { return }
+        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
             MainActor.assumeIsolated { ClipboardHistory.shared.poll() }
         }
     }
@@ -118,6 +122,22 @@ import SwiftUI
         }
     }
 
+    /// Tidies the copied text when that is on: writes it back without formatting, a web address without tracking parameters.
+    /// Returns the text the pasteboard then holds. Copies with a picture or of several items stay as they are.
+    private func tidied(_ text: String, on board: NSPasteboard, types: [String], app: String?) -> String {
+        guard Self.tidies, !hasPicture(types), board.pasteboardItems?.count == 1 else { return text }
+        let link = Prefs.bool(Prefs.cleanLinks) ? cleanLink(text) : nil
+        let plain = Prefs.bool(Prefs.plainCopies) && hasFormatting(types) && !Prefs.list(Prefs.plainExcept).contains(app ?? "")
+        guard link != nil || plain else { return text }
+        let url = types.contains(NSPasteboard.PasteboardType.URL.rawValue) ? link ?? board.string(forType: .URL) : nil
+        guard board.changeCount == changeCount else { return text }   // something newer was copied meanwhile
+        board.clearContents()
+        board.setString(link ?? text, forType: .string)
+        if let url { board.setString(url, forType: .URL) }
+        changeCount = board.changeCount
+        return link ?? text
+    }
+
     /// Records the pasteboard's content when it changed: text first, otherwise an image; files and marked copies are left out.
     private func poll() {
         let board = NSPasteboard.general
@@ -130,9 +150,11 @@ import SwiftUI
         guard !types.contains(.fileURL), !types.contains(where: { Self.skipped.contains($0.rawValue) }) else { return }
         let app = changeCount == noteChange ? ClipEntry.noteApp : NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         if let text = board.string(forType: .string) {
-            guard unchanged, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, text.utf8.count <= 1_000_000 else { return }
+            guard unchanged, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            let text = tidied(text, on: board, types: types.map(\.rawValue), app: app)
+            guard Self.copiesOn, text.utf8.count <= 1_000_000 else { return }
             add(ClipEntry(date: Date(), text: text, app: app))
-        } else if let data = board.data(forType: .png) ?? board.data(forType: .tiff), let rep = NSBitmapImageRep(data: data),
+        } else if Self.copiesOn, let data = board.data(forType: .png) ?? board.data(forType: .tiff), let rep = NSBitmapImageRep(data: data),
                   let png = rep.representation(using: .png, properties: [:]), unchanged {
             let digest = SHA256.hash(data: png).map { String(format: "%02x", $0) }.joined()
             let url = Self.imageURL(digest)
@@ -324,7 +346,13 @@ import SwiftUI
         case kVK_DownArrow: state.selection = min(state.selection + 1, max(shown.count - 1, 0))
         case kVK_UpArrow: state.selection = max(state.selection - 1, 0)
         case kVK_Return, kVK_ANSI_KeypadEnter:
-            if shown.indices.contains(state.selection) { paste(shown[state.selection]) }
+            if event.modifierFlags.contains(.command) {
+                if shown.indices.contains(state.selection) { state.toggleMark(shown[state.selection]) }
+            } else if let text = clipMerged(entries, marked: state.marked) {
+                paste(ClipEntry(date: Date(), text: text))
+            } else if shown.indices.contains(state.selection) {
+                paste(shown[state.selection])
+            }
         case kVK_ANSI_P where event.modifierFlags.contains(.command) && !state.notes:
             guard shown.indices.contains(state.selection), !shown[state.selection].isNote else { break }
             let entry = shown[state.selection]
@@ -365,6 +393,12 @@ import SwiftUI
     var selection = 0
     var visible = false
     var notes = false { didSet { selection = home } }   // the Notes tab is showing
+    private(set) var marked: [ClipEntry.ID] = []   // texts to paste together, in the order they were marked; kept across searches and tabs
+    /// Marks a text for pasting together with others, or takes the mark off; images cannot be joined.
+    func toggleMark(_ entry: ClipEntry) {
+        guard entry.text != nil else { return NSSound.beep() }
+        if let i = marked.firstIndex(of: entry.id) { marked.remove(at: i) } else { marked.append(entry.id) }
+    }
     /// The Copies tab starts with the last note (⌘0); Return and ⌘1 go to the newest copy under it.
     var noteFirst: Bool { !notes && shown.first?.isNote == true }
     var home: Int { noteFirst && shown.count > 1 ? 1 : 0 }
@@ -382,7 +416,7 @@ struct ClipboardPanelView: View {
     static let visibleRows = 7      // the rest of the list scrolls
     static let width: CGFloat = 400
     static let margin: CGFloat = 40   // room in the window for the shadow and the bounce
-    static let windowSize = CGSize(width: width + 2 * margin, height: 56 + rowHeight * CGFloat(visibleRows) + 2 * margin)
+    static let windowSize = CGSize(width: width + 2 * margin, height: 80 + rowHeight * CGFloat(visibleRows) + 2 * margin)
 
     @Bindable var state: ClipPanelState
     let pick: (ClipEntry) -> Void
@@ -425,7 +459,14 @@ struct ClipboardPanelView: View {
                             if entry.isNote, !state.notes {
                                 Text("Last note").font(.system(size: 11)).foregroundStyle(.secondary).fixedSize()
                             }
-                            Text(index == state.selection ? "↵" : clipShortcut(index, noteFirst: state.noteFirst).map { "⌘\($0)" } ?? "")
+                            if let place = state.marked.firstIndex(of: entry.id) {
+                                Text("\(place + 1)").font(.system(size: 11, weight: .bold)).monospacedDigit()
+                                    .foregroundStyle(.white).frame(minWidth: 18, minHeight: 18)
+                                    .background(Color.accentColor, in: Circle())
+                                    .transition(.scale.combined(with: .opacity))
+                                    .accessibilityLabel("Marked \(place + 1)")
+                            }
+                            Text(index == state.selection && state.marked.isEmpty ? "↵" : clipShortcut(index, noteFirst: state.noteFirst).map { "⌘\($0)" } ?? "")
                                 .font(.system(size: 11)).foregroundStyle(.secondary)
                         }
                         .padding(.horizontal, 8)
@@ -433,7 +474,7 @@ struct ClipboardPanelView: View {
                         .background(index == state.selection ? AnyShapeStyle(.primary.opacity(0.18)) : AnyShapeStyle(.clear),
                                     in: RoundedRectangle(cornerRadius: 7))
                         .contentShape(Rectangle())
-                        .onTapGesture { pick(entry) }
+                        .onTapGesture { NSEvent.modifierFlags.contains(.command) ? state.toggleMark(entry) : pick(entry) }
                         .id(entry.id)
                     }
                 }
@@ -442,6 +483,12 @@ struct ClipboardPanelView: View {
                 .frame(height: Self.rowHeight * CGFloat(min(shown.count, Self.visibleRows)))
                 .onChange(of: state.selection) { if shown.indices.contains(state.selection) { proxy.scrollTo(shown[state.selection].id) } }
                 }
+                HStack {
+                    Text(state.marked.isEmpty ? "⌘↩ marks several to paste together" : "↩ pastes the marked ones together: \(state.marked.count)")
+                    Spacer()
+                }
+                .font(.system(size: 11)).foregroundStyle(.secondary)
+                .padding(.horizontal, 8).frame(height: 16)
             }
         }
         .padding(9)
@@ -460,6 +507,7 @@ struct ClipboardPanelView: View {
         .scaleEffect(state.visible ? 1 : 0.9, anchor: .top)
         .offset(y: state.visible ? 0 : -14)
         .animation(.spring(duration: 0.3, bounce: 0.2), value: shown.count)
+        .animation(.spring(duration: 0.25, bounce: 0.3), value: state.marked)
         .padding(Self.margin)
         .frame(width: Self.windowSize.width, height: Self.windowSize.height, alignment: .top)
         .onAppear {

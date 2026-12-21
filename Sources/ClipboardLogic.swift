@@ -97,3 +97,40 @@ func notesAppendScript(title: String, text: String) -> String {
     end tell
     """
 }
+
+/// Whether a copy carries formatting that can be dropped: styled text next to the plain one. A copy with a picture (cells, drawings) is left alone.
+func hasFormatting(_ types: [String]) -> Bool {
+    types.contains { ["public.rtf", "com.apple.flat-rtfd", "public.html", "com.apple.webarchive"].contains($0) } && !hasPicture(types)
+}
+
+func hasPicture(_ types: [String]) -> Bool { types.contains { ["public.png", "public.tiff", "public.jpeg"].contains($0) } }
+
+/// A copied web address without its tracking parameters; nil when the text is not a single address or has none of them.
+/// Everything else in the address stays exactly as it was.
+func cleanLink(_ text: String) -> String? {
+    let link = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !link.contains(where: \.isWhitespace), let url = URL(string: link), ["http", "https"].contains(url.scheme?.lowercased()),
+          let host = url.host()?.lowercased() else { return nil }
+    let parts = link.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
+    let address = parts[0].split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
+    guard address.count == 2 else { return nil }
+    let query = address[1].split(separator: "&", omittingEmptySubsequences: false)
+    let kept = query.filter { !isTracking($0.prefix { $0 != "=" }.lowercased(), host: host) }
+    guard kept.count < query.count else { return nil }
+    return address[0] + (kept.isEmpty ? "" : "?" + kept.joined(separator: "&")) + (parts.count == 2 ? "#" + parts[1] : "")
+}
+
+private let trackingNames: Set<String> = ["fbclid", "gclid", "gclsrc", "gbraid", "wbraid", "dclid", "gad_source", "gad_campaignid", "srsltid", "msclkid", "yclid",
+                                          "twclid", "ttclid", "li_fat_id", "igsh", "igshid", "mc_cid", "mc_eid", "_hsenc", "_hsmi", "mkt_tok", "vero_id"]
+
+private func isTracking(_ name: String, host: String) -> Bool {
+    if name.hasPrefix("utm_") || trackingNames.contains(name) { return true }
+    // "si" is a share tag only on these sites.
+    return name == "si" && ["youtube.com", "youtu.be", "spotify.com"].contains { host == $0 || host.hasSuffix("." + $0) }
+}
+
+/// Texts of the marked entries, one under another in the order they were marked; nil when none is left.
+func clipMerged(_ entries: [ClipEntry], marked: [UUID]) -> String? {
+    let texts = marked.compactMap { id in entries.first { $0.id == id }?.text }
+    return texts.isEmpty ? nil : texts.joined(separator: "\n")
+}

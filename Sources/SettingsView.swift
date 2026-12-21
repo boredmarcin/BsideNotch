@@ -1105,6 +1105,8 @@ private struct AppearancePane: View {
 
 private struct ClipboardPane: View {
     @AppStorage(Prefs.clipboard) private var clipboard = false
+    @AppStorage(Prefs.plainCopies) private var plainCopies = false
+    @AppStorage(Prefs.cleanLinks) private var cleanLinks = false
     @AppStorage(Prefs.notes) private var notes = false
     @AppStorage(Prefs.notesToApp) private var notesToApp = false
     @AppStorage(Prefs.notesAppTitle) private var notesAppTitle = "BsideNotch"
@@ -1119,7 +1121,21 @@ private struct ClipboardPane: View {
                 Toggle("Quick notes with ⌘⇧1", isOn: $notes)
                     .onChange(of: notes) { history.apply() }
             } footer: {
-                Text("Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once (⌘0 the last note), ⌘P pins the selected copy so it stays, right under the newest one. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied. ⌘⇧1 opens a field for a note: Return keeps it, Escape throws it away. Notes sit on their own tab under ⌘⇧V (Tab switches) and stay until you remove them.").foregroundStyle(.secondary)
+                Text("Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once (⌘0 the last note), ⌘P pins the selected copy so it stays, right under the newest one, ⌘Return or ⌘-click marks several texts and Return pastes them one under another. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied. ⌘⇧1 opens a field for a note: Return keeps it, Escape throws it away. Notes sit on their own tab under ⌘⇧V (Tab switches) and stay until you remove them.").foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Remove formatting from copied text", isOn: $plainCopies)
+                    .onChange(of: plainCopies) { history.apply() }
+                Toggle("Remove tracking from copied links", isOn: $cleanLinks)
+                    .onChange(of: cleanLinks) { history.apply() }
+            } header: {
+                Text("Every copy")
+            } footer: {
+                Text("Works with a plain ⌘C and ⌘V, also with the history off. Without formatting, text loses its font, bold, links and tables. Links lose utm_…, fbclid, gclid and similar parts. Copies with a picture in them, files and secret copies are left as they are.").foregroundStyle(.secondary)
+            }
+            if plainCopies {
+                AppListSection(key: Prefs.plainExcept, title: "Formatting kept in apps",
+                               footer: "Text copied in one of these apps keeps its formatting - for apps where you move styled text or cells around, such as word processors and spreadsheets.")
             }
             if notes {
                 Section {
@@ -1430,7 +1446,7 @@ private struct ScreenshotsPane: View {
             } header: {
                 Text("Screenshots")
             } footer: {
-                Text("Select an area, then pick Copy or Save in the drawer at the right edge, or drag the shot out. Left alone, it is copied when the bar runs out; the x throws it away. Shots also wait in the tray. With the screen frozen, whatever is open - a slid-out strip, a menu - stays in the shot; Esc cancels.")
+                Text("Select an area, then pick Copy, Save or Copy Text (the text in the shot, read on this Mac) in the drawer at the right edge, or drag the shot out. Left alone, it is copied when the bar runs out; the x throws it away. Shots also wait in the tray. With the screen frozen, whatever is open - a slid-out strip, a menu - stays in the shot; Esc cancels.")
                     .foregroundStyle(.secondary)
             }
         }
