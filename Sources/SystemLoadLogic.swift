@@ -14,9 +14,9 @@ struct NetBytes: Equatable {
 }
 
 /// Bytes per second down and up between two readings, over the network cards (en*) present in both: a VPN's tunnel (utun*)
-/// carries bytes that also pass through a card. Nil when no time passed.
+/// carries bytes that also pass through a card. Nil under a second: too short to tell.
 func networkRate(from old: [String: NetBytes], to new: [String: NetBytes], seconds: Double) -> (down: Double, up: Double)? {
-    guard seconds > 0 else { return nil }
+    guard seconds >= 1 else { return nil }
     var down = 0.0, up = 0.0
     for (name, now) in new where name.hasPrefix("en") {
         guard let before = old[name] else { continue }

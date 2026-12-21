@@ -480,7 +480,7 @@ struct BumpView: View {
             if let file = item.file {
                 FileThumbnail(url: file)
             } else if let swatch = item.swatch {
-                let newest = state.drawer.first?.id == item.id
+                let newest = (drawerOpen ? state.drawer : lastDrawer).first?.id == item.id
                 Circle().fill(Color(hex: swatch)).overlay(Circle().stroke(.white.opacity(newest ? 1 : 0.4), lineWidth: newest ? 2 : 1))
                     .frame(width: newest ? 20 : 16, height: newest ? 20 : 16)
             } else if Prefs.bool(Prefs.statusSymbols), let status = state.agentStatus[item.id] {

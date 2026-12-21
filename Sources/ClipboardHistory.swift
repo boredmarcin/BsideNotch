@@ -245,7 +245,6 @@ import SwiftUI
             self?.addNote(text)
             self?.closeNote()
         }))
-        host.sizingOptions = []
         let size = NoteFieldView.windowSize
         let screen = (NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main)?.visibleFrame ?? .zero
         let panel = Panel(contentRect: NSRect(x: screen.midX - size.width / 2, y: screen.midY + screen.height * 0.18 - size.height,
@@ -255,7 +254,7 @@ import SwiftUI
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.level = .popUpMenu
-        panel.contentView = host
+        panel.setFixedContent(host)
         panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)
         NSAnimationContext.runAnimationGroup { $0.duration = 0.2; panel.animator().alphaValue = 1 }
@@ -289,7 +288,6 @@ import SwiftUI
         let state = ClipPanelState()
         state.notes = !Self.copiesOn
         let host = NSHostingView(rootView: ClipboardPanelView(state: state, pick: { [weak self] in self?.paste($0) }))
-        host.sizingOptions = []
         // The window is as tall as the fullest list and clear; the card inside hangs from its top and animates on its own.
         let size = ClipboardPanelView.windowSize
         let screen = (NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main)?.visibleFrame ?? .zero
@@ -300,7 +298,7 @@ import SwiftUI
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.level = .popUpMenu
-        panel.contentView = host
+        panel.setFixedContent(host)
         // The window fades as a whole: glass inside a faded SwiftUI view loses what is behind it.
         panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)

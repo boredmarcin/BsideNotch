@@ -9,6 +9,8 @@
 - Volume keys no longer swap an open drawer (files, AirPlay, colours) for the audio outputs.
 - Network speed no longer counts VPN traffic twice.
 - The colour picker's badge stays on screen near its edges and shows over full-screen apps.
+- Network speed shows … instead of 0K until the first reading is in.
+- The colour picker's drawer no longer lights up a colour while the pointer is on its header, and the newest colour keeps its ring while the drawer closes.
 
 ## 0.2.4 - 2026-12-21
 

@@ -4,6 +4,19 @@ import SwiftUI
 
 let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
 
+extension NSPanel {
+    /// Shows a SwiftUI view in a panel of a set size. The view sits in a plain container, so its size never drives the panel's:
+    /// as the content view, it could send the window into an endless constraint pass (a crash).
+    func setFixedContent(_ host: NSHostingView<some View>) {
+        host.sizingOptions = []
+        let container = NSView(frame: NSRect(origin: .zero, size: frame.size))
+        host.frame = container.bounds
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
+        contentView = container
+    }
+}
+
 /// One borderless panel docked to a screen edge. Clicks pass through while collapsed.
 @MainActor final class EdgeController {
     let edge: Edge
@@ -24,14 +37,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
                                                     onTap: { [weak self] id in self?.tap(id) },
                                                     onDrop: { [weak self] urls in self?.drop(urls) },
                                                     onRemove: { [weak self] id in self?.removeFile(id) }))
-        host.sizingOptions = []
-        // The SwiftUI view sits in a plain container, so its size never drives the panel's:
-        // as the content view, a wide label could send the window into an endless constraint pass (a crash).
-        let container = NSView()
-        host.frame = container.bounds
-        host.autoresizingMask = [.width, .height]
-        container.addSubview(host)
-        panel.contentView = container
+        panel.setFixedContent(host)
         state.cards = edge == .left ? leftCards() : rightCards()
         reposition()
         if enabled {
@@ -257,7 +263,9 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         var inDrawer: String?
         if let drawer = drawerFrame(strip), drawer.insetBy(dx: 0, dy: -4).contains(point) {
             id = state.drawerOwner   // the drawer stays open while the pointer is in it
-            if state.drawerOwner != BumpItem.mirror { inDrawer = drawerIndex(at: point, drawer: drawer.insetBy(dx: 0, dy: -4), count: state.drawer.count,
+            var icons = drawer.insetBy(dx: 0, dy: -4)
+            if drawerLook.header > 0 { icons.size.height -= drawerLook.header + BumpView.drawerPad }   // the header on top is no icon
+            if state.drawerOwner != BumpItem.mirror { inDrawer = drawerIndex(at: point, drawer: icons, count: state.drawer.count,
                                    item: drawerLook.item, spacing: drawerLook.spacing, pad: BumpView.drawerPad).map { state.drawer[$0].id } }
         }
         let drawer = id.map(drawerItems) ?? []
@@ -404,6 +412,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         loadTimer = nil
         guard on, edge == .left, ["cpu", "ram", "net"].contains(where: { Prefs.moduleOn($0, edge: "left") }) else { return }
         cpuTicks = SystemLoad.cpuTicks()   // the first reading only sets the starting point
+        net = nil   // the speed from the last time the strip was open says nothing about now
         netBytes = (Date(), SystemLoad.networkBytes())
         readLoad()
         loadTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
@@ -419,8 +428,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         memory = SystemLoad.memory()
         if Prefs.moduleOn("net", edge: "left"), let old = netBytes {
             let now = (at: Date(), bytes: SystemLoad.networkBytes())
-            net = networkRate(from: old.bytes, to: now.bytes, seconds: now.at.timeIntervalSince(old.at)) ?? net
-            netBytes = now
+            if let rate = networkRate(from: old.bytes, to: now.bytes, seconds: now.at.timeIntervalSince(old.at)) { net = rate; netBytes = now }
         }
         updateLeftCards()
     }
@@ -440,7 +448,6 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     private func showPickedBadge(hex: String) {
         let host = NSHostingView(rootView: PickedBadge(color: Color(hex: hex), hex: hex))
         let size = host.fittingSize
-        host.sizingOptions = []
         let at = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(at, $0.frame, false) } ?? NSScreen.main
         let frame = badgeFrame(at: at, size: size, screen: screen?.frame ?? .infinite)
@@ -452,12 +459,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         panel.level = .popUpMenu
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.ignoresMouseEvents = true
-        // Same as the strip: the SwiftUI view sits in a plain container, so it never resizes the panel (a constraint loop and a crash).
-        let container = NSView(frame: NSRect(origin: .zero, size: frame.size))
-        host.frame = container.bounds
-        host.autoresizingMask = [.width, .height]
-        container.addSubview(host)
-        panel.contentView = container
+        panel.setFixedContent(host)
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { $0.duration = 0.12; panel.animator().alphaValue = 1 }

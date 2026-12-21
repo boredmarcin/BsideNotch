@@ -543,6 +543,6 @@ assert(memoryUsed(internalPages: 100, purgeable: 20, wired: 30, compressed: 10, 
 let netOld = ["en0": NetBytes(down: 4_294_967_000, up: 100), "en1": NetBytes(down: 5, up: 5), "utun3": NetBytes(down: 0, up: 0)]
 let netNew = ["en0": NetBytes(down: 704, up: 2100), "en7": NetBytes(down: 9_000, up: 9_000), "utun3": NetBytes(down: 900, up: 900)]
 assert(networkRate(from: netOld, to: netNew, seconds: 2).map { $0.down == 500 && $0.up == 1000 } == true)   // wrapped counter, new interface and VPN tunnel skipped
-assert(networkRate(from: netOld, to: netNew, seconds: 0) == nil)
+assert(networkRate(from: netOld, to: netNew, seconds: 0) == nil && networkRate(from: netOld, to: netNew, seconds: 0.01) == nil)
 assert(shortRate(0) == "0K" && shortRate(850_000) == "850K" && shortRate(1_240_000) == "1.2M" && shortRate(12_400_000) == "12M")
 print("SystemLoad OK")
