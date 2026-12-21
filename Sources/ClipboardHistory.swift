@@ -328,7 +328,10 @@ import SwiftUI
         case kVK_Return, kVK_ANSI_KeypadEnter:
             if shown.indices.contains(state.selection) { paste(shown[state.selection]) }
         case kVK_ANSI_P where event.modifierFlags.contains(.command) && !state.notes:
-            if shown.indices.contains(state.selection) { togglePin(shown[state.selection]) }
+            guard shown.indices.contains(state.selection), !shown[state.selection].isNote else { break }
+            let entry = shown[state.selection]
+            togglePin(entry)
+            state.selection = state.shown.firstIndex { $0.id == entry.id } ?? state.home   // the selection follows the row to its new place
         default:
             guard event.modifierFlags.contains(.command), let digit = Int(event.charactersIgnoringModifiers ?? ""),
                   let index = clipIndex(digit: digit, noteFirst: state.noteFirst), shown.indices.contains(index) else { return false }

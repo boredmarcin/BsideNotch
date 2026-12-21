@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- ⌘⇧V: ⌘1 and Return paste the newest copy also when some copies are pinned; pinned ones are listed right under it.
+- ⌘P keeps the same copy selected after it moves, so pressing it again unpins that copy. It no longer acts on the last note.
+- Join a call: with several calls at once, the calendar icon opens the one whose start is nearest, not the earliest.
+- Volume keys no longer swap an open drawer (files, AirPlay, colours) for the audio outputs.
+- Network speed no longer counts VPN traffic twice.
+- The colour picker's badge stays on screen near its edges and shows over full-screen apps.
+
 ## 0.2.4 - 2026-12-21
 
 ### Added

@@ -425,7 +425,6 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         updateLeftCards()
     }
 
-    /// A badge by the pointer, where the colour was picked: the colour, a check and its code; gone after a moment.
     /// Puts a picked (or recent) colour on the clipboard, moves it to the front of the recent ones and confirms it at the pointer.
     private func copyColour(_ hex: String) {
         NSPasteboard.general.clearContents()
@@ -437,18 +436,21 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         showPickedBadge(hex: hex)
     }
 
+    /// A badge by the pointer, where the colour was picked: the colour, a check and its code; gone after a moment.
     private func showPickedBadge(hex: String) {
         let host = NSHostingView(rootView: PickedBadge(color: Color(hex: hex), hex: hex))
         let size = host.fittingSize
         host.sizingOptions = []
         let at = NSEvent.mouseLocation
-        let frame = NSRect(x: at.x + 16, y: at.y - size.height - 16, width: size.width, height: size.height).integral
+        let screen = NSScreen.screens.first { NSMouseInRect(at, $0.frame, false) } ?? NSScreen.main
+        let frame = badgeFrame(at: at, size: size, screen: screen?.frame ?? .infinite)
         let panel = NSPanel(contentRect: frame,
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.level = .popUpMenu
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.ignoresMouseEvents = true
         // Same as the strip: the SwiftUI view sits in a plain container, so it never resizes the panel (a constraint loop and a crash).
         let container = NSView(frame: NSRect(origin: .zero, size: frame.size))
@@ -482,7 +484,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if edge == .left {   // outputs come and go (headphones, displays)
             outputs = Prefs.bool(Prefs.audioCard) ? AudioOutputs.list() : []
             updateLeftCards()
-            if !state.drawer.isEmpty { state.drawer = outputItems() }
+            if state.drawerOwner == BumpItem.output { state.drawer = outputItems() }
         }
         if state.cards.joined().contains(where: { $0.id == BumpItem.music[0].id }) { refreshTrack(after: 0); refreshAirPlay() }
         var active: Set<String> = Volume.muted ? [BumpItem.silent] : []

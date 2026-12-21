@@ -161,3 +161,10 @@ struct ScrollGate {
 func nextCard(_ current: Int, count: Int, delta: CGFloat) -> Int {
     min(max(current + (delta < 0 ? 1 : -1), 0), count - 1)
 }
+
+/// Frame of a badge right below and to the right of the pointer; on the other side of it where the screen ends.
+func badgeFrame(at point: CGPoint, size: CGSize, screen: CGRect, gap: CGFloat = 16) -> CGRect {
+    let x = point.x + gap + size.width <= screen.maxX ? point.x + gap : point.x - gap - size.width
+    let y = point.y - gap - size.height >= screen.minY ? point.y - gap - size.height : point.y + gap
+    return CGRect(origin: CGPoint(x: x, y: y), size: size).integral
+}

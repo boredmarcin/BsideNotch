@@ -1119,7 +1119,7 @@ private struct ClipboardPane: View {
                 Toggle("Quick notes with ⌘⇧1", isOn: $notes)
                     .onChange(of: notes) { history.apply() }
             } footer: {
-                Text("Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once (⌘0 the last note), ⌘P pins the selected copy so it stays and lists first. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied. ⌘⇧1 opens a field for a note: Return keeps it, Escape throws it away. Notes sit on their own tab under ⌘⇧V (Tab switches) and stay until you remove them.").foregroundStyle(.secondary)
+                Text("Keeps the text and images you copy for 7 days, on this Mac only. ⌘⇧V shows the last 15: arrows pick, Return pastes, ⌘1-9 paste at once (⌘0 the last note), ⌘P pins the selected copy so it stays, right under the newest one. Copies that password managers mark as secret are skipped. Pasting needs Accessibility; without it the item is only copied. ⌘⇧1 opens a field for a note: Return keeps it, Escape throws it away. Notes sit on their own tab under ⌘⇧V (Tab switches) and stay until you remove them.").foregroundStyle(.secondary)
             }
             if notes {
                 Section {

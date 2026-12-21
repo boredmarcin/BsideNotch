@@ -310,6 +310,9 @@ assert(drawerRect == CGRect(x: 38, y: 527, width: 116, height: 40))   // row 0 c
 assert(drawerIndex(at: CGPoint(x: 50, y: 530), drawer: drawerRect, count: 3, item: 28, spacing: 10, pad: 6) == 0)
 assert(drawerIndex(at: CGPoint(x: 100, y: 530), drawer: drawerRect, count: 3, item: 28, spacing: 10, pad: 6) == 1)
 assert(drawerIndex(at: CGPoint(x: 150, y: 530), drawer: drawerRect, count: 3, item: 28, spacing: 10, pad: 6) == 2)
+let badgeScreen = CGRect(x: 0, y: 0, width: 1000, height: 800)
+assert(badgeFrame(at: CGPoint(x: 100, y: 400), size: CGSize(width: 130, height: 34), screen: badgeScreen) == CGRect(x: 116, y: 350, width: 130, height: 34))
+assert(badgeFrame(at: CGPoint(x: 990, y: 5), size: CGSize(width: 130, height: 34), screen: badgeScreen) == CGRect(x: 844, y: 21, width: 130, height: 34))
 let pickRect = sideDrawerFrame(strip: dStrip, edge: .left, row: 0, rows: 2, count: 1, item: 20, spacing: 6, pad: 6, header: 40, minWidth: 120, rowPitch: 38)
 assert(pickRect == CGRect(x: 38, y: 511, width: 120, height: 72))   // header grows it around the same centre, never narrower than 120
 assert(drawerIndex(at: CGPoint(x: 100, y: 600), drawer: drawerRect, count: 3, item: 28, spacing: 10, pad: 6) == nil)
@@ -334,6 +337,8 @@ assert(meetingLink(["https://us02web.zoom.us/j/123"])?.host() == "us02web.zoom.u
 assert(meetingLink(["https://notzoom.us/j/1", "http://meet.google.com/x", "https://example.com"]) == nil)
 let call = TodayEvent(title: "Sync", start: noon + 300, end: noon + 2100, allDay: false, link: URL(string: "https://meet.google.com/a"))
 assert(joinableEvent([evs[1], call], now: noon)?.title == "Sync")
+let longCall = TodayEvent(title: "All morning", start: noon - 3 * 3600, end: noon + 3600, allDay: false, link: call.link)
+assert(joinableEvent([longCall, call], now: noon)?.title == "Sync" && joinableEvent([longCall, call], now: noon - 900)?.title == "All morning")
 assert(joinableEvent([call], now: noon - 900) == nil && joinableEvent([call], now: noon + 2100) == nil)
 print("Calendar OK")
 
@@ -480,6 +485,8 @@ var pins = clipHistory([pinOld, ClipEntry(date: clipNow - 60, text: "new")], now
 assert(pins.count == 2 && clipMatches(pins, query: "", limit: 15, notes: false).first == pinOld)
 pins = clipHistory(pins, adding: ClipEntry(date: clipNow, text: "keep me"), now: clipNow)
 assert(pins.count == 2 && pins[0].isPinned && pins[0].date == clipNow)
+let pinRows = clipCopies([ClipEntry(date: clipNow, text: "newest"), ClipEntry(date: clipNow - 5, text: "older"), pinOld, clipNote], query: "", limit: 3, lastNote: true)
+assert(pinRows.map(\.text) == ["Hello", "newest", "keep me"])   // the newest copy stays above the pinned ones
 let copiesTab = clipCopies(clips, query: "", limit: 15, lastNote: true)
 assert(clipShortcut(0, noteFirst: true) == 0 && clipShortcut(1, noteFirst: true) == 1 && clipShortcut(9, noteFirst: true) == 9 && clipShortcut(10, noteFirst: true) == nil)
 assert(clipShortcut(0, noteFirst: false) == 1 && clipShortcut(9, noteFirst: false) == nil)
@@ -533,9 +540,9 @@ print("GitHub OK")
 assert(cpuLoad(from: [100, 50, 800, 0], to: [130, 60, 860, 0]) == 40)   // 40 of 100 ticks were not idle
 assert(cpuLoad(from: [1, 1, 1, 1], to: [1, 1, 1, 1]) == nil && cpuLoad(from: [UInt32.max, 0, 0, 0], to: [9, 0, 10, 0]) == 50)   // counter wrapped
 assert(memoryUsed(internalPages: 100, purgeable: 20, wired: 30, compressed: 10, pageSize: 4) == 480)
-let netOld = ["en0": NetBytes(down: 4_294_967_000, up: 100), "en1": NetBytes(down: 5, up: 5)]
-let netNew = ["en0": NetBytes(down: 704, up: 2100), "utun3": NetBytes(down: 9_000, up: 9_000)]
-assert(networkRate(from: netOld, to: netNew, seconds: 2).map { $0.down == 500 && $0.up == 1000 } == true)   // wrapped counter, new interface skipped
+let netOld = ["en0": NetBytes(down: 4_294_967_000, up: 100), "en1": NetBytes(down: 5, up: 5), "utun3": NetBytes(down: 0, up: 0)]
+let netNew = ["en0": NetBytes(down: 704, up: 2100), "en7": NetBytes(down: 9_000, up: 9_000), "utun3": NetBytes(down: 900, up: 900)]
+assert(networkRate(from: netOld, to: netNew, seconds: 2).map { $0.down == 500 && $0.up == 1000 } == true)   // wrapped counter, new interface and VPN tunnel skipped
 assert(networkRate(from: netOld, to: netNew, seconds: 0) == nil)
 assert(shortRate(0) == "0K" && shortRate(850_000) == "850K" && shortRate(1_240_000) == "1.2M" && shortRate(12_400_000) == "12M")
 print("SystemLoad OK")

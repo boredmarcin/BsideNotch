@@ -21,9 +21,10 @@ func meetingLink(_ texts: [String?]) -> URL? {
     return nil
 }
 
-/// The call to join now: an event with a link that starts within 10 minutes or is under way.
+/// The call to join now: an event with a link that starts within 10 minutes or is under way; of several, the one whose start is nearest.
 func joinableEvent(_ events: [TodayEvent], now: Date) -> TodayEvent? {
-    events.first { $0.link != nil && !$0.allDay && $0.start.timeIntervalSince(now) <= 600 && $0.end > now }
+    events.filter { $0.link != nil && !$0.allDay && $0.start.timeIntervalSince(now) <= 600 && $0.end > now }
+        .min { abs($0.start.timeIntervalSince(now)) < abs($1.start.timeIntervalSince(now)) }
 }
 
 /// What the calendar icon shows: a dot while something is left today, and bubble lines.

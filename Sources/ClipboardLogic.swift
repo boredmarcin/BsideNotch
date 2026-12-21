@@ -34,12 +34,15 @@ func clipHistory(_ entries: [ClipEntry], adding entry: ClipEntry? = nil, now: Da
     return [entry] + kept.filter { !same($0) }
 }
 
-/// What the Copies tab lists: the newest note first (when `lastNote` is on and it matches the query), then the copies
-/// without a repeat of that note's text.
+/// What the Copies tab lists: the newest note first (when `lastNote` is on and it matches the query), then the newest copy,
+/// the pinned ones and the rest, without a repeat of that note's text.
 func clipCopies(_ entries: [ClipEntry], query: String, limit: Int, lastNote: Bool) -> [ClipEntry] {
-    let copies = clipMatches(entries, query: query, limit: limit, notes: false)
-    guard lastNote, let note = clipMatches(entries, query: query, limit: 1, notes: true).first else { return copies }
-    return [note] + copies.filter { !$0.sameContent(as: note) }.prefix(limit - 1)
+    let note = lastNote ? clipMatches(entries, query: query, limit: 1, notes: true).first : nil
+    var copies = clipMatches(entries, query: query, limit: .max, notes: false)
+    if let note { copies.removeAll { $0.sameContent(as: note) } }
+    let newest = copies.map(\.date).max()
+    if let i = copies.firstIndex(where: { $0.date == newest }) { copies.insert(copies.remove(at: i), at: 0) }
+    return Array(((note.map { [$0] } ?? []) + copies).prefix(limit))
 }
 
 /// The Cmd-digit of a row: with the last note on top of the Copies tab it is ⌘0 and the copies are ⌘1-9, otherwise the rows are ⌘1-9.
