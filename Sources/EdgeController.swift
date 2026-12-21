@@ -429,6 +429,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     private func showPickedBadge(color: NSColor, hex: String) {
         let host = NSHostingView(rootView: PickedBadge(color: Color(nsColor: color), hex: hex))
         let size = host.fittingSize
+        host.sizingOptions = []   // a self-sizing contentView loops Update Constraints and aborts
         let at = NSEvent.mouseLocation
         let panel = NSPanel(contentRect: NSRect(x: at.x + 16, y: at.y - size.height - 16, width: size.width, height: size.height),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
