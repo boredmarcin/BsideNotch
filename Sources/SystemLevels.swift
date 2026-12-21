@@ -186,14 +186,12 @@ enum KeepAwake {
 
 /// Whether any app is using a microphone or a camera right now (the same signal as the menu bar's privacy dots).
 enum Sensors {
+    /// Some process records sound. Asked per process: a device with both a microphone and speakers also runs while it only plays.
     static var micInUse: Bool {
-        audioDevices().contains { id in
-            var streams = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyStreams, mScope: kAudioDevicePropertyScopeInput, mElement: kAudioObjectPropertyElementMain)
-            var size: UInt32 = 0
-            guard AudioObjectGetPropertyDataSize(id, &streams, 0, nil, &size) == noErr, size > 0 else { return false }
-            var running = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDeviceIsRunningSomewhere, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
-            var value: UInt32 = 0, valueSize = UInt32(MemoryLayout<UInt32>.size)
-            return AudioObjectGetPropertyData(id, &running, 0, nil, &valueSize, &value) == noErr && value != 0
+        audioProcesses().contains { id in
+            var recording = AudioObjectPropertyAddress(mSelector: kAudioProcessPropertyIsRunningInput, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+            var value: UInt32 = 0, size = UInt32(MemoryLayout<UInt32>.size)
+            return AudioObjectGetPropertyData(id, &recording, 0, nil, &size, &value) == noErr && value != 0
         }
     }
 
@@ -213,8 +211,8 @@ enum Sensors {
         }
     }
 
-    private static func audioDevices() -> [AudioObjectID] {
-        var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    private static func audioProcesses() -> [AudioObjectID] {
+        var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyProcessObjectList, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
         let system = AudioObjectID(kAudioObjectSystemObject)
         var size: UInt32 = 0
         guard AudioObjectGetPropertyDataSize(system, &addr, 0, nil, &size) == noErr else { return [] }

@@ -20,6 +20,9 @@
 - GitHub: a server error keeps the last numbers and no longer blames the token.
 - Weather is retried every minute after a failed read, and its bubble no longer asks for a city that is already set.
 - The track title comes from the player that is playing, not from a paused Spotify.
+- Resumed Claude Code sessions no longer count their earlier messages twice in tokens and costs.
+- The microphone colour no longer shows while a device with a microphone only plays sound.
+- Allowing Bluetooth no longer announces devices that were already connected.
 
 ## 0.2.4 - 2026-12-21
 

@@ -12,9 +12,10 @@ enum TokenStats {
         var model: String?      // Codex: model of the latest turn
         var project: String?
         var lastAt: Date?       // time of the last counted entry
+        var ids: Set<String> = []   // Claude: messages counted from this file (ends of their ids)
     }
 
-    private static let cacheURL = URL.applicationSupportDirectory.appending(path: "BsideNotch/token-cache-5.json")
+    private static let cacheURL = URL.applicationSupportDirectory.appending(path: "BsideNotch/token-cache-6.json")
 
     /// Newest logs first. While there is a lot to read, `progress` gets what is counted so far and the share of bytes read,
     /// about once a second, so the latest days show up long before the whole window is done.
@@ -30,6 +31,8 @@ enum TokenStats {
         let window = Set((0..<days).map { dayKey(now.addingTimeInterval(-Double($0) * 86400)) })
         var result: [TokenEntry] = []
         var seen: [String: FileState] = [:]
+        // A resumed session starts with a copy of the earlier one's messages: each counts once across all files.
+        var counted = cache.values.reduce(into: Set<String>()) { $0.formUnion($1.ids) }
         let since = now.addingTimeInterval(-Double(days) * 86400)
         let files = sources.flatMap { source in recentLogs(in: source.root, since: since).map { (source: source, log: $0) } }
             .sorted { $0.log.modified > $1.log.modified }
@@ -40,7 +43,7 @@ enum TokenStats {
             let path = file.log.url.path
             var state = cache[path] ?? FileState()
             read += unread(file.log.size, cache[path])
-            self.read(file.log.url, from: &state, needle: Data(file.source.needle.utf8), claude: file.source.agent == "Claude Code")
+            self.read(file.log.url, from: &state, counted: &counted, needle: Data(file.source.needle.utf8), claude: file.source.agent == "Claude Code")
             seen[path] = state
             for (day, models) in state.days where window.contains(day) {
                 for (model, count) in models {
@@ -80,14 +83,15 @@ enum TokenStats {
     nonisolated private static let turnContext = Data(#""turn_context""#.utf8)
     nonisolated private static let cwd = Data(#""cwd""#.utf8)
 
-    nonisolated private static func read(_ url: URL, from state: inout FileState, needle: Data, claude: Bool) {
+    nonisolated private static func read(_ url: URL, from state: inout FileState, counted: inout Set<String>, needle: Data, claude: Bool) {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return }
         defer { try? handle.close() }
         let size = (try? handle.seekToEnd()) ?? 0
-        if size < state.offset { state = FileState() }   // file was rewritten
+        if size < state.offset {   // file was rewritten
+            counted.subtract(state.ids)
+            state = FileState()
+        }
         guard size > state.offset, (try? handle.seek(toOffset: state.offset)) != nil else { return }
-        // shortcut: duplicate message ids are only skipped within one scan; a repeat split across scans counts twice.
-        var ids = Set<String>()
         var pending = Data()
         while let chunk = try? handle.read(upToCount: 4 << 20), !chunk.isEmpty {
             pending.append(chunk)
@@ -103,7 +107,10 @@ enum TokenStats {
                 guard line.firstRange(of: needle) != nil else { continue }
                 if claude {
                     guard let entry = claudeTokens(line: Data(line)) else { continue }
-                    if let id = entry.id, !ids.insert(id).inserted { continue }
+                    if let id = entry.id.map({ String($0.suffix(12)) }) {
+                        guard counted.insert(id).inserted else { continue }
+                        state.ids.insert(id)
+                    }
                     guard entry.tokens.total > 0 else { continue }
                     var tokens = entry.tokens
                     tokens.seconds = workGap(from: state.lastAt, to: entry.at)
