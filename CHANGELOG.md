@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.4 - 2026-12-21
 
 ### Added
 - Join a call from the calendar: from 10 minutes before an event with a Meet, Zoom, Teams, Webex or FaceTime link until its end, the calendar bubble says so and a click on the calendar icon opens the call. Google calendars show up once the Google account is added in System Settings > Internet Accounts.
@@ -11,6 +11,9 @@
 ### Changed
 - ⌘⇧V: ⌘1 pastes the newest copy and Return starts on it; the last quick note at the top of the Copies tab moved to ⌘0.
 - Settings > Processor & Memory is now System & Tools.
+
+### Fixed
+- The area that keeps a side drawer open (files, audio outputs) now matches where the drawer is drawn.
 
 ## 0.2.3 - 2026-12-18
 
