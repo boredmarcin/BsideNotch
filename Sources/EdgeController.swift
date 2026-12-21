@@ -258,7 +258,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         if let drawer = drawerFrame(strip), drawer.insetBy(dx: 0, dy: -4).contains(point) {
             id = state.drawerOwner   // the drawer stays open while the pointer is in it
             if state.drawerOwner != BumpItem.mirror { inDrawer = drawerIndex(at: point, drawer: drawer.insetBy(dx: 0, dy: -4), count: state.drawer.count,
-                                   item: drawerItemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad).map { state.drawer[$0].id } }
+                                   item: drawerLook.item, spacing: drawerLook.spacing, pad: BumpView.drawerPad).map { state.drawer[$0].id } }
         }
         let drawer = id.map(drawerItems) ?? []
         guard id != state.hovered || inDrawer != state.drawerHovered || drawer.map(\.id) != state.drawer.map(\.id) else { return }
@@ -383,12 +383,13 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         }
         guard !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) else { return nil }
         return sideDrawerFrame(strip: strip, edge: edge, row: row, rows: state.items.count, count: state.drawer.count,
-                               item: drawerItemSize, spacing: BumpView.spacing, pad: BumpView.drawerPad,
-                               straight: strip.height - 2 * BumpView.taper, fillet: BumpView.fillet)
+                               item: drawerLook.item, spacing: drawerLook.spacing, pad: BumpView.drawerPad,
+                               straight: strip.height - 2 * BumpView.taper, fillet: BumpView.fillet, header: drawerLook.header, minWidth: drawerLook.minWidth,
+                               rowPitch: BumpView.itemSize + BumpView.spacing)
     }
 
-    /// Tray files are drawn as thumbnails, larger than the icons of other drawers.
-    private var drawerItemSize: CGFloat { state.drawerOwner == BumpItem.tray ? BumpView.traySize : BumpView.itemSize }
+    /// Tray thumbnails are larger than other drawers' icons; the colour picker's are smaller, under a header.
+    private var drawerLook: (item: CGFloat, spacing: CGFloat, header: CGFloat, minWidth: CGFloat) { BumpView.drawerLook(state.drawerOwner) }
 
     private var cpu: Double?
     private var memory: (used: UInt64, total: UInt64)?

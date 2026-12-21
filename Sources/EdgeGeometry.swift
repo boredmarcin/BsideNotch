@@ -92,13 +92,16 @@ func drawerShift(_ wanted: CGFloat, half: CGFloat, straight: CGFloat) -> CGFloat
 
 /// `big`: one icon drawn larger (a hovered tray preview); the drawer grows around it.
 /// `straight` / `fillet`: when given, the drawer stays on the straight part of the strip's side (`drawerShift`).
+/// `rowPitch`: distance between the strip's icons. `header`: room above the icons (the colour picker's name and code); `minWidth`: the drawer is never narrower.
 func sideDrawerFrame(strip: CGRect, edge: Edge, row: Int, rows: Int, count: Int, item: CGFloat, spacing: CGFloat, pad: CGFloat,
-                     big: (index: Int, size: CGFloat)? = nil, straight: CGFloat? = nil, fillet: CGFloat = 0) -> CGRect {
+                     big: (index: Int, size: CGFloat)? = nil, straight: CGFloat? = nil, fillet: CGFloat = 0,
+                     header: CGFloat = 0, minWidth: CGFloat = 0, rowPitch: CGFloat? = nil) -> CGRect {
     let pitch = item + spacing
     let grow = big.map { $0.index < count ? $0.size - item : 0 } ?? 0
-    let width = CGFloat(count) * pitch - spacing + 2 * pad + grow
-    let tall = item + grow
-    var shift = CGFloat(rows - 1) * pitch / 2 - CGFloat(row) * pitch
+    let width = max(CGFloat(count) * pitch - spacing + 2 * pad + grow, minWidth)
+    let tall = item + grow + header
+    let rowPitch = rowPitch ?? pitch   // the strip's own icons, when the drawer's are another size
+    var shift = CGFloat(rows - 1) * rowPitch / 2 - CGFloat(row) * rowPitch
     if let straight { shift = drawerShift(shift, half: tall / 2 + pad + fillet, straight: straight) }
     let midY = strip.midY + shift
     let x = edge == .left ? strip.maxX : strip.minX - width

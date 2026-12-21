@@ -310,6 +310,8 @@ assert(drawerRect == CGRect(x: 38, y: 527, width: 116, height: 40))   // row 0 c
 assert(drawerIndex(at: CGPoint(x: 50, y: 530), drawer: drawerRect, count: 3, item: 28, spacing: 10, pad: 6) == 0)
 assert(drawerIndex(at: CGPoint(x: 100, y: 530), drawer: drawerRect, count: 3, item: 28, spacing: 10, pad: 6) == 1)
 assert(drawerIndex(at: CGPoint(x: 150, y: 530), drawer: drawerRect, count: 3, item: 28, spacing: 10, pad: 6) == 2)
+let pickRect = sideDrawerFrame(strip: dStrip, edge: .left, row: 0, rows: 2, count: 1, item: 20, spacing: 6, pad: 6, header: 40, minWidth: 120, rowPitch: 38)
+assert(pickRect == CGRect(x: 38, y: 511, width: 120, height: 72))   // header grows it around the same centre, never narrower than 120
 assert(drawerIndex(at: CGPoint(x: 100, y: 600), drawer: drawerRect, count: 3, item: 28, spacing: 10, pad: 6) == nil)
 let rDrawer = sideDrawerFrame(strip: CGRect(x: 1762, y: 400, width: 38, height: 256), edge: .right, row: 0, rows: 2, count: 3, item: 28, spacing: 10, pad: 6)
 assert(rDrawer.maxX == 1762)

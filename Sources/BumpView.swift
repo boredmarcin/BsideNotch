@@ -151,6 +151,15 @@ struct BumpView: View {
     static let previewSize: CGFloat = 64   // side tray thumbnails are rendered at
     static let traySize: CGFloat = 44      // tray file in its drawer
     static let mirrorSize: CGFloat = 140
+
+    /// Size of a drawer's icons, the gap between them, room above them and the narrowest the drawer gets, by the icon it grows from.
+    static func drawerLook(_ owner: String?) -> (item: CGFloat, spacing: CGFloat, header: CGFloat, minWidth: CGFloat) {
+        switch owner {
+        case BumpItem.tray: (traySize, spacing, 0, 0)
+        case BumpItem.picker: (20, 6, 40, 120)
+        default: (itemSize, spacing, 0, 0)
+        }
+    }
     static let fillet: CGFloat = 8
     static let minContentHeight: CGFloat = 120
     static let maxItems = 6
@@ -258,9 +267,9 @@ struct BumpView: View {
             return NotchExt(mid: 0, height: side + 2 * Self.fillet, length: side)
         }
         if state.expanded, !state.drawer.isEmpty, let row = state.items.firstIndex(where: { $0.id == state.drawerOwner }) {
-            let tall = state.drawerOwner == BumpItem.tray ? Self.traySize : Self.itemSize
-            let height = tall + 2 * (Self.drawerPad + Self.fillet)
-            let length = CGFloat(state.drawer.count) * (tall + Self.spacing) - Self.spacing + 2 * Self.drawerPad
+            let look = Self.drawerLook(state.drawerOwner)
+            let height = look.item + look.header + 2 * (Self.drawerPad + Self.fillet)
+            let length = max(CGFloat(state.drawer.count) * (look.item + look.spacing) - look.spacing + 2 * Self.drawerPad, look.minWidth)
             return NotchExt(mid: -drawerShift(-(CGFloat(row) - middle) * pitch, half: height / 2, straight: straight),
                             height: height, length: length)
         }
@@ -386,11 +395,21 @@ struct BumpView: View {
 
     @ViewBuilder private var drawer: some View {
         let items = drawerOpen ? state.drawer : lastDrawer
+        let picker = items.first?.swatch
+        let look = Self.drawerLook(picker != nil ? BumpItem.picker : items.first?.file != nil ? BumpItem.tray : nil)
         if !items.isEmpty {
-            HStack(spacing: Self.spacing) {
+            VStack(alignment: .leading, spacing: 0) {
+            if let picker {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Color picker").font(.callout.weight(.semibold))
+                    Text(picker).font(.system(size: 13, weight: .semibold).monospaced())
+                }
+                .frame(height: look.header, alignment: .topLeading)
+            }
+            HStack(spacing: look.spacing) {
                 ForEach(items) { item in
                     let hovered = state.drawerHovered == item.id
-                    let side = item.file != nil ? Self.traySize : Self.itemSize
+                    let side = look.item
                     icon(item)
                         .frame(width: side, height: side)
                         .contentShape(Rectangle())
@@ -409,6 +428,8 @@ struct BumpView: View {
                         .accessibilityAddTraits(.isButton)
                 }
             }
+            }
+            .frame(minWidth: look.minWidth - 2 * Self.drawerPad, alignment: .leading)
             .padding(.horizontal, Self.drawerPad)
             .padding(.vertical, Self.drawerPad + Self.fillet)
             .foregroundStyle(.white)
@@ -459,7 +480,9 @@ struct BumpView: View {
             if let file = item.file {
                 FileThumbnail(url: file)
             } else if let swatch = item.swatch {
-                Circle().fill(Color(hex: swatch)).overlay(Circle().stroke(.white.opacity(0.5), lineWidth: 1)).frame(width: 16, height: 16)
+                let newest = state.drawer.first?.id == item.id
+                Circle().fill(Color(hex: swatch)).overlay(Circle().stroke(.white.opacity(newest ? 1 : 0.4), lineWidth: newest ? 2 : 1))
+                    .frame(width: newest ? 20 : 16, height: newest ? 20 : 16)
             } else if Prefs.bool(Prefs.statusSymbols), let status = state.agentStatus[item.id] {
                 Image(systemName: status.symbol).font(.system(size: 11, weight: .bold)).transition(.scale.combined(with: .opacity))
             } else if let logo = item.logo {
