@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-21
 
 ### Added
 - Remove formatting from copied text (Settings > Clipboard, off by default): every ⌘C leaves plain text for ⌘V, with a list of apps whose copies keep their formatting.
