@@ -65,11 +65,11 @@ extension NSPanel {
     /// Right strip cards: AI agents (with the tray and pomodoro), then the calendar one scroll down.
     private func rightCards() -> [[BumpItem]] { cards(Prefs.rightLayout, defaults: Layouts.right) }
 
-    /// Pages from the layout set in Settings; modules that are off or have nothing to show leave no gap.
+    /// Pages from the layout set in Settings; modules that are off or have nothing to show leave no gap,
+    /// and what does not fit on a page goes on to an extra one right after it.
     private func cards(_ key: String, defaults: [LayoutEntry]) -> [[BumpItem]] {
         let cards = layoutPages(parseLayout(Prefs.string(key), defaults: defaults))
-            .map { Array($0.filter { Prefs.moduleOn($0, edge: edge == .left ? "left" : "right") }.flatMap(moduleItems).prefix(BumpView.maxItems)) }
-            .filter { !$0.isEmpty }
+            .flatMap { splitPage($0.filter { Prefs.moduleOn($0, edge: edge == .left ? "left" : "right") }.map(moduleItems), max: BumpView.maxItems) }
         return cards.isEmpty ? [[]] : cards
     }
 
@@ -104,7 +104,8 @@ extension NSPanel {
         case "weather":
             let now = WeatherMonitor.shared.now
             let city = Prefs.string(Prefs.weatherCity).trimmingCharacters(in: .whitespaces)
-            let lines = now.map { ["\(city)", "\(Int($0.temperature.rounded()))°"] } ?? [String(localized: "Weather"), String(localized: "Type a city in Settings > Calendar & Weather")]
+            let lines = now.map { ["\(city)", "\(Int($0.temperature.rounded()))°"] } ?? [String(localized: "Weather"), city.isEmpty ? String(localized: "Type a city in Settings > Calendar & Weather")
+                : WeatherMonitor.shared.missing ? String(localized: "City not found") : String(localized: "Checking…")]
             return [BumpItem(id: BumpItem.weather, symbol: now?.symbol ?? "cloud.sun.fill", title: lines.joined(separator: "\n"), caption: now.map { "\(Int($0.temperature.rounded()))°" })]
         case "ghReviews", "ghPulls", "ghCommits", "ghContributions":
             guard Prefs.bool(Prefs.github) || Demo.on else { return [] }
@@ -180,6 +181,7 @@ extension NSPanel {
     func applyPrefs() {
         if edge == .right {
             updateRightCards()
+            publishStatus()   // an agent hidden while it waits stops glowing
         } else {
             updateLeftCards()
         }
@@ -628,12 +630,13 @@ extension NSPanel {
     /// Right strip: blue glow while an agent waits; green / red waves when one finishes / fails.
     /// The open strip marks which agent it was with a coloured outline around its logo.
     func setActivity(waiting: Set<String>, signal: AgentActivityMonitor.Signal?, sessions: [String: String], working: Set<String>) {
-        if !waiting.subtracting(waitingAgents).isEmpty { Haptics.agent(.waiting) }
+        let hidden = Set(Prefs.list(Prefs.hiddenAgents))
+        if !waiting.subtracting(waitingAgents).subtracting(hidden).isEmpty { Haptics.agent(.waiting) }
         waitingAgents = waiting
         state.working = working
         state.agentSessions = sessions
         AppModel.shared.agentSessions = sessions
-        if let signal { mark(signal.agent, signal.signal == .done ? .done : .failed) }
+        if let signal, !hidden.contains(signal.agent) { mark(signal.agent, signal.signal == .done ? .done : .failed) }
         publishStatus()
     }
 
@@ -653,10 +656,12 @@ extension NSPanel {
     }
 
     private func publishStatus() {
+        let hidden = Prefs.list(Prefs.hiddenAgents)
         var status = recentStatus
         for agent in waitingAgents { status[agent] = .waiting }
+        status = status.filter { !hidden.contains($0.key) }
         withAnimation(.easeInOut(duration: 0.6)) {
-            state.waiting = !waitingAgents.isEmpty
+            state.waiting = status.values.contains(.waiting)
             state.agentStatus = status
         }
         AppModel.shared.agentStatus = status
@@ -723,7 +728,7 @@ extension NSPanel {
     /// Second card of the left strip: one ring per device battery. Also raises the low-battery glow
     /// and announces devices that appeared since the last read.
     func setBatteries(_ batteries: [DeviceBattery]) {
-        let items = batteries.prefix(BumpView.maxItems).map { BumpItem(id: $0.name, symbol: $0.symbol, ring: true) }
+        let items = batteries.map { BumpItem(id: $0.name, symbol: $0.symbol, ring: true) }
         // A device counts as low only on two reads in a row: one odd reading (e.g. right after it wakes) is ignored.
         let lowNow = Set(batteries.filter(\.low).map(\.name))
         let low = lowNow.intersection(lowLastRead)
@@ -749,7 +754,7 @@ extension NSPanel {
         if let event = state.event, !event.item.ring, state.usage[event.item.id] != nil, !event.leaving {
             state.event?.item.ring = true   // battery level arrived while the notice is still showing
         }
-        batteryItems = Array(items)
+        batteryItems = items
         updateLeftCards()
     }
 

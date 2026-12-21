@@ -11,6 +11,15 @@
 - The colour picker's badge stays on screen near its edges and shows over full-screen apps.
 - Network speed shows … instead of 0K until the first reading is in.
 - The colour picker's drawer no longer lights up a colour while the pointer is on its header, and the newest colour keeps its ring while the drawer closes.
+- An agent's waiting glow goes out after 30 minutes without a sign of life, e.g. when its terminal was closed on an open question.
+- Hidden agents no longer glow, wave or tap the trackpad.
+- Costs of Claude Opus 5.6 and Sonnet 5.6 are counted.
+- More than six icons on a page go on to an extra card instead of disappearing.
+- A new screenshot no longer drops the one still in the drawer; the earlier one goes to the tray.
+- A screenshot that could not be saved can be copied or saved again; the drawer used to stay open with its buttons off.
+- GitHub: a server error keeps the last numbers and no longer blames the token.
+- Weather is retried every minute after a failed read, and its bubble no longer asks for a city that is already set.
+- The track title comes from the player that is playing, not from a paused Spotify.
 
 ## 0.2.4 - 2026-12-21
 

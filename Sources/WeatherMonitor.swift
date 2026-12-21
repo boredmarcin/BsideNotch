@@ -8,36 +8,43 @@ import Observation
     private(set) var now: WeatherNow?
     private(set) var missing = false   // the city typed in was not found
     @ObservationIgnored var onChange: () -> Void = {}
-    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var place: (city: String, latitude: Double, longitude: Double)?
 
-    /// Called at launch and when the city changes: reads at once, then every half hour.
+    /// Called at launch and when the city changes: reads at once, then every half hour, or every minute until a failed read succeeds.
     func apply() {
-        timer?.invalidate()
-        timer = nil
+        reading?.cancel()
         if Demo.on { now = Demo.weather; return onChange() }
         guard Prefs.bool(Prefs.weather), !city.isEmpty else { now = nil; return onChange() }
-        timer = Timer.scheduledTimer(withTimeInterval: 1800, repeats: true) { [weak self] _ in
-            Task { @MainActor in await self?.read() }
+        reading = Task {
+            while !Task.isCancelled {
+                let done = await read()
+                try? await Task.sleep(for: .seconds(done ? 1800 : 60))
+            }
         }
-        Task { await read() }
     }
 
     private var city: String { Prefs.string(Prefs.weatherCity).trimmingCharacters(in: .whitespaces) }
 
-    private func read() async {
+    /// False when Open-Meteo could not be reached.
+    private func read() async -> Bool {
         let city = city
         if place?.city != city {
             place = nil
             now = nil
+            missing = false
+            onChange()
             var search = URLComponents(string: "https://geocoding-api.open-meteo.com/v1/search")!
             search.queryItems = [URLQueryItem(name: "name", value: city), URLQueryItem(name: "count", value: "1")]
-            guard let data = await fetch(search.url) else { return }
-            guard let found = weatherPlace(data) else { missing = city == self.city; return }
-            missing = false
+            guard let data = await fetch(search.url) else { return false }
+            guard let found = weatherPlace(data) else {
+                missing = city == self.city
+                onChange()
+                return true
+            }
             place = (city, found.latitude, found.longitude)
         }
-        guard let place else { return }
+        guard let place else { return false }
         var forecast = URLComponents(string: "https://api.open-meteo.com/v1/forecast")!
         forecast.queryItems = [
             URLQueryItem(name: "latitude", value: String(place.latitude)), URLQueryItem(name: "longitude", value: String(place.longitude)),
@@ -46,9 +53,10 @@ import Observation
             URLQueryItem(name: "timezone", value: "auto"), URLQueryItem(name: "forecast_days", value: "1"),
             URLQueryItem(name: "temperature_unit", value: Locale.current.measurementSystem == .us ? "fahrenheit" : "celsius"),
         ]
-        guard let data = await fetch(forecast.url), city == self.city else { return }
+        guard let data = await fetch(forecast.url), !Task.isCancelled, city == self.city else { return false }
         now = weatherNow(data) ?? now
         onChange()
+        return true
     }
 
     private func fetch(_ url: URL?) async -> Data? {

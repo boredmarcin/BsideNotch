@@ -205,16 +205,16 @@ print("Multi-display OK")
 
 // Agent activity
 var tracker = ActivityTracker()
-assert(tracker.apply(agent: "Claude Code", session: "a", event: "UserPromptSubmit") == nil && !tracker.isWaiting)
+assert(tracker.apply(agent: "Claude Code", session: "a", event: "UserPromptSubmit") == nil && tracker.waitingAgents().isEmpty)
 _ = tracker.apply(agent: "Claude Code", session: "a", event: "PreToolUse")
 _ = tracker.apply(agent: "Claude Code", session: "a", event: "PermissionRequest")
-assert(tracker.isWaiting)
+assert(!tracker.waitingAgents().isEmpty)
 _ = tracker.apply(agent: "Claude Code", session: "b", event: "Notification", detail: "idle_prompt")
 _ = tracker.apply(agent: "Claude Code", session: "a", event: "PostToolUse")
-assert(!tracker.isWaiting)
+assert(tracker.waitingAgents().isEmpty)
 _ = tracker.apply(agent: "Claude Code", session: "a", event: "Notification", detail: "permission_prompt")
-assert(tracker.isWaiting)
-assert(tracker.apply(agent: "Claude Code", session: "a", event: "Stop") == .done && !tracker.isWaiting)
+assert(!tracker.waitingAgents().isEmpty)
+assert(tracker.apply(agent: "Claude Code", session: "a", event: "Stop") == .done && tracker.waitingAgents().isEmpty)
 assert(tracker.apply(agent: "Codex", session: "f", event: "turn_aborted") == .failed)
 let hook = claudeHookEvent(line: Data(#"{"hook_event_name":"Notification","session_id":"s1","notification_type":"permission_prompt"}"#.utf8))!
 assert(hook.event == "Notification" && hook.session == "s1" && hook.detail == "permission_prompt")
@@ -273,11 +273,14 @@ print("Edge hit OK")
 var who = ActivityTracker()
 _ = who.apply(agent: "Claude Code", session: "x", event: "PermissionRequest")
 _ = who.apply(agent: "Claude Code", session: "y", event: "PermissionRequest")
-assert(who.waitingAgents == ["Claude Code"])
+assert(who.waitingAgents() == ["Claude Code"])
 _ = who.apply(agent: "Claude Code", session: "x", event: "PostToolUse")
-assert(who.waitingAgents == ["Claude Code"])   // session y still waits
+assert(who.waitingAgents() == ["Claude Code"])   // session y still waits
 _ = who.apply(agent: "Claude Code", session: "y", event: "Stop")
-assert(who.waitingAgents.isEmpty)
+assert(who.waitingAgents().isEmpty)
+let asked = Date(timeIntervalSince1970: 1_000_000)
+_ = who.apply(agent: "Codex", session: "z", event: "PermissionRequest", now: asked)
+assert(who.waitingAgents(now: asked + 1700) == ["Codex"] && who.waitingAgents(now: asked + 1900).isEmpty)   // terminal closed on a question
 var busy = ActivityTracker()
 let b0 = Date(timeIntervalSince1970: 2_000_000)
 _ = busy.apply(agent: "Claude Code", session: "x", event: "UserPromptSubmit", now: b0)
@@ -350,6 +353,10 @@ assert(weatherSymbol(code: 0, day: false) == "moon.stars.fill" && weatherNow(Dat
 let placeJSON = Data(#"{"results":[{"name":"Warsaw","latitude":52.23,"longitude":21.01}]}"#.utf8)
 assert(weatherPlace(placeJSON)?.latitude == 52.23 && weatherPlace(Data(#"{"results":[]}"#.utf8)) == nil)
 print("Weather OK")
+assert(splitPage([[1, 2, 3, 4], [5], [6], [7], [8]], max: 6) == [[1, 2, 3, 4, 5, 6], [7, 8]])
+assert(splitPage([[1, 2, 3, 4], [5, 6, 7]], max: 6) == [[1, 2, 3, 4], [5, 6, 7]])   // a module is not torn apart
+assert(splitPage([[1, 2, 3, 4, 5, 6, 7], [], [8]], max: 6) == [[1, 2, 3, 4, 5, 6], [7, 8]] && splitPage([[Int]](), max: 6).isEmpty)
+assert(tokenPrice(model: "claude-opus-5-6")?.read == 0.20 && tokenPrice(model: "claude-sonnet-5-6")?.output == 10)
 
 // Strip layout: parse, defaults, moves between pages, empty pages vanish
 let lay = parseLayout("music:1\nbogus:2\nsilent:2", defaults: Layouts.left)
@@ -409,6 +416,8 @@ assert(airPlayDevices("Computer\tcomputer\ttrue\nKitchen\tHomePod\tfalse\n\nbrok
 assert(appleScriptString("Marcin\'s \"Pod\" \\") == "\"Marcin\'s \\\"Pod\\\" \\\\\"")
 assert(trackText("") == nil)
 assert(trackText("- Episode 12") == "Episode 12")
+assert(currentTrack(["paused\tA - Old", "playing\tB - Now"]) == "B - Now")
+assert(currentTrack(["paused\tA - Old", "paused\tB - Older"]) == "A - Old" && currentTrack(["", "playing\t - "]) == nil)
 print("Track text OK")
 
 let zeroAccessory: [[String: Any]] = [["Type": "Accessory Source", "Name": "Magic Trackpad", "Current Capacity": 0, "Max Capacity": 100]]
@@ -535,6 +544,8 @@ assert(gitHub.mine == [GitHubPull(title: "Add x", repo: "a/c", number: 3, checks
 assert(gitHub.commitsToday == 3 && gitHub.commitRepos == ["app 3"] && gitHub.yearTotal == 9 && gitHub.days == [0, 4, 5, 0])
 assert(gitHub.streak == 2)   // today still empty: the two days before count
 assert(gitHubSummary(Data(#"{"message":"Bad credentials"}"#.utf8)) == nil)
+assert(gitHubRefused(status: 401, Data()) && gitHubRefused(status: 200, Data(#"{"errors":[{"type":"INSUFFICIENT_SCOPES"}]}"#.utf8)))
+assert(!gitHubRefused(status: 502, Data("<html>".utf8)) && !gitHubRefused(status: 200, Data(#"{"errors":[{"type":"RATE_LIMITED"}]}"#.utf8)))
 print("GitHub OK")
 
 assert(cpuLoad(from: [100, 50, 800, 0], to: [130, 60, 860, 0]) == 40)   // 40 of 100 ticks were not idle

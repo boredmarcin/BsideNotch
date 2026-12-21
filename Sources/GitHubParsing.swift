@@ -81,3 +81,10 @@ func gitHubSummary(_ data: Data) -> GitHubSummary? {
     }
     return summary
 }
+
+/// Whether GitHub turned the token down (wrong, expired, missing scopes), as opposed to a passing server error or rate limit.
+func gitHubRefused(status: Int, _ data: Data) -> Bool {
+    if status == 401 { return true }
+    let errors = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["errors"] as? [[String: Any]] ?? []
+    return errors.contains { ["INSUFFICIENT_SCOPES", "FORBIDDEN"].contains($0["type"] as? String) }
+}

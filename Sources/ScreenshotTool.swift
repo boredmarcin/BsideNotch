@@ -22,6 +22,7 @@ import SwiftUI
     private let model = ShotModel()
     private var hide: Task<Void, Never>?
     private var capturing = false
+    private var hovered = false
     private let freeze = ScreenFreeze()
     private var askedForScreen = false
 
@@ -107,6 +108,7 @@ import SwiftUI
     static let slide = Animation.spring(duration: 0.35, bounce: 0)
 
     private func show(image: NSImage, file: URL) {
+        stow(keep: true)   // an earlier shot still in the drawer goes to the tray
         // The new shot and reset buttons are in place before the slide, with no animation of their own.
         var still = Transaction()
         still.disablesAnimations = true
@@ -151,6 +153,7 @@ import SwiftUI
 
     /// Hovering stops the countdown; leaving restarts a shorter one.
     private func hovering(_ inside: Bool) {
+        hovered = inside
         guard model.shown, model.status == nil else { return }
         if inside { hide?.cancel(); model.countdown = nil } else { startCountdown(3) }
     }
@@ -206,33 +209,43 @@ import SwiftUI
             scheduleHide(after: 0.8)
         } catch {
             log.error("screenshot save failed: \(error.localizedDescription, privacy: .public)")
+            // The message, then the buttons again: the shot can still be copied, or saved once the folder works.
+            model.countdown = nil
             model.status = "Could not save"
+            hide?.cancel()
+            hide = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled, let self else { return }
+                self.model.status = nil
+                if !self.hovered { self.startCountdown(3) }
+            }
         }
     }
 
-    /// `keep`: the shot goes to the tray; the close button throws it away.
     static func stamp() -> String {
         Date.now.formatted(.verbatim("\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits) at \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)).\(minute: .twoDigits).\(second: .twoDigits)",
                                      timeZone: .current, calendar: .current))
     }
 
+    /// Takes the shot's file out of the drawer: to the tray, or thrown away.
+    private func stow(keep: Bool) {
+        guard let file = model.file else { return }
+        model.file = nil
+        guard keep else { try? FileManager.default.removeItem(at: file); return }
+        let kept = Self.folder.appending(path: "Screenshot \(Self.stamp()).png")
+        if (try? FileManager.default.moveItem(at: file, to: kept)) != nil { onShot?(kept) }
+    }
+
+    /// `keep`: the shot goes to the tray; the close button throws it away.
     private func close(keep: Bool = true) {
         hide?.cancel()
         model.countdown = nil
         withAnimation(Self.slide) { model.shown = false }
+        stow(keep: keep)
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(0.45))
             guard let self, !self.model.shown else { return }
             self.panel?.orderOut(nil)
-            if let file = self.model.file {
-                if keep {
-                    let kept = Self.folder.appending(path: "Screenshot \(Self.stamp()).png")
-                    if (try? FileManager.default.moveItem(at: file, to: kept)) != nil { self.onShot?(kept) }
-                } else {
-                    try? FileManager.default.removeItem(at: file)
-                }
-            }
-            self.model.file = nil
             self.model.image = nil
         }
     }

@@ -59,3 +59,16 @@ func moveModule(_ entries: [LayoutEntry], _ module: String, toPage page: Int, be
     }
     return compactPages(rest)
 }
+
+/// A page's modules as cards of at most `max` icons. A module moves to the next card whole; only one larger than a card is split.
+func splitPage<Item>(_ modules: [[Item]], max: Int) -> [[Item]] {
+    var cards: [[Item]] = []
+    for module in modules where !module.isEmpty {
+        if let last = cards.last, last.count + module.count <= max {
+            cards[cards.count - 1] += module
+        } else {
+            cards += stride(from: 0, to: module.count, by: max).map { Array(module[$0..<min($0 + max, module.count)]) }
+        }
+    }
+    return cards
+}

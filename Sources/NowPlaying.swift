@@ -5,23 +5,25 @@ import AppKit
 enum NowPlaying {
     private static let players = [("com.spotify.client", "Spotify"), ("com.apple.Music", "Music")]
 
-    /// "Artist - Title", or nil when neither player is running or allowed. Runs off the main thread.
+    /// "Artist - Title" of the player that is playing, else of a paused one; nil when neither player is running or allowed. Runs off the main thread.
     static func fetch(_ done: @escaping @MainActor (String?) -> Void) {
         if Demo.on { DispatchQueue.main.async { MainActor.assumeIsolated { done(Demo.track) } }; return }
         let running = players.filter { p in NSRunningApplication.runningApplications(withBundleIdentifier: p.0).isEmpty == false }
         DispatchQueue.global(qos: .userInitiated).async {
-            var text: String?
+            var replies: [String] = []
             for (_, name) in running {
                 let source = """
                 tell application "\(name)"
                     if player state is stopped then return ""
-                    return (artist of current track) & " - " & (name of current track)
+                    set mark to "paused"
+                    if player state is playing then set mark to "playing"
+                    return mark & tab & (artist of current track) & " - " & (name of current track)
                 end tell
                 """
                 var error: NSDictionary?
-                if let out = NSAppleScript(source: source)?.executeAndReturnError(&error).stringValue,
-                   let track = trackText(out) { text = track; break }
+                if let out = NSAppleScript(source: source)?.executeAndReturnError(&error).stringValue { replies.append(out) }
             }
+            let text = currentTrack(replies)
             DispatchQueue.main.async { MainActor.assumeIsolated { done(text) } }
         }
     }

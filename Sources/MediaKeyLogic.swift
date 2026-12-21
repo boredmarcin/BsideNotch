@@ -68,3 +68,13 @@ func trackText(_ reply: String) -> String? {
     if t.hasPrefix("- ") { return String(t.dropFirst(2)) }   // no artist (e.g. a podcast)
     return t
 }
+
+/// Track to show from the players' "playing<tab>track" / "paused<tab>track" replies: a playing one first, else the first paused one.
+func currentTrack(_ replies: [String]) -> String? {
+    let tracks = replies.compactMap { reply -> (playing: Bool, text: String)? in
+        let parts = reply.split(separator: "\t", maxSplits: 1).map(String.init)
+        guard parts.count == 2, let text = trackText(parts[1]) else { return nil }
+        return (parts[0] == "playing", text)
+    }
+    return (tracks.first(where: \.playing) ?? tracks.first)?.text
+}

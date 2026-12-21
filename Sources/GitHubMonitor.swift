@@ -34,11 +34,15 @@ import Security
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         let from = ISO8601DateFormatter().string(from: Calendar.current.startOfDay(for: Date()))
         request.httpBody = try? JSONSerialization.data(withJSONObject: ["query": gitHubQuery, "variables": ["from": from]])
-        guard let (data, _) = try? await URLSession.shared.data(for: request) else {
+        guard let (data, response) = try? await URLSession.shared.data(for: request) else {
             problem = String(localized: "GitHub could not be reached")   // the last summary stays while offline
             return
         }
         guard let found = gitHubSummary(data) else {
+            guard gitHubRefused(status: (response as? HTTPURLResponse)?.statusCode ?? 0, data) else {
+                problem = String(localized: "GitHub could not be reached")   // a server error: the last summary stays
+                return
+            }
             summary = nil
             problem = String(localized: "GitHub did not accept the token")
             return onChange()

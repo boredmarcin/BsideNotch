@@ -9,8 +9,11 @@ struct ActivityTracker {
     private(set) var sessions: [String: (project: String, seen: Date, cwd: String?)] = [:]   // "agent#session"
     static let idle: TimeInterval = 30 * 60   // a session with no events for this long no longer counts
 
-    var isWaiting: Bool { !waiting.isEmpty }
-    var waitingAgents: Set<String> { Set(waiting.compactMap { $0.split(separator: "#").first.map(String.init) }) }
+    /// Agents with an open question; one left without any event for `idle` no longer counts (its terminal was closed).
+    func waitingAgents(now: Date = Date()) -> Set<String> {
+        Set(waiting.filter { key in sessions[key].map { now.timeIntervalSince($0.seen) < Self.idle } ?? false }
+            .compactMap { $0.split(separator: "#").first.map(String.init) })
+    }
 
     /// Applies one event; returns a signal when a turn ended.
     mutating func apply(agent: String, session: String, event: String, detail: String? = nil, cwd: String? = nil, now: Date = Date()) -> AgentSignal? {

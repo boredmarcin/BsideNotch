@@ -14,7 +14,7 @@ enum TokenStats {
         var lastAt: Date?       // time of the last counted entry
     }
 
-    private static let cacheURL = URL.applicationSupportDirectory.appending(path: "BsideNotch/token-cache-4.json")
+    private static let cacheURL = URL.applicationSupportDirectory.appending(path: "BsideNotch/token-cache-5.json")
 
     /// Newest logs first. While there is a lot to read, `progress` gets what is counted so far and the share of bytes read,
     /// about once a second, so the latest days show up long before the whole window is done.

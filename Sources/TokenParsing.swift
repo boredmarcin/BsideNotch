@@ -73,9 +73,9 @@ func tokenPrice(model: String) -> (input: Double, write: Double, read: Double, o
     let id = model.replacingOccurrences(of: "[1m]", with: "")   // the 1M window is the default, same price
     switch id {
     case "claude-fable-5-2", "claude-mythos-5-2": return (8, 10, 0.20, 40)
-    case "claude-opus-5-5": return (4, 5, 0.20, 20)
+    case "claude-opus-5-6", "claude-opus-5-5": return (4, 5, 0.20, 20)
     case "claude-opus-5", "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6": return (5, 6.25, 0.50, 25)
-    case "claude-sonnet-5-5": return (2, 2.5, 0.10, 10)
+    case "claude-sonnet-5-6", "claude-sonnet-5-5": return (2, 2.5, 0.10, 10)
     case "claude-sonnet-5": return (2, 2.5, 0.20, 10)
     case "claude-haiku-5-5": return (0.10, 0.125, 0.01, 0.50)
     default:

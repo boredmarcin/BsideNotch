@@ -13,6 +13,7 @@ import Foundation
     private let onChange: (_ waitingAgents: Set<String>, _ signal: Signal?, _ sessions: [String: String], _ working: Set<String>) -> Void
     private var lastSessions: [String: String] = [:]
     private var lastWorking: Set<String> = []
+    private var lastWaiting: Set<String> = []
     private var tracker = ActivityTracker()
     private var timer: Timer?
     private var tick = 0
@@ -35,7 +36,6 @@ import Foundation
 
     private func poll() {
         var signal: Signal?
-        let wasWaiting = tracker.waitingAgents
         for line in Self.newLines(Self.eventsURL, offset: &claudeOffset) {
             guard let e = claudeHookEvent(line: line) else { continue }
             if let s = tracker.apply(agent: "Claude Code", session: e.session, event: e.event, detail: e.detail, cwd: e.cwd) { signal = ("Claude Code", s) }
@@ -62,14 +62,16 @@ import Foundation
         var sessions: [String: String] = [:]
         for agent in Self.agents { sessions[agent] = tracker.sessionText(agent: agent) }
         let working = tracker.workingAgents()
+        let waiting = tracker.waitingAgents()
         var live: [String: [WidgetSnapshot.Session]] = [:]
         for agent in Self.agents { live[agent] = tracker.liveSessions(agent: agent).map { .init(project: $0.project, asks: $0.asks, working: $0.working) } }
         let widgetChanged = live != WidgetFeed.sessions
         WidgetFeed.sessions = live
-        if signal != nil || tracker.waitingAgents != wasWaiting || sessions != lastSessions || working != lastWorking || widgetChanged {
+        if signal != nil || waiting != lastWaiting || sessions != lastSessions || working != lastWorking || widgetChanged {
             lastSessions = sessions
             lastWorking = working
-            onChange(tracker.waitingAgents, signal, sessions, working)
+            lastWaiting = waiting
+            onChange(waiting, signal, sessions, working)
         }
     }
 
