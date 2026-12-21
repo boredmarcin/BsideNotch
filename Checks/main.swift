@@ -506,7 +506,9 @@ print("SnippetLogic OK")
 assert(hexRGB("#FF8000").map { rgbHex($0.r, $0.g, $0.b) } == "#FF8000")
 assert(rgbHex(0, 0.02, 2) == "#0005FF")   // leading zeros kept, values clamped
 assert(hexRGB("#12345") == nil && hexRGB("nothex") == nil)
-assert(hexString(1, 0.5, 0) == "#FF8000" && hexString(-1, 2, 0.2) == "#00FF33")
+assert(rgbHex(1, 0.5, 0) == "#FF8000" && rgbHex(-1, 2, 0.2) == "#00FF33")
+assert(recentColors(["#A", "#B", "#C"], adding: "#B") == ["#B", "#A", "#C"])
+assert(recentColors(["#1", "#2", "#3", "#4", "#5"], adding: "#6") == ["#6", "#1", "#2", "#3", "#4"])
 print("ColorLogic OK")
 
 let gitHubJSON = Data(#"""

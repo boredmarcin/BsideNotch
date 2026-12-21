@@ -94,8 +94,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
             let detail = net.map { "↓ \(rate($0.down))  ↑ \(rate($0.up))" }
             return [BumpItem(id: BumpItem.net, symbol: "arrow.up.arrow.down", title: String(localized: "Network") + "\n" + (detail ?? "…"), caption: net.map { shortRate($0.down) } ?? "…")]
         case "picker":
-            let detail = pickedColor.map { String(localized: "Copied \($0)") } ?? String(localized: "Click, then pick a colour on screen")
-            return [BumpItem(id: BumpItem.picker, symbol: "eyedropper", title: String(localized: "Color picker") + "\n" + detail)]
+            return [BumpItem(id: BumpItem.picker, symbol: "eyedropper", title: String(localized: "Color picker") + "\n" + String(localized: "Click, then pick a colour on screen"))]
         case "weather":
             let now = WeatherMonitor.shared.now
             let city = Prefs.string(Prefs.weatherCity).trimmingCharacters(in: .whitespaces)
@@ -280,6 +279,7 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case BumpItem.airPlay: airPlayItems()
         case BumpItem.mirror: [BumpItem(id: "mirror-view")]
         case BumpItem.tray: trayItems()
+        case BumpItem.picker: Prefs.list(Prefs.pickedColors).map { BumpItem(id: "colour-\($0)", title: $0, swatch: $0) }
         default: []
         }
     }
@@ -395,7 +395,6 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     private var cpuTicks: [UInt32]?
     private var net: (down: Double, up: Double)?
     private var netBytes: (at: Date, bytes: [String: NetBytes])?
-    private var pickedColor: String?
     private var loadTimer: Timer?
 
     /// Processor and memory are read only while the strip is open and one of them is on it: every two seconds, nothing in the background.
@@ -426,8 +425,19 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     }
 
     /// A badge by the pointer, where the colour was picked: the colour, a check and its code; gone after a moment.
-    private func showPickedBadge(color: NSColor, hex: String) {
-        let host = NSHostingView(rootView: PickedBadge(color: Color(nsColor: color), hex: hex))
+    /// Puts a picked (or recent) colour on the clipboard, moves it to the front of the recent ones and confirms it at the pointer.
+    private func copyColour(_ hex: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(hex, forType: .string)
+        UserDefaults.standard.set(recentColors(Prefs.list(Prefs.pickedColors), adding: hex).joined(separator: "\n"), forKey: Prefs.pickedColors)
+        if state.drawerOwner == BumpItem.picker { withAnimation(BumpView.spring) { state.drawer = drawerItems(for: BumpItem.picker) } }
+        Haptics.bump()
+        log.info("colour copied \(hex, privacy: .public)")
+        showPickedBadge(hex: hex)
+    }
+
+    private func showPickedBadge(hex: String) {
+        let host = NSHostingView(rootView: PickedBadge(color: Color(hex: hex), hex: hex))
         let size = host.fittingSize
         host.sizingOptions = []
         let at = NSEvent.mouseLocation
@@ -518,15 +528,9 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
         case BumpItem.picker:
             NSColorSampler().show { [weak self] color in
                 guard let self, let rgb = color?.usingColorSpace(.sRGB) else { return }
-                let hex = hexString(rgb.redComponent, rgb.greenComponent, rgb.blueComponent)
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(hex, forType: .string)
-                pickedColor = hex
-                updateLeftCards()
-                Haptics.bump()
-                log.info("colour picked \(hex, privacy: .public)")
-                showPickedBadge(color: rgb, hex: hex)
+                copyColour(rgbHex(rgb.redComponent, rgb.greenComponent, rgb.blueComponent))
             }
+        case let id where id.hasPrefix("colour-"): copyColour(String(id.dropFirst("colour-".count)))
         case let id where AgentActivityMonitor.agents.contains(id): onAgentTap(id)
         case let id where id.hasPrefix("file-"):
             if let file = trayFiles.first(where: { "file-\($0.path)" == id }) { NSWorkspace.shared.open(file) }

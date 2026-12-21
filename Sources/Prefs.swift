@@ -50,6 +50,7 @@ enum Prefs {
     static let ramCard = "ramCard"                 // memory in use on the left strip
     static let netCard = "netCard"                 // network speed on the left strip
     static let colorPicker = "colorPicker"         // colour picker on the left strip
+    static let pickedColors = "pickedColors"       // recently picked colours, newest first, one "#RRGGBB" a line
     static let hiddenModules = "hiddenModules"     // "\n"-joined "edge.module" turned off with the eye in the page editor
     static let github = "github"                   // GitHub page on the right strip
     static let githubAuth = "githubAuth"           // "gh" (token from the GitHub CLI) | "token" (pasted, kept in the Keychain)

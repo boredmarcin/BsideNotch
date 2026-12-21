@@ -84,6 +84,7 @@ struct BumpItem: Identifiable {
     var hot = false                   // the badge takes the "waiting for you" colour
     var caption: String? = nil        // short text under a smaller symbol (the temperature)
     var file: URL? = nil              // file in the tray: its Finder icon, draggable out
+    var swatch: String? = nil         // "#RRGGBB": drawn as a dot of that colour (recent picked colours)
 }
 
 extension BumpItem {
@@ -457,6 +458,8 @@ struct BumpView: View {
         let glyph = Group {
             if let file = item.file {
                 FileThumbnail(url: file)
+            } else if let swatch = item.swatch {
+                Circle().fill(Color(hex: swatch)).overlay(Circle().stroke(.white.opacity(0.5), lineWidth: 1)).frame(width: 16, height: 16)
             } else if Prefs.bool(Prefs.statusSymbols), let status = state.agentStatus[item.id] {
                 Image(systemName: status.symbol).font(.system(size: 11, weight: .bold)).transition(.scale.combined(with: .opacity))
             } else if let logo = item.logo {

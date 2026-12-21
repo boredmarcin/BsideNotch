@@ -1456,7 +1456,7 @@ private struct SystemPane: View {
             Section {
                 Toggle("Color picker", isOn: $picker)
             } footer: {
-                Text("An eyedropper on the left strip: click it, then click anywhere on screen; the colour is copied as #RRGGBB.")
+                Text("An eyedropper on the left strip: click it, then click anywhere on screen; the colour is copied as #RRGGBB. Hover it for the last five colours, click one to copy it again.")
                     .foregroundStyle(.secondary)
             }
         }

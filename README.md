@@ -42,7 +42,7 @@ A thin black line sits on each edge; push the cursor against it and a bump slide
 - **Volume and brightness** keys show their level on the strip instead of the system HUD
 - **Silent**, **audio output** drawer, **music** controls (a sideways two-finger swipe changes the track), **keep awake**
 - **Processor and memory** load in percent, read only while the strip is open; network speed the same way
-- **Color picker** - an eyedropper on the left strip copies any colour on screen as #RRGGBB
+- **Color picker** - an eyedropper on the left strip copies any colour on screen as #RRGGBB; hover it for the last five colours, click one to copy it again
 - **Device batteries** (trackpad, AirPods, keyboard...) with a red wave when one runs low; a spin when a device connects
 - **Camera mirror** on hover, and a green / orange line while a camera or microphone is in use
 - **AirDrop** - drop files on the edge

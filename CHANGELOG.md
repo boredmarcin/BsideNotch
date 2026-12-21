@@ -6,7 +6,7 @@
 - Join a call from the calendar: from 10 minutes before an event with a Meet, Zoom, Teams, Webex or FaceTime link until its end, the calendar bubble says so and a click on the calendar icon opens the call. Google calendars show up once the Google account is added in System Settings > Internet Accounts.
 - Pinned copies in the clipboard history: ⌘P in the ⌘⇧V panel pins the selected copy; it never expires, lists first and survives Clear.
 - Network speed on the left strip (Settings > System & Tools, off by default): download speed under the icon, both directions on hover; read only while the strip is open.
-- Color picker on the left strip (Settings > System & Tools, off by default): click the eyedropper, then anywhere on screen; the colour is copied as #RRGGBB.
+- Color picker on the left strip (Settings > System & Tools, off by default): click the eyedropper, then anywhere on screen; the colour is copied as #RRGGBB, with a badge at the pointer. Hovering the eyedropper shows the last five colours; click one to copy it again.
 
 ### Changed
 - Settings > Processor & Memory is now System & Tools.
