@@ -429,16 +429,22 @@ let log = Logger(subsystem: "com.boredmarcin.BsideNotch", category: "app")
     private func showPickedBadge(color: NSColor, hex: String) {
         let host = NSHostingView(rootView: PickedBadge(color: Color(nsColor: color), hex: hex))
         let size = host.fittingSize
-        host.sizingOptions = []   // a self-sizing contentView loops Update Constraints and aborts
+        host.sizingOptions = []
         let at = NSEvent.mouseLocation
-        let panel = NSPanel(contentRect: NSRect(x: at.x + 16, y: at.y - size.height - 16, width: size.width, height: size.height),
+        let frame = NSRect(x: at.x + 16, y: at.y - size.height - 16, width: size.width, height: size.height).integral
+        let panel = NSPanel(contentRect: frame,
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.level = .popUpMenu
         panel.ignoresMouseEvents = true
-        panel.contentView = host
+        // Same as the strip: the SwiftUI view sits in a plain container, so it never resizes the panel (a constraint loop and a crash).
+        let container = NSView(frame: NSRect(origin: .zero, size: frame.size))
+        host.frame = container.bounds
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
+        panel.contentView = container
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { $0.duration = 0.12; panel.animator().alphaValue = 1 }
