@@ -1,4 +1,5 @@
 import CoreBluetooth
+import EventKit
 import ServiceManagement
 import SwiftUI
 
@@ -12,16 +13,18 @@ extension Notification.Name {
 @MainActor enum Onboarding {
     static let doneKey = "onboardingDone"
     private static var window: NSWindow?
+    private static let closeWatcher = CloseWatcher()
 
     static func show() {
         if let window { window.makeKeyAndOrderFront(nil); NSApp.activate(); return }
-        let host = NSHostingController(rootView: OnboardingView { close() })
+        let host = NSHostingController(rootView: OnboardingView { window?.close() })
         let window = NSWindow(contentViewController: host)
         window.styleMask = [.titled, .closable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
+        window.delegate = closeWatcher
         window.setContentSize(NSSize(width: 560, height: 540))
         window.center()
         self.window = window
@@ -29,10 +32,12 @@ extension Notification.Name {
         NSApp.activate()
     }
 
-    static func close() {
-        UserDefaults.standard.set(true, forKey: doneKey)
-        window?.close()
-        window = nil
+    /// Any way of closing the window finishes the guide; the next `show()` starts from the first step.
+    private final class CloseWatcher: NSObject, NSWindowDelegate {
+        func windowWillClose(_ notification: Notification) {
+            UserDefaults.standard.set(true, forKey: doneKey)
+            Onboarding.window = nil
+        }
     }
 }
 
@@ -344,7 +349,7 @@ private struct ExtrasPage: View {
     @AppStorage(Prefs.audioCard) private var output = true
     @AppStorage(Prefs.privacyGlow) private var privacy = true
     @AppStorage(Prefs.mirror) private var mirror = true
-    @State private var calendarAccess = CalendarMonitor.authorized
+    @State private var calendarAccess = EKEventStore.authorizationStatus(for: .event)
     @State private var hooks = ClaudeHooks.isInstalled
     @State private var hooksError: String?
 
@@ -362,7 +367,8 @@ private struct ExtrasPage: View {
         } controls: {
             Grid(horizontalSpacing: 10, verticalSpacing: 10) {
                 GridRow {
-                    tile("calendar", "Calendar", calendarDetail, $calendar)
+                    tile("calendar", "Calendar", calendarDetail, $calendar, action: calendarAction)
+                        .help(calendarAccess == .fullAccess || calendarAccess == .notDetermined ? "" : "Denied - turn it on in Privacy & Security")
                     tile("timer", "Pomodoro", "Timer, left edge", Binding { pomodoroEdge != "off" } set: { pomodoroEdge = $0 ? "left" : "off" })
                 }
                 GridRow {
@@ -390,20 +396,39 @@ private struct ExtrasPage: View {
         }
         .task {
             while !Task.isCancelled {
-                calendarAccess = CalendarMonitor.authorized
+                calendarAccess = EKEventStore.authorizationStatus(for: .event)
                 try? await Task.sleep(for: .seconds(1))
             }
         }
     }
 
-    private var calendarDetail: LocalizedStringKey { calendarAccess ? "Today, right edge" : "Asks for access" }
+    private var calendarDetail: LocalizedStringKey {
+        switch calendarAccess {
+        case .fullAccess: "Today, right edge"
+        case .notDetermined: calendar ? "Allow…" : "Asks for access"
+        default: "Allow in Settings…"
+        }
+    }
 
-    private func tile(_ symbol: String, _ name: LocalizedStringKey, _ detail: LocalizedStringKey, _ on: Binding<Bool>) -> some View {
+    /// What a click on the calendar tile's detail does: macOS asks only once, later the access is changed in System Settings.
+    private var calendarAction: (() -> Void)? {
+        switch calendarAccess {
+        case .fullAccess: nil
+        case .notDetermined: calendar ? { NotificationCenter.default.post(name: .requestCalendar, object: nil) } : nil
+        default: { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!) }
+        }
+    }
+
+    private func tile(_ symbol: String, _ name: LocalizedStringKey, _ detail: LocalizedStringKey, _ on: Binding<Bool>, action: (() -> Void)? = nil) -> some View {
         HStack(spacing: 10) {
             Image(systemName: symbol).font(.system(size: 15, weight: .medium)).frame(width: 22)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name).fontWeight(.medium)
-                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                if let action {
+                    Button(detail, action: action).buttonStyle(.link).font(.caption).lineLimit(1)
+                } else {
+                    Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
             Spacer(minLength: 4)
             Toggle(name, isOn: Binding {
@@ -423,22 +448,51 @@ private struct ExtrasPage: View {
 }
 
 private struct DonePage: View {
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-
     var body: some View {
         PageLayout(title: "You're all set",
                    text: "Push the cursor against the right edge to try it. Settings and this guide are in the menu bar icon.") {
             StepArt(name: "step-done")
         } controls: {
-            Toggle("Open BsideNotch at login", isOn: $launchAtLogin)
+            VStack(spacing: 8) { LoginItemToggle(title: "Open BsideNotch at login") }
                 .toggleStyle(.switch)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
-                .onChange(of: launchAtLogin) { _, on in
-                    if on { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
-                    launchAtLogin = SMAppService.mainApp.status == .enabled
-                }
         }
+    }
+}
+
+/// "Open at login" switch for the welcome guide and Settings: shows the state macOS reports and, when it stays off, why.
+struct LoginItemToggle: View {
+    let title: LocalizedStringKey
+    @State private var status = SMAppService.mainApp.status
+    @State private var error: String?
+
+    var body: some View {
+        Toggle(title, isOn: Binding { status == .enabled } set: { set($0) })
+            .task {
+                while !Task.isCancelled {
+                    let now = SMAppService.mainApp.status
+                    if now != status { status = now; error = nil }
+                    try? await Task.sleep(for: .seconds(1))
+                }
+            }
+        if status == .requiresApproval {
+            HStack {
+                Text("Turned off in System Settings > Login Items").font(.caption).foregroundStyle(.secondary)
+                Button("Open System Settings") { SMAppService.openSystemSettingsLoginItems() }.controlSize(.small)
+            }
+        } else if let error {
+            Text(error).font(.caption).foregroundStyle(.red)
+        }
+    }
+
+    private func set(_ on: Bool) {
+        var failure: String?
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch { failure = error.localizedDescription }
+        status = SMAppService.mainApp.status
+        error = (status == .enabled) == on ? nil : failure
     }
 }

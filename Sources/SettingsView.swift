@@ -1,6 +1,5 @@
 import Charts
 import CoreBluetooth
-import ServiceManagement
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -911,23 +910,11 @@ private func windowName(_ label: String) -> String {
 
 private struct GeneralPane: View {
     @AppStorage(Prefs.checkUpdates) private var checkUpdates = true
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var loginError: String?
 
     var body: some View {
         Form {
             Section {
-                Toggle("Open at login", isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) { _, on in
-                        do {
-                            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-                            loginError = nil
-                        } catch {
-                            loginError = error.localizedDescription
-                            launchAtLogin = SMAppService.mainApp.status == .enabled
-                        }
-                    }
-                if let loginError { Text(loginError).font(.caption).foregroundStyle(.red) }
+                LoginItemToggle(title: "Open at login")
             }
             Section {
                 Toggle("Check for updates", isOn: $checkUpdates)

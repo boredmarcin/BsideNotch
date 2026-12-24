@@ -965,6 +965,16 @@
         }
       }
     },
+    "Allow in Settings…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zezwól w systemie…"
+          }
+        }
+      }
+    },
     "Allow the camera": {
       "localizations": {
         "pl": {
@@ -3947,6 +3957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wyłączone"
+          }
+        }
+      }
+    },
+    "Turned off in System Settings > Login Items": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyłączone w Ustawieniach systemowych > Rzeczy otwierane podczas logowania"
           }
         }
       }
