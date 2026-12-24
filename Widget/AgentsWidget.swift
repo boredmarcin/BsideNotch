@@ -39,7 +39,7 @@ struct AgentsIntent: WidgetConfigurationIntent {
 
 struct AgentsEntry: TimelineEntry {
     let date: Date
-    let snapshot: WidgetSnapshot?   // nil while BsideNotch is not running
+    let snapshot: WidgetSnapshot?   // nil while BsideNotch is not running or its figures are too old
     let config: AgentsIntent
 }
 
@@ -47,18 +47,27 @@ struct AgentsProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> AgentsEntry { AgentsEntry(date: .now, snapshot: .sample, config: AgentsIntent()) }
 
     func snapshot(for configuration: AgentsIntent, in context: Context) async -> AgentsEntry {
-        AgentsEntry(date: .now, snapshot: context.isPreview ? .sample : load() ?? .sample, config: configuration)
+        AgentsEntry(date: .now, snapshot: context.isPreview ? .sample : load()?.snapshot ?? .sample, config: configuration)
     }
 
     /// The app reloads the widget when its figures change; entries every 5 min keep the reset countdowns moving in between.
+    /// The widget reads the file again after an hour; the entries past that hour run out by themselves if WidgetKit does not get to it.
     func timeline(for configuration: AgentsIntent, in context: Context) async -> Timeline<AgentsEntry> {
         let data = load()
-        let entries = (0..<12).map { AgentsEntry(date: .now.addingTimeInterval(Double($0) * 300), snapshot: data, config: configuration) }
-        return Timeline(entries: entries, policy: .atEnd)
+        let now = Date()
+        let entries = (0...18).map { index in
+            let date = now.addingTimeInterval(Double(index) * 300)
+            let fresh = data.map { widgetDataFresh(written: $0.written, read: now, shown: date) } ?? false
+            return AgentsEntry(date: date, snapshot: fresh ? data?.snapshot : nil, config: configuration)
+        }
+        return Timeline(entries: entries, policy: .after(now.addingTimeInterval(3600)))
     }
 
-    private func load() -> WidgetSnapshot? {
-        try? JSONDecoder().decode(WidgetSnapshot.self, from: Data(contentsOf: WidgetSnapshot.url))
+    private func load() -> (snapshot: WidgetSnapshot, written: Date)? {
+        let url = WidgetSnapshot.url
+        guard let written = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+              let snapshot = try? JSONDecoder().decode(WidgetSnapshot.self, from: Data(contentsOf: url)) else { return nil }
+        return (snapshot, written)
     }
 }
 
@@ -81,8 +90,8 @@ struct AgentsView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        if let snapshot = entry.snapshot {
-            let agents = entry.config.agent.names.compactMap { name in snapshot.agents.first { $0.name == name } }
+        let agents = entry.config.agent.names.compactMap { name in entry.snapshot?.agents.first { $0.name == name } }
+        if let snapshot = entry.snapshot, !agents.isEmpty {   // empty: the agents picked for this widget are hidden in the settings
             switch family {
             case .systemSmall: small(agents, snapshot)
             case .systemMedium: medium(agents, snapshot)

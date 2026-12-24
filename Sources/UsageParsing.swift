@@ -51,6 +51,13 @@ func limitForecast(_ samples: [(at: Date, percent: Double)], resetsAt: Date?, lo
     return eta
 }
 
+/// Whether the desktop widget may show figures written at `written`, read at `read`, in an entry that appears at `shown`.
+/// The running app writes every 5 min, so a file 15 min old when read means it is gone. An entry shown without a new read
+/// gets 90 min: the widget reads again every hour, and WidgetKit may be late with it.
+func widgetDataFresh(written: Date, read: Date, shown: Date) -> Bool {
+    abs(read.timeIntervalSince(written)) < 15 * 60 && shown.timeIntervalSince(written) < 90 * 60
+}
+
 func windowLabel(minutes: Int) -> String {
     if minutes == 10080 { return "Week" }
     if minutes > 0, minutes % 1440 == 0 { return "\(minutes / 1440)d" }

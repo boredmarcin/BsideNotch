@@ -74,7 +74,7 @@ struct BsideNotchApp: App {
         menuBar = MenuBarPanel()
         scheduleUpdateCheck()
         WidgetFeed.endOldWidgetProcess()
-        WidgetFeed.startCostRefresh()
+        WidgetFeed.start()
         ScreenshotTool.shared.onShot = { [weak self] url in self?.edges.first { $0.edge == .right }?.addToTray(url) }
         ScreenshotTool.shared.apply()
         ClipboardHistory.shared.apply()

@@ -55,6 +55,7 @@ targets:
     sources:
       - path: Widget
       - path: Sources/WidgetSnapshot.swift
+      - path: Sources/UsageParsing.swift
       - path: Sources/Localizable.xcstrings
       - path: Sources/Assets.xcassets
     entitlements:
