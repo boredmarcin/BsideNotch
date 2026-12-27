@@ -117,6 +117,13 @@ print("Connection keys OK")
 
 assert(nearLimit([UsageWindow(label: "5h", percent: 40, resetsAt: nil), UsageWindow(label: "Week", percent: 90, resetsAt: nil)]))
 assert(!nearLimit([UsageWindow(label: "5h", percent: 89.9, resetsAt: nil)]))
+func fresh(readAfter: Double, shownAfter: Double) -> Bool {   // minutes since the app wrote the file
+    widgetDataFresh(written: now, read: now.addingTimeInterval(readAfter * 60), shown: now.addingTimeInterval(shownAfter * 60))
+}
+assert(fresh(readAfter: 0, shownAfter: 0) && fresh(readAfter: 6, shownAfter: 66))   // app runs, next read is an hour later
+assert(fresh(readAfter: 6, shownAfter: 89) && !fresh(readAfter: 6, shownAfter: 90))   // no new read: the entry runs out by itself
+assert(fresh(readAfter: 14, shownAfter: 14) && !fresh(readAfter: 15, shownAfter: 15))   // app gone or the Mac slept
+assert(!fresh(readAfter: -60, shownAfter: -60))   // clock set back
 print("Agent limit OK")
 
 // itemIndex: 3 items of 28 with 10 gaps centred in a strip whose midY is 500 -> content 104 tall, top at 552
