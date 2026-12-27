@@ -98,7 +98,7 @@ struct AgentsView: View {
             default: large(agents, snapshot)
             }
         } else {
-            Text("Open BsideNotch to see your agents.")
+            Text(entry.snapshot == nil ? "Open BsideNotch to see your agents." : "This agent is hidden in BsideNotch settings.")
                 .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
     }

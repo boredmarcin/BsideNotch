@@ -3769,6 +3769,16 @@
         }
       }
     },
+    "This agent is hidden in BsideNotch settings.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten agent jest ukryty w ustawieniach BsideNotch."
+          }
+        }
+      }
+    },
     "Time": {
       "localizations": {
         "pl": {

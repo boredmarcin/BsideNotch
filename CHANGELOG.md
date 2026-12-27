@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Closing the welcome guide with the red button now counts as finishing it; it no longer comes back at every launch, and Show Again… starts from the first step.
+- Welcome guide: calendar access can be allowed right on the Calendar tile, and after a denial the tile leads to System Settings.
+- Open at login: errors are shown in the welcome guide too, and when macOS has BsideNotch turned off in Login Items, a hint with a button to System Settings appears.
+- Desktop widget: an agent turned off in Settings disappears from the widget too; a widget set to that agent alone says it is hidden.
+- Desktop widget: after a crash or force quit it no longer keeps showing old figures as current; within about an hour it asks to open BsideNotch.
+
 ## 0.3.0 - 2026-12-21
 
 ### Added
