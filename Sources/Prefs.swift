@@ -39,6 +39,7 @@ enum Prefs {
     static let screenshotFolder = "screenshotFolder"   // path; "" = where macOS saves screenshots
     static let haptics = "haptics"                 // taps on a Force Touch trackpad
     static let agentHaptics = "agentHaptics"       // taps when an agent asks, finishes or fails
+    static let stripTint = "stripTint"             // StripTint, for "semi" only
     static let stripStyle = "stripStyle"           // "black" | "semi" (dark tinted glass) | "glass" (the system's plain glass)
     static let clipboard = "clipboard"             // clipboard history with Cmd-Shift-V
     static let plainCopies = "plainCopies"         // every copy loses its formatting
@@ -73,7 +74,7 @@ enum Prefs {
             ringWindow: "5h", limit5h: 90.0, limitWeek: 90.0, batteryLow: defaultLowBattery, useDeviceLevel: true,
             alertWave: true, announceConnect: true, announceDisconnect: true,
             leftEnabled: true, rightEnabled: true, stripPosition: "center", stripDisplay: "outer",
-            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, trayMinutes: 30.0, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "", excludedApps: "", shortcutApps: "", stripStyle: "black", haptics: true, agentHaptics: true, clipboard: false, plainCopies: false, plainExcept: "", cleanLinks: false, notes: false, notesToApp: false, notesAppTitle: "BsideNotch", snippets: "[]",
+            replaceHUD: true, batteryCard: true, musicCard: true, audioCard: true, calendar: true, pomodoroEdge: "left", fileTray: true, trayMinutes: 30.0, airDrop: true, leftLayout: "", rightLayout: "", privacyGlow: true, mirror: true, pomodoroMinutes: 25.0, hiddenDevices: "", checkUpdates: true, controlLabels: true, screenshots: false, screenshotMarks: true, screenshotFolder: "", excludedApps: "", shortcutApps: "", stripStyle: "black", stripTint: "black", haptics: true, agentHaptics: true, clipboard: false, plainCopies: false, plainExcept: "", cleanLinks: false, notes: false, notesToApp: false, notesAppTitle: "BsideNotch", snippets: "[]",
             cpuCard: false, ramCard: false, netCard: false, colorPicker: false, hiddenModules: "", github: false, githubAuth: "gh", weather: false, weatherCity: "", statusPalette: "default", statusSymbols: NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor, colorWaiting: "#0A84FF", colorDone: "#30D158", colorFailed: "#FF453A", colorRenewed: "#FFD60A",
         ])
     }

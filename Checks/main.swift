@@ -29,6 +29,11 @@ assert(mediaKey(data1: 0x0001_0B00)! == (.volumeDown, false))
 assert(mediaKey(data1: 0x0007_0A00)!.key == .mute)
 assert(mediaKey(data1: 0x0003_0A00)!.key == .brightnessDown)
 assert(mediaKey(data1: 0x0010_0A00) == nil) // play/pause is not ours
+func remap(_ from: UInt64, _ to: UInt64) -> [String: UInt64] { ["HIDKeyboardModifierMappingSrc": from, "HIDKeyboardModifierMappingDst": to] }
+assert(remapsMediaKeys([remap(30064771200, 30064771181)]))        // volume up -> F18, as BetterDisplay does
+assert(remapsMediaKeys([remap(280379760050208, 30064771178)]))    // Apple brightness up -> F15
+assert(!remapsMediaKeys([]) && !remapsMediaKeys([remap(0x7_0000_0039, 0x7_0000_00E0)])) // Caps Lock -> Control
+assert(!remapsMediaKeys([remap(0xC_0000_00E9, 0xC_0000_00EA)]))   // still a volume key
 assert(stepped(0.5, up: true, fine: false) == 0.5625)
 assert(stepped(0.51, up: false, fine: false) == 0.4375)
 assert(stepped(1, up: true, fine: false) == 1)

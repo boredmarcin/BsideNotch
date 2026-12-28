@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Baby Blue": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Błękitny"
+          }
+        }
+      }
+    },
+    "Forest": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leśny"
+          }
+        }
+      }
+    },
     "Getting ready…": {
       "extractionState": "manual",
       "localizations": {
@@ -8,6 +28,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Przygotowuję…"
+          }
+        }
+      }
+    },
+    "Graphite": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafitowy"
+          }
+        }
+      }
+    },
+    "Navy": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Granatowy"
+          }
+        }
+      }
+    },
+    "Plum": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Śliwkowy"
           }
         }
       }
@@ -71,6 +121,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Formatowanie zostaje w apkach"
+          }
+        }
+      }
+    },
+    "Wine": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bordowy"
+          }
+        }
+      }
+    },
+    "Tint": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odcień"
           }
         }
       }
@@ -3765,6 +3835,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paski zostają na ekranie z paskiem menu. Krawędź wspólną z innym ekranem łatwo przestrzelić."
+          }
+        }
+      }
+    },
+    "Another app takes over the volume or brightness keys, so BsideNotch can't see them. Turn that off in the other app, for example in BetterDisplay under Settings > Keyboard.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inna aplikacja przejmuje klawisze głośności lub jasności, więc BsideNotch ich nie widzi. Wyłącz to w tamtej aplikacji, na przykład w BetterDisplay w Settings > Keyboard."
           }
         }
       }

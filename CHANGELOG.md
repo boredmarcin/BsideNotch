@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 - 2026-12-28
+
+### Added
+- A light tint for Semi Glass (Settings > Appearance): Black as before, Graphite, Navy, Baby Blue, Plum, Forest or Wine.
+- Settings > Sound & Music warns when another app (BetterDisplay, for example) takes over the volume or brightness keys, so the level bar cannot react to them.
 
 ### Fixed
 - Closing the welcome guide with the red button now counts as finishing it; it no longer comes back at every launch, and Show Again… starts from the first step.

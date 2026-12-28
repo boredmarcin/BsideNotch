@@ -774,6 +774,7 @@ private struct SoundPane: View {
     @AppStorage(Prefs.musicCard) private var musicCard = true
     @AppStorage(Prefs.audioCard) private var audioCard = true
     @State private var trusted = AXIsProcessTrusted()
+    @State private var keysTaken = MediaKeyTap.keysTaken
 
     var body: some View {
         Form {
@@ -787,6 +788,10 @@ private struct SoundPane: View {
                             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
                         }
                     }
+                }
+                if replaceHUD, keysTaken {
+                    Label("Another app takes over the volume or brightness keys, so BsideNotch can't see them. Turn that off in the other app, for example in BetterDisplay under Settings > Keyboard.", systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
                 }
             } header: {
                 Text("Keys")
@@ -805,6 +810,7 @@ private struct SoundPane: View {
         .task {
             while !Task.isCancelled {
                 trusted = AXIsProcessTrusted()
+                keysTaken = MediaKeyTap.keysTaken
                 try? await Task.sleep(for: .seconds(2))
             }
         }
@@ -989,6 +995,7 @@ private struct AppearancePane: View {
     @AppStorage(Prefs.stripPosition) private var position = "center"
     @AppStorage(Prefs.stripDisplay) private var display = "outer"
     @AppStorage(Prefs.stripStyle) private var stripStyle = "black"
+    @AppStorage(Prefs.stripTint) private var tint = StripTint.black
     @AppStorage(Prefs.controlLabels) private var controlLabels = true
     @AppStorage(Prefs.haptics) private var haptics = true
     @AppStorage(Prefs.alertWave) private var alertWave = true
@@ -1014,6 +1021,26 @@ private struct AppearancePane: View {
                     Text("Liquid Glass").tag("glass")
                 }
                 .pickerStyle(.segmented)
+                if stripStyle == "semi" {
+                    LabeledContent("Tint") {
+                        HStack(spacing: 10) {
+                            Text(tint.name).foregroundStyle(.secondary)
+                            ForEach(StripTint.allCases) { option in
+                                Button { tint = option } label: {
+                                    Circle().fill(option.swatch)
+                                        .overlay { Circle().strokeBorder(.primary.opacity(0.2)) }
+                                        .frame(width: 20, height: 20)
+                                        .padding(3)
+                                        .overlay { if tint == option { Circle().strokeBorder(Color.accentColor, lineWidth: 2) } }
+                                }
+                                .buttonStyle(.plain)
+                                .help(option.name)
+                                .accessibilityLabel(option.name)
+                                .accessibilityAddTraits(tint == option ? .isSelected : [])
+                            }
+                        }
+                    }
+                }
             } header: {
                 Text("Strips")
             } footer: {

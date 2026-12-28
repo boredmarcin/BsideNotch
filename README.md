@@ -39,7 +39,7 @@ A thin black line sits on each edge; push the cursor against it and a bump slide
 
 ## Left edge - your Mac
 
-- **Volume and brightness** keys show their level on the strip instead of the system HUD
+- **Volume and brightness** keys show their level on the strip instead of the system HUD; Settings warns when another app, such as BetterDisplay, takes these keys over
 - **Silent**, **audio output** drawer, **music** controls (a sideways two-finger swipe changes the track), **keep awake**
 - **Processor and memory** load in percent, read only while the strip is open; network speed the same way
 - **Color picker** - an eyedropper on the left strip copies any colour on screen as #RRGGBB; hover it for the last five colours, click one to copy it again
@@ -54,7 +54,7 @@ A thin black line sits on each edge; push the cursor against it and a bump slide
 - **Quick notes** - Cmd+Shift+1 opens a field, Return keeps the note; notes have their own tab in the clipboard window and can also go to a note in the Notes app
 - **Screenshots** - Cmd+Shift+2, then copy, save, drag out or copy the text in the shot (read on the Mac)
 - **Snippets** - type a shortcut such as `:sig` in any app and it is replaced by its text
-- **Three looks** for the strips: black, dark glass, or the system's Liquid Glass (experimental)
+- **Three looks** for the strips: black, dark glass with a light tint of your choice (graphite, navy, baby blue, plum, forest, wine), or the system's Liquid Glass (experimental)
 - **Hidden in apps** you choose, e.g. games or full-screen video, and **shortcuts left to apps** that use ⌘⇧V, ⌘⇧1 or ⌘⇧2 themselves, e.g. photo editors
 - English and Polish
 

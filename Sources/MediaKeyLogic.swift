@@ -16,6 +16,21 @@ func mediaKey(data1: Int) -> (key: MediaKey, down: Bool)? {
     }
 }
 
+/// HID usages (page << 32 | usage) the volume, mute and brightness keys send.
+private let mediaKeyUsages: Set<UInt64> = [
+    0x7_0000_007F, 0x7_0000_0080, 0x7_0000_0081,                               // keyboard page: mute, volume up / down
+    0xC_0000_00E2, 0xC_0000_00E9, 0xC_0000_00EA, 0xC_0000_006F, 0xC_0000_0070, // consumer page, with brightness up / down
+    0xFF_0000_0004, 0xFF_0000_0005, 0xFF01_0000_0020, 0xFF01_0000_0021,        // Apple's own brightness up / down
+]
+
+/// Whether a keyboard's UserKeyMapping turns a volume or brightness key into some other key, so the media event never arrives.
+func remapsMediaKeys(_ mapping: [[String: UInt64]]) -> Bool {
+    mapping.contains { entry in
+        guard let from = entry["HIDKeyboardModifierMappingSrc"], let to = entry["HIDKeyboardModifierMappingDst"] else { return false }
+        return mediaKeyUsages.contains(from) && !mediaKeyUsages.contains(to)
+    }
+}
+
 /// Next level on the same grid macOS uses: 16 steps, 64 with Shift+Option.
 func stepped(_ level: Float, up: Bool, fine: Bool) -> Float {
     let step: Float = fine ? 1 / 64 : 1 / 16

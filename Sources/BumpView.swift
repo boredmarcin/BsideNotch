@@ -1001,14 +1001,53 @@ struct NotchExt: Equatable {
     var length: CGFloat
 }
 
+/// Colours of Semi Glass.
+enum StripTint: String, CaseIterable, Identifiable {
+    case black, graphite, navy, babyBlue, plum, forest, wine
+    var id: Self { self }
+
+    var name: String {
+        switch self {
+        case .black: String(localized: "Black")
+        case .graphite: String(localized: "Graphite")
+        case .navy: String(localized: "Navy")
+        case .babyBlue: String(localized: "Baby Blue")
+        case .plum: String(localized: "Plum")
+        case .forest: String(localized: "Forest")
+        case .wine: String(localized: "Wine")
+        }
+    }
+
+    /// A light wash painted over the glass; nil = the glass's own dark look. The system drops a glass tint in windows that are not key, as the strips never are.
+    var layer: Color? { self == .black ? nil : swatch.opacity(0.22) }
+
+    /// The full colour, as the circle in Settings shows it.
+    var swatch: Color {
+        let hex = switch self {
+        case .black: "#101012"
+        case .graphite: "#4A4F58"
+        case .navy: "#1F3F8A"
+        case .babyBlue: "#89CFF0"
+        case .plum: "#6B2A80"
+        case .forest: "#1F6B49"
+        case .wine: "#8A2440"
+        }
+        return Color(hex: hex)
+    }
+}
+
 /// The strip's surface in the look chosen in Settings: solid black, dark tinted glass or the system's plain glass.
 struct StripSurface<S: Shape>: View {
     let shape: S
     @AppStorage(Prefs.stripStyle) private var style = "black"
+    @AppStorage(Prefs.stripTint) private var tint = StripTint.black
 
     var body: some View {
         switch style {
-        case "semi": Color.clear.glassEffect(.regular.tint(.black.opacity(0.45)), in: shape).environment(\.colorScheme, .dark)
+        case "semi":
+            Color.clear.glassEffect(tint.layer == nil ? .regular.tint(.black.opacity(0.45)) : .regular, in: shape)
+                .overlay { if let layer = tint.layer { shape.fill(layer) } }
+                .environment(\.colorScheme, .dark)
         case "glass": Color.clear.glassEffect(.regular, in: shape)
         default: shape.fill(.black)
         }

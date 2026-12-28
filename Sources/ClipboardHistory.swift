@@ -421,6 +421,7 @@ struct ClipboardPanelView: View {
     @Bindable var state: ClipPanelState
     let pick: (ClipEntry) -> Void
     @AppStorage(Prefs.stripStyle) private var stripStyle = "black"
+    @AppStorage(Prefs.stripTint) private var tint = StripTint.black
     @Environment(\.colorScheme) private var scheme
     @FocusState private var searching: Bool
 
@@ -494,7 +495,7 @@ struct ClipboardPanelView: View {
         .padding(9)
         .frame(width: Self.width)
         // The system draws tinted glass darker in a key window than in the strips' windows; the veil evens it out.
-        .background { if stripStyle == "semi" { RoundedRectangle(cornerRadius: 18).fill(.white.opacity(0.13)) } }
+        .background { if stripStyle == "semi", tint == .black { RoundedRectangle(cornerRadius: 18).fill(.white.opacity(0.13)) } }
         .background { StripSurface(shape: RoundedRectangle(cornerRadius: 18)) }
         // Shadow drawn by hand, with the card cut out of it so it does not show through glass.
         .background {
@@ -538,6 +539,7 @@ struct NoteFieldView: View {
     let save: (String) -> Void
     @State private var text = ""
     @AppStorage(Prefs.stripStyle) private var stripStyle = "black"
+    @AppStorage(Prefs.stripTint) private var tint = StripTint.black
     @Environment(\.colorScheme) private var scheme
     @FocusState private var typing: Bool
 
@@ -559,7 +561,7 @@ struct NoteFieldView: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(width: Self.width)
-        .background { if stripStyle == "semi" { RoundedRectangle(cornerRadius: 18).fill(.white.opacity(0.13)) } }
+        .background { if stripStyle == "semi", tint == .black { RoundedRectangle(cornerRadius: 18).fill(.white.opacity(0.13)) } }
         .background { StripSurface(shape: RoundedRectangle(cornerRadius: 18)) }
         .environment(\.colorScheme, stripStyle == "glass" ? scheme : .dark)
         .padding(Self.margin)

@@ -1,4 +1,5 @@
 import AppKit
+import IOKit.hidsystem
 
 /// Active event tap on volume/brightness keys. Needs Accessibility; a swallowed key never reaches the system HUD.
 @MainActor final class MediaKeyTap {
@@ -8,6 +9,15 @@ import AppKit
     private var tap: CFMachPort?
 
     init(handler: @escaping Handler) { self.handler = handler }
+
+    /// Another app has remapped the keys below the level of event taps, so this tap never sees them.
+    static var keysTaken: Bool {
+        let client = IOHIDEventSystemClientCreateSimpleClient(kCFAllocatorDefault)
+        let services = IOHIDEventSystemClientCopyServices(client) as? [IOHIDServiceClient] ?? []
+        return services.contains {
+            remapsMediaKeys(IOHIDServiceClientCopyProperty($0, "UserKeyMapping" as CFString) as? [[String: UInt64]] ?? [])
+        }
+    }
 
     func start() -> Bool {
         if tap != nil { return true }
